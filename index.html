@@ -466,7 +466,7 @@ const livShader = tex => sh => {
   sh.uniforms.livTex = { value: tex };
   sh.vertexShader = 'attribute vec4 liv;\nvarying vec4 vLiv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLiv = liv;');
   sh.fragmentShader = 'uniform sampler2D livTex;\nvarying vec4 vLiv;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-  if (vLiv.w > 0.5) {
+  if (vLiv.w > 0.5 && gl_FrontFacing) {   // outside skin only, never the inside of the cabin walls
     bool lft = vLiv.z >= 0.0;
     vec2 lu = vec2(lft ? vLiv.x : 1.0 - vLiv.x, clamp(vLiv.y, 0.003, 0.997) * 0.5 + (lft ? 0.0 : 0.5));
     vec4 lc = texture2D(livTex, lu);

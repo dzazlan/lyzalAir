@@ -5,6 +5,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 **Play:** https://dzazlan.github.io/lyzalAir/
 
 ## What's in it
+- Second airport: Sh. Funadhoo (VRCF), runway 01/19 (1,200 m), with its town, lagoon and reef. In the game it sits 20 km north-north-west of Velana (the real one is about 219 km away). Start there from the menu, or use AUTOPILOT → FLY TO FUNADHOO.
 - 8 true-scale aircraft parked on the Terminal 2 apron: A330-200, A320, ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, King Air 350, DHC-6 Twin Otter (floats).
 - Walk around and inside every plane, open every door, sit in any seat; sit in a pilot seat to fly.
 - Touch flight controls, flaps, gear, brakes, reverse, autopilot (heading, altitude, speed).
@@ -20,6 +21,8 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 | `livery/` | livery side-view textures and their placement boxes |
 | `seats.json` | seat positions for each aircraft |
 | `velana_layout.json` | runway, stands and buildings |
+| `funadhoo.json` | Funadhoo island, lagoon, town, houses, palms and airport |
+| `shore.json` | Velana shoreline and reef edge for the water |
 | `engine_audio.js` | engine sound presets |
 | `lib/`, `draco/` | three.js r170, three-mesh-bvh, Draco decoder |
 

@@ -208,7 +208,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
+window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const HORIZON = new THREE.Color('#bfe3ee');
@@ -256,17 +256,143 @@ const ASSET = { 'Velana': '1b225acbf822169db723a3bf823f9747', 'A330-200': '83ecc
 const ON_CLAUDE = /claude/.test(location.hostname);
 const modelUrl = id => ON_CLAUDE ? '/_blob/' + ASSET[id] : 'models/' + id + '.glb';
 
+// ------------------------------------------------------------------ ocean: low-poly animated facets, lagoon shallows, beach foam and reef surf
+const SEA = { uTime: { value: 0 } };
+// a map of the water: red = close to the beach, green = on the reef edge, blue = inside the lagoon (drawn with soft strokes; works on every Safari)
+function seaMap(shore) {
+  const all = [...shore.shore, ...shore.reef].flat();
+  const x0 = Math.min(...all.map(p => p[0])) - 300, x1 = Math.max(...all.map(p => p[0])) + 300, y0 = Math.min(...all.map(p => p[1])) - 300, y1 = Math.max(...all.map(p => p[1])) + 300;
+  const res = 4, W = Math.ceil((x1 - x0) / res), H = Math.ceil((y1 - y0) / res);
+  const layer = (rings, fill, bands) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.lineJoin = 'round'; const path = () => { g.beginPath(); for (const r of rings) r.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo']((x - x0) / res, (y1 - y) / res)); g.closePath(); };
+    for (const [w, a] of bands) { path(); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); }
+    if (fill) { path(); g.fillStyle = '#fff'; g.fill(); }
+    return g.getImageData(0, 0, W, H).data; };
+  const bands = [[160, 0.12], [110, 0.14], [70, 0.16], [40, 0.2], [20, 0.3], [8, 0.5]];
+  const r = layer(shore.shore, true, bands), gch = layer(shore.reef, false, [[40, 0.2], [20, 0.35], [8, 0.6]]), b = layer(shore.reef, true, [[120, 0.15], [60, 0.2]]);
+  const img = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H; i++) { img[i * 4] = r[i * 4]; img[i * 4 + 1] = gch[i * 4]; img[i * 4 + 2] = b[i * 4]; img[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(img, W, H); t.flipY = false; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return { tex: t, x0, y1, W: W * res, H: H * res };
+}
+function seaMaterial(base, map) {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32, metalness: 0.0 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, SEA, { uMap: { value: map.tex }, uBox: { value: new THREE.Vector4(map.x0, map.y1, map.W, map.H) },
+      uDeep: { value: new THREE.Color('#0a5cab') }, uLagoon: { value: new THREE.Color('#2cc8c4') }, uShallow: { value: new THREE.Color('#8fe9d8') } });
+    sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = `varying vec3 vW; uniform float uTime; uniform sampler2D uMap; uniform vec4 uBox; uniform vec3 uDeep, uLagoon, uShallow;
+float sh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh1(i), sh1(i + vec2(1, 0)), f.x), mix(sh1(i + vec2(0, 1)), sh1(i + vec2(1, 1)), f.x), f.y); }
+float wh(vec2 p) { return 0.45 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) + 0.3 * sin(dot(p, vec2(-0.028, 0.066)) + uTime * 1.25) + 0.18 * sin(dot(p, vec2(0.10, -0.047)) + uTime * 1.8); }
+` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  vec2 suv = vec2((vW.x - uBox.x) / uBox.z, (uBox.y + vW.z) / uBox.w);
+  vec3 sm = (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) ? texture2D(uMap, suv).rgb : vec3(0.0);
+  float lagoon = smoothstep(0.15, 0.85, sm.b), shore = sm.r, reef = sm.g;
+  // low-poly facets: a triangle grid whose corners ride slow waves; every triangle gets one flat normal
+  float S = mix(16.0, 9.0, lagoon), amp = mix(1.0, 0.4, lagoon);
+  vec2 g = vW.xz / S, c = floor(g), f = fract(g); bool lo = f.x + f.y < 1.0;
+  vec2 a = lo ? c : c + 1.0, b = lo ? c + vec2(1, 0) : c + vec2(0, 1), d = lo ? c + vec2(0, 1) : c + vec2(1, 0);
+  vec3 A = vec3(a.x * S, wh(a * S) * amp, a.y * S), B = vec3(b.x * S, wh(b * S) * amp, b.y * S), D = vec3(d.x * S, wh(d * S) * amp, d.y * S);
+  vec3 nF = normalize(cross(D - A, B - A)); if (nF.y < 0.0) nF = -nF;
+  float dist = length(vW - cameraPosition), fade = 1.0 - smoothstep(350.0, 2200.0, dist);
+  vec3 nW = normalize(mix(vec3(0.0, 1.0, 0.0), nF, fade));
+  float tone = 0.93 + 0.14 * sh1(c * 1.7 + (lo ? 0.0 : 5.3)) * fade;
+  vec3 col = mix(uDeep, uLagoon, lagoon);
+  col = mix(col, uShallow, smoothstep(0.25, 0.95, shore) * 0.85);
+  // foam: a breathing white edge on the beach, and broken surf along the reef
+  float n = sn(vW.xz * 0.08 + vec2(uTime * 0.05, 0.0));
+  float beach = smoothstep(0.80, 0.93, shore + 0.06 * sin(uTime * 1.3 + n * 6.0)) * (1.0 - step(0.995, shore));
+  float surf = smoothstep(0.7, 0.95, reef) * smoothstep(0.55, 0.8, sn(vW.xz * 0.11 + vec2(0.0, uTime * 0.25))) * 0.75;
+  diffuseColor.rgb = mix(col * tone, vec3(0.96, 0.98, 1.0), clamp(beach + surf * 0.85, 0.0, 1.0));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);`);
+  };
+  m.customProgramCacheKey = () => 'sea-lowpoly';
+  return m;
+}
+
+// ------------------------------------------------------------------ palms: low-poly, textured, batched into a few draws
+function palmTextures() {
+  const bark = document.createElement('canvas'); bark.width = 64; bark.height = 256; let g = bark.getContext('2d');
+  g.fillStyle = '#8b6b47'; g.fillRect(0, 0, 64, 256);
+  for (let y = 0; y < 256; y += 16) { g.fillStyle = '#5c4329'; g.fillRect(0, y, 64, 4); g.fillStyle = '#a8865d'; g.fillRect(0, y + 4, 64, 2); }
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '60,40,20' : '190,160,120'},0.25)`; g.fillRect(Math.random() * 64, Math.random() * 256, 2, 1 + Math.random() * 3); }
+  const leaf = document.createElement('canvas'); leaf.width = 256; leaf.height = 512; g = leaf.getContext('2d'); g.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {   // leaflets either side of the rib, shorter toward the tip, lighter green at the ends
+    const t = 0.04 + i / 46 * 0.94, y = t * 512, len = 118 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 10;
+    const grd = g.createLinearGradient(128, 0, 128 + len, 0); grd.addColorStop(0, '#3c9a3a'); grd.addColorStop(1, '#a3e05e');
+    for (const sgn of [-1, 1]) { g.strokeStyle = grd; g.lineWidth = 9; g.beginPath(); g.moveTo(128, y); g.quadraticCurveTo(128 + sgn * len * 0.5, y + 6, 128 + sgn * len, y + 24); g.stroke(); }
+  }
+  g.strokeStyle = '#c9d77a'; g.lineWidth = 7; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 512); g.stroke();
+  const tb = new THREE.CanvasTexture(bark); tb.wrapS = tb.wrapT = THREE.RepeatWrapping; tb.colorSpace = THREE.SRGBColorSpace;
+  const tl = new THREE.CanvasTexture(leaf); tl.colorSpace = THREE.SRGBColorSpace; tl.anisotropy = 4;
+  return { bark: tb, leaf: tl };
+}
+function palmGeometries() {
+  const H = 8.6, lean = 0.9;
+  const at = t => new THREE.Vector3(lean * t * t, H * t, 0);
+  // trunk: 6 sides, 9 rings, slightly curved and tapering
+  const pos = [], uv = [], idx = [], R6 = 6, NS = 9;
+  for (let j = 0; j <= NS; j++) { const t = j / NS, c = at(t), r = 0.25 - 0.11 * t;
+    for (let k = 0; k <= R6; k++) { const a = k / R6 * Math.PI * 2; pos.push(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r); uv.push(k / R6, t * H / 1.1); } }
+  for (let j = 0; j < NS; j++) for (let k = 0; k < R6; k++) { const a = j * (R6 + 1) + k, b = a + R6 + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const trunk = new THREE.BufferGeometry(); trunk.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); trunk.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); trunk.setIndex(idx);
+  const top = at(1);
+  // fronds: folded strips (edge, raised rib, edge) arching out and drooping
+  const fp = [], fu = [], fi = []; const NF = 9, SEG = 7;
+  for (let n = 0; n < NF; n++) { const yaw = n / NF * Math.PI * 2 + (n % 2) * 0.2, L = 3.6 + (n % 3) * 0.35, lift = 0.75 + (n % 2) * 0.35;
+    const dir = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw)), side = new THREE.Vector3(-dir.z, 0, dir.x), base = fp.length / 3;
+    for (let j = 0; j <= SEG; j++) { const t = j / SEG, out = L * t, up = lift * Math.sin(Math.PI * t * 0.75) - 2.0 * t * t, w = 0.62 * Math.sin(Math.PI * Math.min(1, t * 1.12)) + 0.05;
+      const c = top.clone().addScaledVector(dir, out + 0.1).add(new THREE.Vector3(0, up, 0));
+      for (const [k, sgn, rise] of [[0, -1, -0.14], [1, 0, 0], [2, 1, -0.14]]) { const p = c.clone().addScaledVector(side, sgn * w).add(new THREE.Vector3(0, rise * w, 0)); fp.push(p.x, p.y, p.z); fu.push(k / 2, t); } }
+    for (let j = 0; j < SEG; j++) for (let k = 0; k < 2; k++) { const a = base + j * 3 + k, b = a + 3; fi.push(a, b, a + 1, a + 1, b, b + 1); } }
+  const fronds = new THREE.BufferGeometry(); fronds.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fronds.setAttribute('uv', new THREE.Float32BufferAttribute(fu, 2)); fronds.setIndex(fi);
+  // coconuts
+  const nuts = []; for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, gN = new THREE.IcosahedronGeometry(0.17, 0); gN.translate(top.x + Math.cos(a) * 0.22, top.y - 0.25, top.z + Math.sin(a) * 0.22); nuts.push(gN.index ? gN.toNonIndexed() : gN); }
+  const nut = new THREE.BufferGeometry(); const np = []; nuts.forEach(gN => np.push(...gN.attributes.position.array)); nut.setAttribute('position', new THREE.Float32BufferAttribute(np, 3));
+  [trunk, fronds, nut].forEach(gq => gq.computeVertexNormals());
+  return { trunk, fronds, nut };
+}
+function buildPalms(matrices) {
+  const tx = palmTextures(), gm = palmGeometries(), n = matrices.length;
+  const trunkM = new THREE.MeshStandardMaterial({ map: tx.bark, roughness: 0.95, flatShading: true });
+  const frondM = new THREE.MeshStandardMaterial({ map: tx.leaf, emissive: '#1d3a10', emissiveIntensity: 0.6, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, flatShading: true });
+  frondM.onBeforeCompile = sh => {   // gentle breeze: frond tips sway, each palm on its own rhythm
+    sh.uniforms.uTime = SEA.uTime;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.07;
+  transformed.y += sin(uTime * 1.7 + ph) * 0.18 * uv.y * uv.y; transformed.x += sin(uTime * 1.1 + ph) * 0.12 * uv.y;`);
+  };
+  const nutM = new THREE.MeshStandardMaterial({ color: '#5d4a1f', roughness: 0.7, flatShading: true });
+  const group = new THREE.Group(); group.name = 'Palms_LowPoly';
+  for (const [geo, mat] of [[gm.trunk, trunkM], [gm.fronds, frondM], [gm.nut, nutM]]) {
+    const im = new THREE.InstancedMesh(geo, mat, n); matrices.forEach((m, i) => im.setMatrixAt(i, m));
+    im.castShadow = true; im.receiveShadow = mat !== frondM; im.frustumCulled = false; group.add(im);
+    if (mat === frondM) im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tx.leaf, alphaTest: 0.45 });
+  }
+  return group;
+}
+
 async function loadAirport(onp) {
   LAYOUT = await (await fetch('velana_layout.json')).json();
   const g = await loadGLB(modelUrl('Velana'), onp);
   airport = g.scene; scene.add(airport);
+  const shore = await fetch('shore.json').then(r => r.json()).catch(() => null);
+  const map = shore ? seaMap(shore) : null;
+  // old one-object-per-palm trees are swapped for batched low-poly palms
+  airport.updateMatrixWorld(true);
+  const palms = []; airport.traverse(o => { if (/^Palm_\d+/.test(o.name) && !/^Palm_\d+/.test(o.parent?.name || '')) palms.push(o); });
+  const mats = palms.map(o => o.matrixWorld.clone()); palms.forEach(o => o.parent.remove(o));
+  if (mats.length) airport.add(buildPalms(mats));
   airport.traverse(o => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.parent?.name === 'Palms_LowPoly') return;
     const n = o.name || o.parent?.name || '';
     const top = (s) => n.startsWith(s) || o.parent?.name?.startsWith(s);
     if (top('Water')) {
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach(m => { m.normalMap = WATER_N; m.normalScale = new THREE.Vector2(0.35, 0.35); m.roughness = 0.12; m.metalness = 0.0; m.envMapIntensity = 1; });
+      if (map) o.material = seaMaterial(o.material, map);
+      else { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.normalMap = WATER_N; m.normalScale = new THREE.Vector2(0.35, 0.35); m.roughness = 0.12; }); }
       o.receiveShadow = true; return;
     }
     o.receiveShadow = true;
@@ -706,6 +832,7 @@ let seated = null, lookInvert = store.get('lookInvert', false);     // { P, s, b
 const flying = () => view.mode === 'chase' || view.mode === 'cockpit' || view.mode === 'tower';
 const CAMS = ['chase', 'cockpit', 'tower'];
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const chase = { hd: null, for: null, last: new THREE.Vector3(), floor: -10 };
 function updateCamera(dt) {
   if (view.mode === 'walk') {
     walker.yaw = view.yaw; walker.pitch = Math.max(-1.3, Math.min(1.3, view.pitch * 1.2));
@@ -724,7 +851,7 @@ function updateCamera(dt) {
   headLamp.intensity = view.mode === 'cockpit' ? 3 : 0; headLamp.position.copy(camera.position);
   if (view.mode === 'drive') {
     const c = car.g.position, d = new THREE.Vector3(-Math.sin(car.yaw + view.yaw), 0, -Math.cos(car.yaw + view.yaw));
-    camPos.copy(c).addScaledVector(d, 9).add(new THREE.Vector3(0, 3.5 + view.pitch * 4, 0)); camera.position.lerp(camPos, Math.min(1, dt * 5));
+    camPos.copy(c).addScaledVector(d, 9).add(new THREE.Vector3(0, 3.5 + view.pitch * 4, 0)); camera.position.lerp(camPos, 1 - Math.exp(-5 * dt));
     camera.lookAt(c.x, c.y + 1.5, c.z); camera.fov = 60; camera.near = 0.1; camera.updateProjectionMatrix(); return;
   }
   const r = ac.root;
@@ -739,11 +866,15 @@ function updateCamera(dt) {
     camera.position.copy(B2T(-470, -640, 45)); camera.lookAt(r.position);
     const d = camera.position.distanceTo(r.position); camera.fov = Math.max(4, Math.min(60, 2 * Math.atan(ac.spec.span * 1.6 / d) / D2R)); camera.updateProjectionMatrix(); return;
   }
-  // chase: behind the plane's heading, orbit with drag, pinch to zoom
-  const hd = Math.atan2(fwd.x, fwd.z) + view.yaw, el = 0.12 + view.pitch * 0.8;
+  // chase: fixed to the plane (so it never shakes on screen); only the swing round behind it is smoothed. Drag to orbit, pinch to zoom
+  const f = tv.set(0, 0, 1).applyQuaternion(r.quaternion), hdT = Math.atan2(f.x, f.z);
+  if (chase.hd === null || chase.for !== ac || chase.last.distanceToSquared(r.position) > 2500) { chase.hd = hdT; chase.for = ac; }
+  chase.hd += Math.atan2(Math.sin(hdT - chase.hd), Math.cos(hdT - chase.hd)) * (1 - Math.exp(-3 * dt)); chase.last.copy(r.position);
+  const hd = chase.hd + view.yaw, el = 0.12 + view.pitch * 0.8;
   camPos.set(-Math.sin(hd) * Math.cos(el), Math.sin(el), -Math.cos(hd) * Math.cos(el)).multiplyScalar(view.dist).add(r.position);
-  const gy = groundAt(camPos.x, camPos.z, camPos.y + 5).y; if (camPos.y < gy + 1.5) camPos.y = gy + 1.5;
-  camera.position.lerp(camPos, Math.min(1, dt * 6)); camLook.lerp(r.position, Math.min(1, dt * 10)); camera.lookAt(camLook);
+  const gy = groundAt(camPos.x, camPos.z, camPos.y + 5).y; chase.floor += ((gy + 1.5) - chase.floor) * (1 - Math.exp(-8 * dt));
+  if (camPos.y < chase.floor) camPos.y = chase.floor;
+  camera.position.copy(camPos); camLook.copy(r.position); camLook.y += ac.spec.span * 0.03; camera.lookAt(camLook);
   camera.fov = 55; camera.updateProjectionMatrix();
 }
 
@@ -988,6 +1119,8 @@ window.__sim = { st, view, planes, get ac() { return ac; }, get seated() { retur
 
 // ------------------------------------------------------------------ main loop
 const clock = new THREE.Clock(); let acc = 0;
+// physics runs in fixed 1/120 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
+const STEP = 1 / 120, prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
 function hud() {
   const spd = st.vel.length() * KT;
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
@@ -1013,8 +1146,10 @@ function frame() {
     if (ac) {
       const flyInp = flying() ? inp : { x: 0, y: 0, rud: 0, brake: true };
       if (!flying()) st.thr = 0;
-      if (!st.crashed) { acc += dt; while (acc > 1 / 120) { physics(1 / 120, flyInp); acc -= 1 / 120; if (st.crashed) break; } }
-      ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
+      if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
+      if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); acc -= STEP; if (st.crashed) break; } }
+      const a = Math.min(1, acc / STEP);
+      ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
       animateSurfaces(flyInp, dt);
     }
     for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down
@@ -1033,7 +1168,7 @@ function frame() {
     updateCamera(dt); updateSound(); if (flying()) hud();
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : ac.root.position;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
-    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025;
+    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt;
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); }
   renderer.render(scene, camera);
 }

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lyzal Air Flight Sim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly kid's flight sim with real instruments
+   IDEA: a cockpit glare-shield strip over a real 3D Velana, chunky iPad controls like a toy yoke
+   PICTURE: the 3D world itself, full screen
+   COLOUR and TYPE: lagoon turquoise UI glass, white type, coral accent for warnings; Barlow Condensed numbers
+   LAYOUT: HUD strip on top, stick bottom-left, throttle + buttons right, menus as big cards */
+:root{--acc:#ff6a4d;--glass:rgba(6,58,64,.62);--glass2:rgba(6,58,64,.82);--ink:#fff;--teal:#0fa3a8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b5f66;color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:5;max-width:calc(100vw - 150px);flex-wrap:wrap;justify-content:center}
+#hud[hidden]{display:none}
+#hud div{min-width:70px;text-align:center;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.07)}
+#hud small{display:block;font-size:12px;opacity:.8;line-height:1.1}
+#hud b{font:700 24px/1.05 "Barlow Condensed",sans-serif}
+#hud .on{background:var(--acc)}
+#warn{position:fixed;top:86px;left:50%;transform:translateX(-50%);background:var(--acc);padding:6px 16px;border-radius:12px;font:700 22px "Barlow Condensed";display:none;z-index:6}
+#toast{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);background:var(--glass2);padding:14px 22px;border-radius:16px;font:700 28px "Barlow Condensed";opacity:0;transition:opacity .3s;z-index:7;pointer-events:none;text-align:center}
+#mute{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:8;width:52px;height:52px;border-radius:14px;background:var(--glass);font:700 15px "Barlow Condensed"}
+#mute[aria-pressed=true]{background:var(--acc)}
+#menuBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:8;height:52px;padding:0 16px;border-radius:14px;background:var(--glass);font:700 18px "Barlow Condensed"}
+</style>
+<div id="hud" hidden>
+  <div><small>Speed kt</small><b id="hSpd">0</b></div>
+  <div><small>Alt above ground ft</small><b id="hAgl">0</b></div>
+  <div><small>Climb ft/min</small><b id="hVs">0</b></div>
+  <div><small>Heading</small><b id="hHdg">000</b></div>
+  <div><small>Throttle</small><b id="hThr">0%</b></div>
+  <div id="hFlp"><small>Flaps</small><b>0</b></div>
+  <div id="hGear"><small>Gear</small><b>DOWN</b></div>
+  <div id="hBrk"><small>Brakes</small><b>OFF</b></div>
+</div>
+<div id="warn">STALL</div>
+<div id="toast"></div>
+<button id="mute" aria-pressed="false" aria-label="Mute sound">SOUND</button>
+<button id="menuBtn" hidden>MENU</button>
+
+<style>
+#stick{position:fixed;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:170px;height:170px;border-radius:50%;background:var(--glass);border:3px solid rgba(255,255,255,.25);z-index:5;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:.92}
+#stick span{position:absolute;inset:auto 0 -26px 0;text-align:center;font-size:13px;opacity:.85}
+#right{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:flex-end;z-index:5}
+#thr{position:relative;width:74px;height:250px;border-radius:20px;background:var(--glass);border:3px solid rgba(255,255,255,.25);touch-action:none}
+#thrFill{position:absolute;left:6px;right:6px;bottom:6px;border-radius:14px;background:linear-gradient(#ffd27a,var(--acc));height:0}
+#thrHandle{position:absolute;left:-6px;right:-6px;height:30px;border-radius:10px;background:#fff;bottom:0;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#thr span{position:absolute;inset:auto 0 -24px 0;text-align:center;font-size:13px}
+#btns{display:grid;grid-template-columns:repeat(2,86px);gap:8px}
+#btns button{height:56px;border-radius:14px;background:var(--glass);font:700 18px "Barlow Condensed";letter-spacing:.02em}
+#btns button.on{background:var(--acc)}
+#btns button:disabled{opacity:.35}
+.ctl[hidden]{display:none!important}
+</style>
+<div id="stick" class="ctl" hidden><div id="knob"></div><span id="stickLbl">Pull to climb</span></div>
+<div id="right" class="ctl" hidden>
+  <div id="btns">
+    <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button>
+    <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
+    <button id="bDoors">DOORS</button><button id="bCam">CAMERA</button>
+    <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button>
+    <button id="bDrive" hidden>DRIVE</button><button id="bJump" hidden>JUMP</button>
+  </div>
+  <div id="thr"><div id="thrFill"></div><div id="thrHandle"></div><span id="thrLbl">Throttle</span></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,40,45,.55);padding:16px}
+.sheet[hidden]{display:none}
+.panel{background:#063a40;border-radius:24px;padding:20px;max-width:980px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.panel h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed";margin:0 0 4px}
+.panel h2{font:700 26px "Barlow Condensed";margin:16px 0 8px}
+.panel p{margin:0 0 10px;opacity:.88}
+.planes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.planes button{background:#0b5f66;border-radius:16px;padding:12px;text-align:left;min-height:84px;border:3px solid transparent}
+.planes button b{display:block;font:700 22px "Barlow Condensed"}
+.planes button small{opacity:.85}
+.planes button[aria-pressed=true]{border-color:var(--acc);background:#0d7880}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:#0b5f66;border-radius:12px;min-height:48px;padding:0 14px;font-weight:600;border:3px solid transparent}
+.chips button[aria-pressed=true]{border-color:var(--acc)}
+.chips button:disabled{opacity:.35}
+.go{background:var(--acc);border-radius:16px;min-height:60px;padding:0 28px;font:700 26px "Barlow Condensed";margin-top:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.panel select{min-height:48px;border-radius:12px;background:#0b5f66;color:#fff;border:0;padding:0 10px;font:600 16px Barlow}
+#prog{height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:12px}
+#prog div{height:100%;width:0;background:var(--acc)}
+.doorlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.doorlist button{background:#0b5f66;border-radius:12px;min-height:52px;font-weight:600;border:3px solid transparent}
+.doorlist button.open{border-color:var(--acc)}
+</style>
+<style>
+#act{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;z-index:6;max-width:calc(100vw - 440px);flex-wrap:wrap;justify-content:center}
+#act button{min-height:64px;padding:0 22px;border-radius:18px;background:var(--glass2);font:700 22px "Barlow Condensed";border:3px solid rgba(255,255,255,.3);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#act button.hot{background:var(--acc);border-color:#fff}
+#ap{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;padding:8px;border-radius:18px;background:var(--glass2);max-width:calc(100vw - 480px);flex-wrap:wrap;justify-content:center}
+#ap[hidden]{display:none}
+#ap .g{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border-radius:12px;padding:4px}
+#ap small{font-size:12px;opacity:.8;display:block;line-height:1}
+#ap b{font:700 22px "Barlow Condensed";min-width:58px;display:inline-block;text-align:center}
+#ap button{width:46px;height:46px;border-radius:12px;background:#0b5f66;font:700 24px "Barlow Condensed"}
+#btns button.ap{background:#2aa36b}
+@media (max-width:1000px){#act,#ap{max-width:calc(100vw - 40px);bottom:300px}}
+</style>
+<div id="act" class="ctl" hidden></div>
+<div id="ap" hidden>
+  <div class="g"><button data-ap="hdg,-10">&minus;</button><span><small>Heading</small><b id="apHdg">000</b></span><button data-ap="hdg,10">+</button></div>
+  <div class="g"><button data-ap="alt,-500">&minus;</button><span><small>Altitude ft</small><b id="apAlt">0</b></span><button data-ap="alt,500">+</button></div>
+  <div class="g"><button data-ap="spd,-10">&minus;</button><span><small>Speed kt</small><b id="apSpd">0</b></span><button data-ap="spd,10">+</button></div>
+</div>
+<div class="sheet" id="start">
+  <div class="panel">
+    <h1>Lyzal Air Flight Sim</h1>
+    <p>Home base: Velana International Airport, built to real size. All 8 planes are parked in a row on the Terminal 2 apron.</p>
+    <div id="prog"><div></div></div>
+    <p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p>
+    <button class="go" id="explore">Explore the airport</button>
+    <p style="margin-top:8px">Walk around every plane, open the doors, climb the stairs and sit in any seat. Sit in a pilot seat to fly that plane.</p>
+    <h2>Or jump straight into flying</h2>
+    <div class="planes" id="planeList"></div>
+    <h2>Start at</h2>
+    <div class="chips" id="spawnList"></div>
+    <button class="go" id="go" style="background:#0d7880">Fly</button>
+  </div>
+</div>
+<div class="sheet" id="menu" hidden>
+  <div class="panel">
+    <h1>Menu</h1>
+    <div class="row"><button class="go" id="resume" style="margin-top:0">Back to the game</button><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button></div>
+    <h2>Engine sound for this plane</h2>
+    <div class="row"><select id="soundSel"></select></div>
+    <h2>Flying help</h2>
+    <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Lyzal Air paint</button></div>
+    <h2>How to fly</h2>
+    <p>Push the throttle up, keep straight with the stick, and at take-off speed pull the stick down to lift the nose. Tap GEAR after take-off. To land: FLAPS down, slow down, touch down gently, then hold BRAKE and tap REVERSE. Drag on the screen to look around, pinch to zoom, and tap CAMERA to switch views. Stop the plane and tap GET OUT to walk. In the air, tap AUTOPILOT and the plane flies itself: change its heading, height and speed with the + and &minus; buttons. Moving the stick switches the autopilot off.</p>
+    <h2>Exploring on foot</h2>
+    <p>Walk with the stick and look around by dragging the screen. Go close to a door and tap OPEN. The big planes have stairs. Look at a seat and tap SIT. In a pilot seat, tap FLY to take off in that plane.</p>
+  </div>
+</div>
+<div class="sheet" id="doors" hidden>
+  <div class="panel">
+    <h1>Doors</h1><p>Tap a door to open or close it.</p>
+    <div class="doorlist" id="doorList"></div>
+    <button class="go" id="doorsClose">Done</button>
+  </div>
+</div>
+
+<script src="engine_audio.js"></script>
+<script>
+// Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
+(function () {
+  function show(msg) { var p = document.getElementById('bootMsg'); if (p) { p.hidden = false; p.textContent = msg; } }
+  window.__lzShow = show;
+  window.addEventListener('error', function (e) { show('Problem starting the game: ' + (e.message || 'a file did not load') + '. Try reloading.'); });
+  window.addEventListener('unhandledrejection', function (e) { show('Problem loading: ' + ((e.reason && e.reason.message) || e.reason) + '. Try reloading.'); });
+  setTimeout(function () { if (!window.__lzBoot) show('The game has not started. This iPad may need a newer iPadOS (16 or later). Try updating it in Settings > General > Software Update, then reload.'); }, 20000);
+})();
+</script>
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
+window.__lzBoot = true;
+import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
+import { computeBoundsTree, acceleratedRaycast } from './lib/bvh/index.module.js';
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem('lzsim_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem('lzsim_' + k, JSON.stringify(v)); } catch (e) {} } };
+const KT = 1.94384, FT = 3.28084, G = 9.81, RHO = 1.225, D2R = Math.PI / 180;
+const WATER_Y = -1.78;
+
+// ------------------------------------------------------------------ fleet (real-world figures, simplified)
+const FLEET = {
+  'A330-200':  { label: 'Airbus A330-200', note: 'Wide-body jet, 246 seats', m: 175000, S: 361.6, span: 60.3, jet: true, T: 600e3, vs1: 148, vs0: 112, vr: 145, cd0: 0.022, eye: [0.55, 1.05, 4.7], stand: 'T2-9', stairs: 'Door_1L', sound: 'turboprop-hum', spin: 'FanSpin', roll: 30, cam: 62 },
+  'A320':      { label: 'Airbus A320', note: 'Jet, 152 seats', m: 64000, S: 122.6, span: 35.8, jet: true, T: 236e3, vs1: 138, vs0: 106, vr: 138, cd0: 0.022, eye: [0.5, 0.6, 3.6], stand: 'T2-7', stairs: 'Door_1L', sound: 'cute', spin: 'FanSpin', roll: 38, cam: 42 },
+  'ATR72-600': { label: 'ATR 72-600', note: 'Turboprop, 70 seats', m: 21000, S: 61, span: 27.05, P: 2 * 2050e3, vs1: 110, vs0: 86, vr: 105, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-1', sound: 'turboprop-hum', spin: 'PropSpin', roll: 45, cam: 34 },
+  'ATR42-600': { label: 'ATR 42-600', note: 'Turboprop, 48 seats', m: 16700, S: 54.5, span: 24.57, P: 2 * 1611e3, vs1: 104, vs0: 80, vr: 100, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-2', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
+  'Dash8-300': { label: 'Dash 8-300', note: 'Turboprop, 50 seats', m: 18000, S: 56.2, span: 27.43, P: 2 * 1775e3, vs1: 100, vs0: 78, vr: 98, cd0: 0.03, eye: [0.42, 0.5, 2.45], stand: 'T2-3', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
+  'Dash8-200': { label: 'Dash 8-200', note: 'Turboprop, 37 seats', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.42, 0.5, 2.45], stand: 'T2-4', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
+  'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'turboprop-hum', spin: 'PropSpin', roll: 60, cam: 22 },
+  'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'turboprop-hum', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
+};
+const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to go'], ['rwy18', 'Runway 18, ready to go'], ['approach', 'In the air, landing on 36'], ['dock', 'Seaplane dock'], ['water', 'Water runway']];
+
+// ------------------------------------------------------------------ renderer, scene
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));   // iPads: a little softer, much lighter on memory
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__lzShow && window.__lzShow('The iPad ran out of graphics memory. Close other apps and tabs, reload, and turn Shadows off in MENU.'); $('start').hidden = false; });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const HORIZON = new THREE.Color('#bfe3ee');
+scene.fog = new THREE.Fog(HORIZON, 2500, 14000);
+{ // sky dome
+  const g = new THREE.SphereGeometry(20000, 32, 16);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color('#3f8fd6') }, hor: { value: HORIZON } },
+    vertexShader: 'varying vec3 vp; void main(){ vp = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vp; void main(){ float h = clamp(normalize(vp).y*2.2,0.,1.); gl_FragColor = vec4(mix(hor, top, pow(h,0.7)),1.); }' });
+  scene.add(new THREE.Mesh(g, m));
+}
+scene.add(new THREE.HemisphereLight('#dff4ff', '#a39d8f', 1.1));
+const headLamp = new THREE.PointLight('#fff2dc', 0, 14, 1.6); scene.add(headLamp);   // soft cabin light around the walker
+const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 600 }); sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
+
+// water normal map (procedural)
+function waterNormals() {
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N);
+  const h = (x, y) => Math.sin(x * 0.098) * 0.5 + Math.sin(y * 0.073 + x * 0.04) * 0.6 + Math.sin((x + y) * 0.17) * 0.25 + Math.sin((x - y * 0.6) * 0.31) * 0.15;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = h(x + 1, y) - h(x - 1, y), dy = h(x, y + 1) - h(x, y - 1); const n = new THREE.Vector3(-dx, -dy, 2).normalize(); const i = (y * N + x) * 4;
+    im.data[i] = (n.x * 0.5 + 0.5) * 255; im.data[i + 1] = (n.y * 0.5 + 0.5) * 255; im.data[i + 2] = (n.z * 0.5 + 0.5) * 255; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(220, 220); return t;
+}
+const WATER_N = waterNormals();
+
+// ------------------------------------------------------------------ loading
+const draco = new DRACOLoader(); draco.setDecoderPath('./draco/');
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const loadGLB = (url, onp) => new Promise((res, rej) => loader.load(url, res, e => onp && e.total && onp(e.loaded / e.total), rej));
+let LAYOUT = null, airport = null;
+const groundMeshes = [], airportWalk = [], blockMeshes = []; let walkMeshes = [];
+const B2T = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
+// 3D models are stored as the artifact's assets; local test server uses ./models/
+const ASSET = { 'Velana': '1b225acbf822169db723a3bf823f9747', 'A330-200': '83eccf5bf692230a5cda6a59d3ecf6c0', 'A320': '325fa07a3ea8f426d88a360def840f08',
+  'ATR72-600': '23bce676eac0ca9c502fc163f9b5db15', 'ATR42-600': '88fa8c79ae89ffa96354089394437e01', 'Dash8-300': '5df77a709f463aa7a3ade1c8533364a2',
+  'Dash8-200': '554106c7a0144005eb05aa6c1db09579', 'KingAir350': 'f1a03ffff1c7ff446266d291ef580ec7', 'TwinOtter': '1baa42866fcb1e14ae38e513fda6bee8' };
+// On Claude the models are stored as uploads; anywhere else (GitHub Pages, a local test server) they sit in models/ beside this page.
+const ON_CLAUDE = /claude/.test(location.hostname);
+const modelUrl = id => ON_CLAUDE ? '/_blob/' + ASSET[id] : 'models/' + id + '.glb';
+
+async function loadAirport(onp) {
+  LAYOUT = await (await fetch('velana_layout.json')).json();
+  const g = await loadGLB(modelUrl('Velana'), onp);
+  airport = g.scene; scene.add(airport);
+  airport.traverse(o => {
+    if (!o.isMesh) return;
+    const n = o.name || o.parent?.name || '';
+    const top = (s) => n.startsWith(s) || o.parent?.name?.startsWith(s);
+    if (top('Water')) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => { m.normalMap = WATER_N; m.normalScale = new THREE.Vector2(0.35, 0.35); m.roughness = 0.12; m.metalness = 0.0; m.envMapIntensity = 1; });
+      o.receiveShadow = true; return;
+    }
+    o.receiveShadow = true;
+    if (top('Buildings') || top('Terminal_1') || top('Control_Tower') || top('Palm')) o.castShadow = true;
+    if (top('Pavement') || top('Island') || top('Causeway') || top('Docks')) { o.geometry.computeBoundsTree(); groundMeshes.push(o); airportWalk.push(o); }
+    if (top('Buildings') || top('Terminal_1') || top('Control_Tower')) { o.geometry.computeBoundsTree(); airportWalk.push(o); blockMeshes.push(o); }
+  });
+}
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
+function groundAt(x, z, fromY = 400) {
+  ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = fromY + 50;
+  const h = ray.intersectObjects(groundMeshes, false)[0];
+  if (!h || h.point.y < WATER_Y + 0.05) return { y: WATER_Y, water: true };
+  return { y: h.point.y, water: false };
+}
+
+// ------------------------------------------------------------------ aircraft
+// Every plane is loaded and parked on its stand. `ac` is the plane being flown (or last flown); st is its flight state.
+const planes = {};
+let ac = null, SEATS = {};
+const st = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), thr: 0, flaps: 0, gear: true, brake: false,
+             rev: false, ground: true, water: false, yaw: 0, pitch: 0, crashed: false, agl: 0, vs: 0, stall: false, ap: false, apHdg: 0, apAlt: 0, apSpd: 0 };
+const INTERIOR = /^(Cabin_|Cockpit_|Lavatory|Galley)/;
+async function loadPlane(id, onp) {
+  const spec = FLEET[id];
+  const texP = LIVBOX[id] ? new THREE.TextureLoader().loadAsync('livery/' + id + '.png').catch(() => null) : Promise.resolve(null);
+  const gl = await loadGLB(modelUrl(id), onp);
+  const root = gl.scene; const data = root.children[0]?.userData || {};
+  const meshes = [], interior = [];
+  root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundsTree) o.geometry.computeBoundsTree(); meshes.push(o);
+    let n = o; while (n && n !== root) { if (INTERIOR.test(n.name)) { interior.push(o); o.castShadow = false; break; } n = n.parent; } });
+  const mixer = new THREE.AnimationMixer(root); const actions = {};
+  gl.animations.forEach(c => { actions[c.name] = mixer.clipAction(c); });
+  const pivots = {}; root.traverse(o => { if (/_Pivot$/.test(o.name)) pivots[o.name] = o; });
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const gearH = data.ground_offset_m || -box.min.y;
+  const P = { id, spec, root, mixer, actions, pivots, meshes, interior, gearH, waterH: data.water_offset_m || gearH, noseZ: box.max.z, doors: {}, doorInfo: {}, spinTS: 0, water: false };
+  // doors: centre and sill in the plane's own frame (the model is still at the origin here)
+  for (const n in actions) if (/_Open$/.test(n)) {
+    const name = n.replace(/_Open$/, ''); P.doors[name] = false;
+    const pv = pivots[name + '_Pivot']; if (!pv) continue;
+    const b = new THREE.Box3().setFromObject(pv); if (b.isEmpty()) continue;
+    const c = b.getCenter(new THREE.Vector3());
+    P.doorInfo[name] = { c, sill: b.min.y, entry: Math.abs(c.x) > 0.5 && !/Cargo|Bag|Lav|Cockpit|Inner|Galley/i.test(name) };
+  }
+  // seats: cabin cushions (found from the model) plus the two pilot seats at the cockpit eye point
+  const e = spec.eye, ez = box.max.z - e[2];
+  P.seats = [{ p: new THREE.Vector3(e[0], e[1] - 0.72, ez + 0.05), eye: new THREE.Vector3(e[0], e[1], ez), pilot: true, label: 'pilot seat' },
+             { p: new THREE.Vector3(-e[0], e[1] - 0.72, ez + 0.05), eye: new THREE.Vector3(-e[0], e[1], ez), pilot: true, label: 'co-pilot seat' }];
+  for (const [x, y, z] of (SEATS[id] || [])) P.seats.push({ p: new THREE.Vector3(x, y, z), eye: new THREE.Vector3(x, y + 0.74, z - 0.1), pilot: false, label: 'seat' });
+  const spin = actions[spec.spin]; if (spin) { spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 0; }
+  const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
+  if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
+  const livTex = await texP; if (livTex) applyLivery(P, livTex, LIVBOX[id]);
+  scene.add(root); mixer.update(0);
+  // derived aero numbers
+  const W = spec.m * G, vs1 = spec.vs1 / KT, vs0 = spec.vs0 / KT;
+  spec.clA = 5.2; spec.aS = 15 * D2R;
+  spec.clMax1 = 2 * W / (RHO * spec.S * vs1 * vs1); spec.clMax0 = 2 * W / (RHO * spec.S * vs0 * vs0);
+  spec.k = 1 / (Math.PI * 0.8 * spec.span * spec.span / spec.S);
+  planes[id] = P; return P;
+}
+// ---- liveries: a side-view picture (left side on top, right side below) projected along the plane onto its white paint.
+// Each vertex gets its spot on the picture from the model's resting pose, so doors keep their paint when they open.
+let LIVBOX = {}, liveryOn = store.get('livery', true);
+const LIV_MATS = new Set(['Livery_White', 'DefaultWhite']);
+const LIV_NODES = /^(Fuselage|Airframe|Stabilizer_V|Rudder|Dorsal_Fin|Belly_Fairing|Door_)/;
+const livShader = tex => sh => {
+  sh.uniforms.livTex = { value: tex };
+  sh.vertexShader = 'attribute vec4 liv;\nvarying vec4 vLiv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLiv = liv;');
+  sh.fragmentShader = 'uniform sampler2D livTex;\nvarying vec4 vLiv;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  if (vLiv.w > 0.5) {
+    bool lft = vLiv.z >= 0.0;
+    vec2 lu = vec2(lft ? vLiv.x : 1.0 - vLiv.x, clamp(vLiv.y, 0.003, 0.997) * 0.5 + (lft ? 0.0 : 0.5));
+    vec4 lc = texture2D(livTex, lu);
+    diffuseColor.rgb = mix(diffuseColor.rgb, lc.rgb, lc.a);
+  }`);
+};
+function applyLivery(P, tex, box) {
+  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+  const L = box.zmax - box.zmin, H = box.ymax - box.ymin, maskX = P.id === 'KingAir350' ? 0.86 : 1e9;
+  P.root.updateMatrixWorld(true); P.livMeshes = [];
+  const v = new THREE.Vector3();
+  P.root.traverse(o => {
+    if (!o.isMesh || !LIV_MATS.has(o.material.name)) return;
+    let n = o, ok = false, nac = false;
+    while (n && n !== P.root) { if (LIV_NODES.test(n.name) && !/Cockpit|Lav|Inner|Galley/.test(n.name)) ok = true; if (/^Nacelle/.test(n.name)) nac = true; n = n.parent; }
+    if (nac && P.id === 'TwinOtter') {   // the Twin Otter's engine cowls are painted blue
+      const m = o.material.clone(); m.color.set('#0a4aa3'); o.userData.livMat = m; o.userData.plainMat = o.material; P.livMeshes.push(o); return;
+    }
+    if (!ok) return;
+    const pos = o.geometry.attributes.position, a = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      a[i * 4] = (box.zmax - v.z) / L; a[i * 4 + 1] = (box.ymax - v.y) / H; a[i * 4 + 2] = v.x >= 0 ? 1 : -1; a[i * 4 + 3] = Math.abs(v.x) > maskX ? 0 : 1;
+    }
+    o.geometry.setAttribute('liv', new THREE.BufferAttribute(a, 4));
+    const m = o.material.clone(); m.onBeforeCompile = livShader(tex); m.customProgramCacheKey = () => 'livery';
+    o.userData.livMat = m; o.userData.plainMat = o.material; P.livMeshes.push(o);
+  });
+  setLivery(P, liveryOn);
+}
+function setLivery(P, on) { for (const o of P.livMeshes || []) o.material = on ? o.userData.livMat : o.userData.plainMat; }
+
+// a white boarding-stair truck on the left side, top landing at the door sill
+function buildStairs(P, d) {
+  const H = d.sill + P.gearH - 0.06, side = Math.sign(d.c.x) || 1, x0 = Math.abs(d.c.x) - 0.4, W = 1.5;   // the landing reaches into the doorway
+  const n = Math.max(3, Math.ceil(H / 0.19)), rise = H / n, run = 0.28, land = 1.7;
+  const geos = [], rails = [], tops = [];
+  const box = (w, h, dp, x, y, z) => { const g = new THREE.BoxGeometry(w, h, dp); g.translate(x, y, z); return g; };
+  geos.push(box(land, 0.12, W, side * (x0 + land / 2), H - 0.06 - P.gearH, d.c.z));
+  for (let i = 1; i < n; i++) { const top = H - i * rise, xc = x0 + land + (i - 0.5) * run;
+    geos.push(box(run + 0.01, top, W, side * xc, top / 2 - P.gearH, d.c.z)); }
+  const xEnd = x0 + land + (n - 1) * run;
+  for (const zz of [d.c.z - W / 2 - 0.04, d.c.z + W / 2 + 0.04]) {
+    rails.push(box(land + 0.02, 0.9, 0.04, side * (x0 + land / 2), H + 0.45 - P.gearH, zz));
+    tops.push(box(land + 0.02, 0.07, 0.09, side * (x0 + land / 2), H + 0.94 - P.gearH, zz));
+    const len = Math.hypot(xEnd - x0 - land, H), ang = -side * Math.atan2(H, xEnd - x0 - land), xm = side * (x0 + land + (xEnd - x0 - land) / 2);
+    const g = new THREE.BoxGeometry(len, 0.9, 0.04); g.rotateZ(ang); g.translate(xm, H / 2 + 0.45 - P.gearH, zz); rails.push(g);
+    const t = new THREE.BoxGeometry(len, 0.07, 0.09); t.rotateZ(ang); t.translate(xm, H / 2 + 0.94 - P.gearH, zz); tops.push(t);
+  }
+  const mergeAll = arr => { const out = new THREE.BufferGeometry(); let pos = [], nor = [], idx = [], off = 0;
+    for (const g of arr) { const gi = g.toNonIndexed(); pos.push(...gi.attributes.position.array); nor.push(...gi.attributes.normal.array); }
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return out; };
+  const steps = new THREE.Mesh(mergeAll(geos), new THREE.MeshStandardMaterial({ color: '#e9eef0', roughness: 0.6 }));
+  const rail = new THREE.Mesh(mergeAll(rails), new THREE.MeshStandardMaterial({ color: '#c3cbcf', roughness: 0.55, metalness: 0.2 }));
+  rail.add(new THREE.Mesh(mergeAll(tops), new THREE.MeshStandardMaterial({ color: '#ffb000', roughness: 0.4 })));
+  steps.add(rail); steps.name = 'Boarding_Stairs'; steps.castShadow = rail.castShadow = true; steps.receiveShadow = true;
+  steps.geometry.computeBoundsTree(); rail.geometry.computeBoundsTree();
+  steps.userData.rail = rail; return steps;
+}
+function standOf(P) { return LAYOUT.stands.find(s => s.id === P.spec.stand) || LAYOUT.stands[0]; }
+function noseBack(P, x, y, h) { const yaw = (180 - h) * D2R; return B2T(x, y).sub(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(P.noseZ)); }
+function parkAtStand(P) {
+  const s = standOf(P), p = noseBack(P, s.x, s.y, s.heading_deg);
+  p.y = groundAt(p.x, p.z).y + P.gearH;
+  P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
+  P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
+}
+function setPose(pos, headingDeg, ground = true) {
+  st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
+  st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined;
+}
+// hand the controls to plane P, starting from wherever it is standing
+function takeControl(P) {
+  ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
+  const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
+  st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
+  st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.ground = true; st.water = P.water; st.thr = 0; st.flaps = 0; st.rev = false; st.ap = false; st.crashed = false; st.vsHold = undefined;
+  setGear(true, true, P);
+}
+function spawn(where) {
+  const sp = ac.spec; let hdg = 0, p;
+  if (where === 'dock' || where === 'water') {
+    if (where === 'dock') { hdg = 180; p = noseBack(ac, 503, -557, hdg); }
+    else { hdg = 0; p = B2T(330, -100); }
+    p.y = WATER_Y + ac.waterH; setPose(p, hdg); st.water = ac.water = true; st.thr = 0; st.ap = false; setGear(true, true); return;
+  }
+  st.water = ac.water = false; st.ap = false;
+  if (where === 'gate') { const s = standOf(ac); hdg = s.heading_deg; p = noseBack(ac, s.x, s.y, hdg); }
+  else if (where === 'rwy36') { hdg = 0; p = B2T(0, LAYOUT.runways[0].thr36[1] + 20); }
+  else if (where === 'rwy18') { hdg = 180; p = B2T(0, LAYOUT.runways[0].thr18[1] - 20); }
+  if (where === 'approach') {
+    const yThr = LAYOUT.runways[0].thr36[1], dist = 4000, alt = dist * Math.tan(3 * D2R) + 15;
+    p = B2T(0, yThr - dist, alt); setPose(p, 0, false);
+    const v = (sp.vs0 * 1.3) / KT; st.vel.set(0, -v * Math.tan(3 * D2R), -v);
+    st.flaps = 3; st.thr = 0.32; st.vsHold = st.vel.y; setGear(true, true); return;
+  }
+  const gy = groundAt(p.x, p.z).y; p.y = gy + ac.gearH; setPose(p, hdg); st.thr = 0; st.flaps = where === 'gate' ? 0 : 1; setGear(true, true);
+}
+function setGear(down, instant, P = ac) {
+  const gr = P.actions.GearRetract; if (P === ac) st.gear = down;
+  if (!gr) return;
+  const dur = gr.getClip().duration;
+  if (instant) { gr.paused = true; gr.time = down ? 0 : dur; P.mixer.update(0); return; }
+  gr.paused = false; gr.timeScale = down ? -1 : 1; gr.play();
+}
+function toggleDoor(name, P = ac) {
+  const open = !P.doors[name]; P.doors[name] = open;
+  const a = P.actions[name + (open ? '_Open' : '_Close')], b = P.actions[name + (open ? '_Close' : '_Open')];
+  if (b) b.stop();
+  if (a) { a.reset(); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play(); }
+}
+const prettyDoor = n => n.replace(/^Door_/, '').replace(/_/g, ' ').replace(/\bL\b/, 'left').replace(/\bR\b/, 'right');
+
+// ------------------------------------------------------------------ input
+const input = { x: 0, y: 0, rud: 0, keys: {} };
+let assist = store.get('assist', true), invert = store.get('invert', false);
+{ // virtual stick
+  const base = $('stick'), knob = $('knob'); let id = null, cx = 0, cy = 0;
+  const R = 70;
+  base.addEventListener('pointerdown', e => { id = e.pointerId; base.setPointerCapture(id); const r = base.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); });
+  base.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; input.x = input.y = 0; knob.style.transform = ''; };
+  base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
+  function move(e) {
+    let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`; input.x = dx / R; input.y = dy / R;
+  }
+}
+{ // throttle
+  const t = $('thr'); let id = null;
+  const set = e => { const r = t.getBoundingClientRect(); const v = 1 - (e.clientY - r.top - 15) / (r.height - 30); st.thr = Math.max(0, Math.min(1, v)); };
+  t.addEventListener('pointerdown', e => { id = e.pointerId; t.setPointerCapture(id); set(e); });
+  t.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
+  t.addEventListener('pointerup', () => id = null);
+}
+{ // look-around drag and pinch on the 3D view
+  const pts = new Map(); let pinch0 = 0, dist0 = 0;
+  canvas.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = view.dist; } });
+  canvas.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 1) { view.yaw -= (e.clientX - p.x) * 0.006; view.pitch = Math.max(-1.2, Math.min(1.3, view.pitch + (e.clientY - p.y) * 0.004 * ((view.mode === 'walk' || view.mode === 'seat') && lookInvert ? -1 : 1))); }
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.dist = Math.max(4, Math.min(400, dist0 * pinch0 / d)); }
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { view.dist = Math.max(4, Math.min(400, view.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
+  canvas.addEventListener('dblclick', () => { view.yaw = 0; view.pitch = 0.15; });
+}
+addEventListener('keydown', e => { input.keys[e.code] = true; if (e.code === 'Space' && !e.repeat) jump();
+  if (e.code === 'KeyG') $('bGear').click(); if (e.code === 'KeyF') $('bFlaps').click(); if (e.code === 'KeyR') $('bRev').click();
+  if (e.code === 'KeyC') $('bCam').click(); if (e.code === 'KeyM') $('mute').click(); });
+addEventListener('keyup', e => { input.keys[e.code] = false; });
+function keyAxes() {
+  const k = input.keys; let x = input.x, y = input.y;
+  if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1;
+  if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1;
+  if (k.ShiftLeft) st.thr = Math.min(1, st.thr + 0.01); if (k.ControlLeft) st.thr = Math.max(0, st.thr - 0.01);
+  return { x, y, rud: (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0), brake: st.brake || !!k.KeyB || !!k.Space };
+}
+
+// ------------------------------------------------------------------ flight model
+const fwd = new THREE.Vector3(), up = new THREE.Vector3(), left = new THREE.Vector3(), tmp = new THREE.Vector3(), qi = new THREE.Quaternion();
+function thrustN(V) {
+  const s = ac.spec, t = st.thr;
+  let T = s.jet ? s.T * t * Math.max(0.35, 1 - V / 260) : Math.min(s.P * 0.0195 * t, 0.8 * s.P * t / Math.max(V, 1));
+  if (st.rev && st.ground) T = -T * 0.45;
+  return T;
+}
+function clAt(a) {
+  const s = ac.spec, f = st.flaps / 3;
+  const cmax = s.clMax1 + (s.clMax0 - s.clMax1) * f, c0 = cmax - s.clA * s.aS;
+  return a < s.aS ? Math.max(-0.8, c0 + s.clA * a) : Math.max(0.3, cmax - (a - s.aS) * 2.8);
+}
+function crash(msg) { st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
+function physics(dt, inp) {
+  const s = ac.spec, m = s.m, W = m * G;
+  fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q); left.set(1, 0, 0).applyQuaternion(st.q);
+  const V = st.vel.length();
+  const surfY = (() => { const g = groundAt(st.pos.x, st.pos.z, st.pos.y + 3); st.surfWater = g.water; return g.y; })();
+  const H = st.surfWater ? ac.waterH : ac.gearH;
+  st.agl = Math.max(0, st.pos.y - H - surfY);
+  if (st.ground) {
+    // --- on wheels or floats
+    const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
+    let u = st.vel.dot(fh);
+    const a = st.pitch, CL = clAt(a), qd = 0.5 * RHO * u * u, L = qd * s.S * CL * Math.sign(u || 1);
+    const N = Math.max(0, W - L);
+    const water = st.surfWater;
+    if (water && !s.sea) { crash('Splash! This plane cannot land on water'); return; }
+    let F = thrustN(Math.abs(u)) - qd * s.S * (s.cd0 + s.k * CL * CL + 0.05 * st.flaps / 3 + 0.015) * Math.sign(u);
+    const vrM = s.vr / KT, hump = Math.exp(-(((Math.abs(u) - 0.42 * vrM) / (0.2 * vrM)) ** 2));
+    const mu = water ? 0.05 + 0.2 * hump : 0.018;          // floats: drag hump, then up on the step
+    F -= mu * N * Math.sign(u);
+    if (inp.brake && !water) F -= 0.45 * N * Math.sign(u);
+    let du = F / m * dt;
+    if (Math.abs(u) < 0.3 && Math.abs(F) < (water ? 0.06 : (inp.brake ? 0.5 : 0.02)) * N) { u = 0; du = 0; }
+    if (u !== 0 && Math.sign(u + du) !== Math.sign(u) && (inp.brake || Math.abs(thrustN(0)) < 1)) u = 0; else u += du;
+    // steering (nose wheel / water rudder) and rudder at speed
+    const dmax = (water ? 35 : 60) * D2R * (1 - Math.min(1, Math.abs(u) / 35)) + 4 * D2R;
+    const delta = inp.x * dmax, wb = s.span * 0.42;
+    st.yaw -= (u * Math.tan(delta) / wb) * dt; st.yaw += inp.rud * 0.3 * dt * Math.min(1, Math.abs(u) / 20);
+    // rotation for take-off
+    const pull = invert ? -inp.y : inp.y;
+    const vr = s.vr / KT;
+    if (pull > 0.1 && u > 0.85 * vr) st.pitch = Math.min(11 * D2R, st.pitch + 4 * D2R * pull * dt);
+    else st.pitch = Math.max(0, st.pitch - 3 * D2R * dt);
+    st.vel.copy(fh).multiplyScalar(u);
+    st.pos.addScaledVector(st.vel, dt); st.pos.y = surfY + H;
+    st.q.setFromEuler(new THREE.Euler(-st.pitch, st.yaw, 0, 'YXZ'));
+    if (L > W * 1.02 && st.pitch > 2 * D2R) { st.ground = false; st.vel.y = 0.5; st.vsHold = 2.5; st.w.set(0, 0, 0); toast('Lift-off!', 1200); }
+    st.vs = 0; st.stall = false;
+    return;
+  }
+  // --- flying
+  qi.copy(st.q).invert();
+  const vb = tmp.copy(st.vel).applyQuaternion(qi);
+  const alpha = Math.atan2(-vb.y, Math.max(vb.z, 0.1)), beta = Math.atan2(vb.x, Math.max(vb.z, 0.1));
+  const qd = 0.5 * RHO * V * V, CL = clAt(alpha);
+  const vdir = st.vel.clone().normalize();
+  const liftDir = new THREE.Vector3().crossVectors(st.vel, left).normalize();
+  const CD = s.cd0 + s.k * CL * CL + 0.05 * st.flaps / 3 + (st.gear ? 0.018 : 0);
+  const F = new THREE.Vector3(0, -W, 0)
+    .addScaledVector(liftDir, qd * s.S * CL)
+    .addScaledVector(vdir, -qd * s.S * CD)
+    .addScaledVector(left, -beta * qd * s.S * 0.6)
+    .addScaledVector(fwd, thrustN(V));
+  st.vel.addScaledVector(F, dt / m);
+  st.pos.addScaledVector(st.vel, dt);
+  st.stall = alpha > s.aS - 1.5 * D2R && V > 5;
+  // fly-by-wire handling (Airbus-like): the stick commands g-load; let go = hold the flight path, turns hold height
+  const eff = Math.min(1.2, V / (s.vs1 / KT * 0.8));
+  const bank = Math.asin(Math.max(-1, Math.min(1, left.y)));
+  const theta = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
+  let apBank = null;
+  if (st.ap) {   // autopilot: hold heading, altitude and speed; a firm stick input takes over
+    if (Math.abs(inp.x) > 0.3 || Math.abs(inp.y) > 0.3) { st.ap = false; toast('Autopilot off', 1200); }
+    else {
+      let e = st.apHdg * D2R - Math.atan2(fwd.x, -fwd.z); e = Math.atan2(Math.sin(e), Math.cos(e));
+      apBank = Math.max(-25 * D2R, Math.min(25 * D2R, e * 2.2));
+      st.vsHold = Math.max(-7.6, Math.min(7.6, (st.apAlt / FT - (st.pos.y - WATER_Y)) * 0.12));
+      const err = Math.max(st.apSpd, s.vs1 * 1.2) / KT - V;
+      st.thr = Math.max(0, Math.min(1, st.thr + Math.max(-0.3, Math.min(0.3, err * 0.06)) * dt));
+      inp = { x: 0, y: 0, rud: 0, brake: false };
+    }
+  }
+  const pull = invert ? -inp.y : inp.y;
+  let nCmd = 1 / Math.max(0.55, Math.cos(bank)) + (pull >= 0 ? pull * 1.5 : pull * 1.1);
+  if (Math.abs(pull) > 0.05 || st.vsHold === undefined) st.vsHold = st.vel.y;       // hands off: hold this climb/descent rate
+  else nCmd += Math.max(-0.35, Math.min(0.35, (st.vsHold - st.vel.y) * 0.05));
+  if (theta > 25 * D2R) nCmd = Math.min(nCmd, 1 - (theta - 25 * D2R) * 6);          // pitch-up protection
+  if (theta < -15 * D2R) nCmd = Math.max(nCmd, 1 + (-15 * D2R - theta) * 6);        // nose-down protection
+  const clReq = nCmd * W / (Math.max(qd, 50) * s.S);
+  const aMax = pull > 0.85 ? s.aS + 0.06 : s.aS - 0.02;
+  const aCmd = Math.max(-0.12, Math.min(aMax, (clReq - clAt(0)) / s.clA));
+  const qmax = (s.jet ? 7 : 11) * D2R;
+  const qRate = Math.max(-qmax, Math.min(qmax, 2.4 * (aCmd - alpha))) * Math.min(1, eff);
+  let pRate = inp.x * s.roll * D2R * Math.min(1, eff);
+  if (Math.abs(inp.x) < 0.06) pRate = assist ? -bank * 0.6 : 0;
+  if (apBank !== null) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
+  const BLIM = 45 * D2R;
+  if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
+  if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
+  const rRate = beta * 2.4 * Math.min(1, eff) + inp.rud * 0.15;
+  st.w.lerp(new THREE.Vector3(-qRate, rRate, pRate), Math.min(1, dt * 6));
+  const wl = st.w.length();
+  if (wl > 1e-6) st.q.multiply(new THREE.Quaternion().setFromAxisAngle(st.w.clone().divideScalar(wl), wl * dt)).normalize();
+  st.vs = st.vel.y;
+  // touchdown
+  if (st.pos.y - H <= surfY) {
+    const vy = st.vel.y, water = st.surfWater;
+    fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q);
+    const pitchNow = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
+    if (water && !s.sea) return crash('Splash! This plane cannot land on water');
+    if (!st.gear && !(water && s.sea)) return crash('Belly landing! Put the GEAR down');
+    if (vy < -5.5 || up.y < 0.85 || pitchNow < -10 * D2R) return crash('Crash! Too hard or too steep');
+    st.ground = true; st.ap = false; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
+    const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
+    toast(vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600);
+  }
+}
+function animateSurfaces(inp, dt) {
+  const P = ac.pivots, s = (n, ax, v) => { if (P[n]) P[n].rotation[ax] += (v - P[n].rotation[ax]) * Math.min(1, dt * 8); };
+  const pull = invert ? -inp.y : inp.y;
+  ['Elevator_L_Pivot', 'Elevator_R_Pivot', 'Elevator_Pivot'].forEach(n => s(n, 'x', pull * 0.35));
+  s('Aileron_L_Pivot', 'x', -inp.x * 0.3); s('Aileron_R_Pivot', 'x', inp.x * 0.3);
+  s('Rudder_Pivot', 'y', -inp.rud * 0.4 - (st.ground ? inp.x * 0.3 : 0));
+  const fa = -st.flaps / 3 * 0.6;
+  for (const n in P) if (/^Flap/.test(n)) s(n, 'x', fa);
+  ['WaterRudder_L_Pivot', 'WaterRudder_R_Pivot'].forEach(n => s(n, 'y', inp.x * 0.5));
+  const spin = ac.actions[ac.spec.spin]; if (spin) spin.timeScale = 0.6 + st.thr * 2.2;
+}
+
+// ------------------------------------------------------------------ walk + drive
+const walker = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, vy: 0, eye: 1.62 };
+let car = null;
+function buildCar() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 4.6), new THREE.MeshStandardMaterial({ color: '#ffd400', roughness: 0.5 }));
+  body.position.y = 1.05; g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 2.4), new THREE.MeshStandardMaterial({ color: '#1d3b44', roughness: 0.2, metalness: 0.3 })); cab.position.set(0, 2.05, -0.3); g.add(cab);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 0.3), new THREE.MeshStandardMaterial({ color: '#111', emissive: '#ffb000', emissiveIntensity: 0.6 })); sign.position.set(0, 2.65, -0.3); g.add(sign);
+  const wm = new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.9 });
+  for (const [x, z] of [[-0.95, 1.5], [0.95, 1.5], [-0.95, -1.5], [0.95, -1.5]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 14), wm); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const p = B2T(-300, -705); p.y = groundAt(p.x, p.z).y; g.position.copy(p); g.rotation.y = Math.PI / 2;
+  scene.add(g); return { g, speed: 0, yaw: Math.PI / 2 };
+}
+// only the planes near a point take part in walking and driving collisions
+function nearPlanes(p, extra = 15) { return Object.values(planes).filter(P => P.root.position.distanceTo(p) < P.spec.span * 0.75 + extra); }
+function planeWalkMeshes(P) { return P.stairs && !P.stairs.visible ? P.meshes.filter(m => m !== P.stairs && m !== P.stairs.userData.rail) : P.meshes; }
+function refreshWalkMeshes(p) { walkMeshes = airportWalk.slice(); for (const P of nearPlanes(p)) walkMeshes.push(...planeWalkMeshes(P)); }
+function blocked(from, dir, dist, meshes) {
+  for (const h of [0.55, 0.9, 1.15]) {   // knee ray stops you at seats (short, so steps still work); low enough to duck through a Twin Otter door
+    ray.set(new THREE.Vector3(from.x, from.y + h, from.z), dir); ray.far = h < 0.6 ? Math.min(dist, 0.22) : dist;
+    if (ray.intersectObjects(meshes, false).length) return true;
+  }
+  return false;
+}
+function floorBelow(p, maxUp = 0.5) {
+  ray.set(new THREE.Vector3(p.x, p.y + maxUp + 0.05, p.z), DOWN); ray.far = maxUp + 30;
+  const h = ray.intersectObjects(walkMeshes, false)[0];
+  return h ? h.point.y : null;
+}
+// stick: a small push walks slowly, most of the way walks, all the way runs (Shift runs on a keyboard)
+function walkSpeed(mag) { mag = Math.min(1, mag); return mag < 0.85 ? 1.6 * mag / 0.85 : 1.6 + (mag - 0.85) / 0.15 * 3.6; }
+function walkStep(dt, inp) {
+  const mag = Math.hypot(inp.x, inp.y), sp = (input.keys.ShiftLeft || input.keys.ShiftRight) && mag > 0.05 ? 5.2 : walkSpeed(mag);
+  walker.speed = sp;
+  if (sp > 0.05) {
+    const ang = Math.atan2(-inp.x, -inp.y);
+    const dir = new THREE.Vector3(-Math.sin(walker.yaw + ang), 0, -Math.cos(walker.yaw + ang));
+    for (const d of [dir, new THREE.Vector3(dir.x, 0, 0).normalize(), new THREE.Vector3(0, 0, dir.z).normalize()]) {
+      if (!isFinite(d.x) || d.lengthSq() < 0.01) continue;
+      if (!blocked(walker.pos, d, 0.4 + sp * dt, walkMeshes)) { walker.pos.addScaledVector(d, sp * dt * (d === dir ? 1 : 0.6)); break; }
+    }
+  }
+  const f = floorBelow(walker.pos, 0.36);   // steps and stairs yes, seat cushions no
+  if (walker.vy <= 0 && f !== null && f >= walker.pos.y - 0.05) { walker.pos.y = f; walker.vy = 0; walker.onGround = true; }
+  else { walker.onGround = false; walker.vy -= G * dt; walker.pos.y += walker.vy * dt;
+    if (walker.vy > 0) { ray.set(tv.set(walker.pos.x, walker.pos.y + 1.0, walker.pos.z), UP); ray.far = 0.8; if (ray.intersectObjects(walkMeshes, false)[0]) walker.vy = 0; }   // bump your head
+    if (f !== null && walker.pos.y < f && walker.vy <= 0) { walker.pos.y = f; walker.vy = 0; } }
+  if (walker.pos.y < WATER_Y - 1) { walker.pos.y = WATER_Y + 0.4; toast('Splash! Swim back to land', 1500); }
+}
+function jump() { if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
+function driveStep(dt, inp) {
+  const c = car; const target = -inp.y * 16;
+  c.speed += (target - c.speed) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.speed) ? 0.8 : 2.0));
+  c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4));
+  const dir = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+  const move = dir.clone().multiplyScalar(c.speed * dt);
+  if (Math.abs(c.speed) > 0.01 && blocked(c.g.position, move.clone().normalize(), Math.abs(c.speed * dt) + 2.4, blockMeshes.concat(...nearPlanes(c.g.position).map(planeWalkMeshes)))) c.speed = 0;
+  else c.g.position.add(move);
+  const gy = groundAt(c.g.position.x, c.g.position.z, c.g.position.y + 3);
+  if (gy.water) { c.g.position.sub(move); c.speed = 0; } else c.g.position.y = gy.y;
+  c.g.rotation.y = c.yaw;
+}
+
+// ------------------------------------------------------------------ cameras
+const view = { mode: 'chase', yaw: 0, pitch: 0.15, dist: 30 };
+let seated = null, lookInvert = store.get('lookInvert', false);     // { P, s, back } while sitting
+const flying = () => view.mode === 'chase' || view.mode === 'cockpit' || view.mode === 'tower';
+const CAMS = ['chase', 'cockpit', 'tower'];
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+function updateCamera(dt) {
+  if (view.mode === 'walk') {
+    walker.yaw = view.yaw; walker.pitch = Math.max(-1.3, Math.min(1.3, view.pitch * 1.2));
+    // duck the eye under low ceilings (small cabins)
+    ray.set(tv.set(walker.pos.x, walker.pos.y + 0.6, walker.pos.z), UP); ray.far = 1.2; const hc = ray.intersectObjects(walkMeshes, false)[0];
+    const eye = hc ? Math.max(1.0, Math.min(1.62, hc.point.y - walker.pos.y - 0.14)) : 1.62; walker.eye += (eye - (walker.eye || 1.62)) * Math.min(1, dt * 8);
+    camera.position.set(walker.pos.x, walker.pos.y + walker.eye, walker.pos.z);
+    camera.rotation.set(walker.pitch, walker.yaw, 0, 'YXZ'); camera.fov = 70; camera.near = 0.05; camera.updateProjectionMatrix();
+    headLamp.position.copy(camera.position); headLamp.intensity = 6; return;
+  }
+  if (view.mode === 'seat') {
+    const P = seated.P; camera.position.copy(seated.s.eye).applyMatrix4(P.root.matrixWorld);
+    camera.quaternion.copy(P.root.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-view.pitch * 0.8, Math.PI + view.yaw, 0, 'YXZ')));
+    camera.fov = 70; camera.near = 0.05; camera.updateProjectionMatrix(); headLamp.position.copy(camera.position); headLamp.intensity = 4; return;
+  }
+  headLamp.intensity = view.mode === 'cockpit' ? 3 : 0; headLamp.position.copy(camera.position);
+  if (view.mode === 'drive') {
+    const c = car.g.position, d = new THREE.Vector3(-Math.sin(car.yaw + view.yaw), 0, -Math.cos(car.yaw + view.yaw));
+    camPos.copy(c).addScaledVector(d, 9).add(new THREE.Vector3(0, 3.5 + view.pitch * 4, 0)); camera.position.lerp(camPos, Math.min(1, dt * 5));
+    camera.lookAt(c.x, c.y + 1.5, c.z); camera.fov = 60; camera.near = 0.1; camera.updateProjectionMatrix(); return;
+  }
+  const r = ac.root;
+  if (view.mode === 'cockpit') {
+    const e = ac.spec.eye; const p = new THREE.Vector3(e[0], e[1], ac.noseZ - e[2]).applyQuaternion(r.quaternion).add(r.position);
+    camera.position.copy(p);
+    const q = r.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-view.pitch * 0.8, Math.PI + view.yaw, 0, 'YXZ')));
+    camera.quaternion.copy(q); camera.fov = 68; camera.near = 0.05; camera.updateProjectionMatrix(); return;
+  }
+  camera.near = 0.3;
+  if (view.mode === 'tower') {
+    camera.position.copy(B2T(-470, -640, 45)); camera.lookAt(r.position);
+    const d = camera.position.distanceTo(r.position); camera.fov = Math.max(4, Math.min(60, 2 * Math.atan(ac.spec.span * 1.6 / d) / D2R)); camera.updateProjectionMatrix(); return;
+  }
+  // chase: behind the plane's heading, orbit with drag, pinch to zoom
+  const hd = Math.atan2(fwd.x, fwd.z) + view.yaw, el = 0.12 + view.pitch * 0.8;
+  camPos.set(-Math.sin(hd) * Math.cos(el), Math.sin(el), -Math.cos(hd) * Math.cos(el)).multiplyScalar(view.dist).add(r.position);
+  const gy = groundAt(camPos.x, camPos.z, camPos.y + 5).y; if (camPos.y < gy + 1.5) camPos.y = gy + 1.5;
+  camera.position.lerp(camPos, Math.min(1, dt * 6)); camLook.lerp(r.position, Math.min(1, dt * 10)); camera.lookAt(camLook);
+  camera.fov = 55; camera.updateProjectionMatrix();
+}
+
+// ------------------------------------------------------------------ sound
+let actx = null, master = null, muffle = null, engine = null, muted = store.get('muted', false);
+const soundFor = id => (store.get('sounds', {})[id]) || FLEET[id].sound;
+function startAudio() {
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    muffle = actx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 18000;
+    master = actx.createGain(); master.gain.value = muted ? 0 : 0.7; muffle.connect(master); master.connect(actx.destination);
+  }
+  if (actx.state === 'suspended') actx.resume();
+  if (ac && flying() && started && !engine) { engine = new EngineSound(actx, soundFor(ac.id), muffle); engine.start(1.2); }
+}
+function setEngineSound(id) { if (!actx) return; if (engine) engine.stop(0.3); engine = new EngineSound(actx, id, muffle); engine.start(0.6); }
+function engineOff() { if (engine) { engine.stop(1.5); engine = null; } }
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => startAudio(), { once: false, passive: true }));
+function setMute(m) { muted = m; store.set('muted', m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'MUTED' : 'SOUND';
+  if (master) master.gain.setTargetAtTime(m ? 0 : 0.7, actx.currentTime, 0.05); }
+$('mute').onclick = e => { e.stopPropagation(); startAudio(); setMute(!muted); }; setMute(muted);
+function updateSound() {
+  if (!engine || !ac) return;
+  engine.setThrottle(0.12 + st.thr * 0.88);
+  const inside = view.mode === 'cockpit' || (view.mode === 'walk' && ac.root.position.distanceTo(walker.pos) < ac.spec.span * 0.4);
+  muffle.frequency.setTargetAtTime(inside ? 700 : 18000, actx.currentTime, 0.15);
+  const d = view.mode === 'tower' ? camera.position.distanceTo(ac.root.position) : view.mode === 'walk' ? walker.pos.distanceTo(ac.root.position) : view.mode === 'drive' ? car.g.position.distanceTo(ac.root.position) : 0;
+  engine.out.gain.setTargetAtTime(1 / (1 + Math.max(0, d - 15) / 40), actx.currentTime, 0.2);
+}
+
+// ------------------------------------------------------------------ UI
+let toastT = 0;
+function toast(msg, ms = 1500) { const t = $('toast'); t.textContent = msg; t.style.whiteSpace = 'pre-line'; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, ms); }
+let chosen = store.get('plane', 'TwinOtter'), lastSpawn = store.get('spawn', 'rwy36');
+if (!FLEET[chosen]) chosen = 'TwinOtter';
+if (lastSpawn === 'gate') lastSpawn = 'rwy36';
+function renderStart() {
+  $('planeList').innerHTML = Object.entries(FLEET).map(([id, f]) => `<button data-plane="${id}" aria-pressed="${id === chosen}"><b>${f.label}</b><small>${f.note}</small></button>`).join('');
+  const sea = FLEET[chosen].sea;
+  if (!sea && (lastSpawn === 'dock' || lastSpawn === 'water')) lastSpawn = 'rwy36';
+  $('spawnList').innerHTML = SPAWNS.map(([id, n]) => `<button data-spawn="${id}" aria-pressed="${id === lastSpawn}" ${(!sea && (id === 'dock' || id === 'water')) ? 'disabled' : ''}>${n}</button>`).join('');
+}
+$('planeList').onclick = e => { const b = e.target.closest('[data-plane]'); if (!b) return; chosen = b.dataset.plane; renderStart(); };
+$('spawnList').onclick = e => { const b = e.target.closest('[data-spawn]'); if (!b) return; lastSpawn = b.dataset.spawn; renderStart(); };
+const prog = v => $('prog').firstElementChild.style.width = Math.round(v * 100) + '%';
+let started = false, flightStart = 'gate';
+
+function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; started = true; }
+function parkAll() { for (const P of Object.values(planes)) { parkAtStand(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
+const EXPLORE_AT = () => { const p = B2T(-333, -791); p.y = groundAt(p.x, p.z).y; return p; };
+$('explore').onclick = async () => {
+  startAudio(); $('explore').disabled = true; $('explore').textContent = 'Loading...';
+  try {
+    await allReady; prog(1); parkAll();
+    walker.pos.copy(EXPLORE_AT()); walker.vy = 0;
+    view.mode = 'walk'; view.yaw = 0.45; view.pitch = 0.05; seated = null; showControls('walk'); hideSheets();
+    toast('Welcome to Velana!\nWalk to a plane and open a door', 2600);
+  } catch (err) { console.error(err); toast('Could not load: ' + err.message, 4000); }
+  $('explore').disabled = false; $('explore').textContent = 'Explore the airport';
+};
+$('go').onclick = async () => {
+  startAudio(); $('go').disabled = true; $('go').textContent = 'Loading...';
+  try {
+    await allReady; prog(1); store.set('plane', chosen); store.set('spawn', lastSpawn);
+    if (ac && ac !== planes[chosen]) { parkAtStand(ac); if (ac.stairs) ac.stairs.visible = true; }
+    beginFlying(planes[chosen]); flightStart = lastSpawn; spawn(lastSpawn); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
+    view.mode = 'chase'; view.dist = ac.spec.cam; view.yaw = 0; view.pitch = 0.15; showControls('fly'); hideSheets();
+  } catch (err) { console.error(err); toast('Could not load: ' + err.message, 4000); }
+  $('go').disabled = false; $('go').textContent = 'Fly';
+};
+function beginFlying(P) {
+  if (ac && ac !== P && engine) engineOff();
+  takeControl(P); seated = null;
+  if (P.stairs) P.stairs.visible = false;
+  for (const n in P.doors) if (P.doors[n] && !/Cockpit|Lav|Inner/.test(n)) toggleDoor(n, P);   // close the outside doors for flight
+  engineOff(); startAudio();
+}
+function showControls(mode) {
+  const fly = mode === 'fly';
+  $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
+  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP'].forEach(id => $(id).hidden = !fly);
+  $('bDoors').hidden = !(fly || mode === 'walk');
+  $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk';
+  $('thr').style.display = fly ? '' : 'none';
+  $('bWalk').textContent = 'GET OUT';
+  $('stickLbl').textContent = fly ? (invert ? 'Push to climb' : 'Pull to climb') : mode === 'walk' ? 'Walk' : 'Drive';
+  $('act').hidden = !(mode === 'walk' || mode === 'seat'); actKey = '';
+  $('hud').hidden = !fly; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
+}
+$('menuBtn').onclick = () => { $('menu').hidden = false; renderMenu(); };
+$('resume').onclick = () => $('menu').hidden = true;
+$('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false; renderStart(); };
+function renderMenu() {
+  const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
+  sel.value = soundFor(id);
+  $('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').setAttribute('aria-pressed', renderer.shadowMap.enabled);
+}
+$('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
+$('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };
+$('optLivery').onclick = () => { liveryOn = !liveryOn; store.set('livery', liveryOn); Object.values(planes).forEach(P => setLivery(P, liveryOn)); renderMenu(); };
+$('optAssist').onclick = () => { assist = !assist; store.set('assist', assist); renderMenu(); };
+$('optInvert').onclick = () => { invert = !invert; store.set('invert', invert); renderMenu(); if (flying()) showControls('fly'); };
+$('optShadows').onclick = () => { renderer.shadowMap.enabled = !renderer.shadowMap.enabled; store.set('shadows', renderer.shadowMap.enabled);
+  scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); renderMenu(); };
+const holdBtn = (el, on) => { el.addEventListener('pointerdown', e => { e.preventDefault(); on(true); el.classList.add('on'); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { on(false); el.classList.remove('on'); })); };
+holdBtn($('bBrake'), v => st.brake = v);
+$('bRev').onclick = () => { if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
+$('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
+$('bGear').onclick = () => { if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
+$('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = view.mode === 'chase' ? 0.15 : 0;
+  toast({ chase: 'Chase camera', cockpit: 'Cockpit', tower: 'Control tower' }[view.mode], 900); };
+
+// ---- autopilot
+const round = (v, n) => Math.round(v / n) * n;
+function apEngage(on) {
+  if (on && (st.ground || st.crashed)) return toast('Autopilot works in the air');
+  st.ap = on;
+  if (on) { fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
+    st.apHdg = round(h, 5) % 360; st.apAlt = Math.max(1000, round((st.pos.y - WATER_Y) * FT, 100)); st.apSpd = Math.max(round(st.vel.length() * KT, 5), ac.spec.vs1 + 20);
+    toast('Autopilot on', 1000); }
+}
+$('bAP').onclick = () => apEngage(!st.ap);
+$('ap').onclick = e => { const b = e.target.closest('[data-ap]'); if (!b) return; const [k, d] = b.dataset.ap.split(','); const v = +d;
+  if (k === 'hdg') st.apHdg = (st.apHdg + v + 360) % 360;
+  if (k === 'alt') st.apAlt = Math.max(500, Math.min(30000, st.apAlt + v));
+  if (k === 'spd') st.apSpd = Math.max(ac.spec.vs1 + 10, Math.min(ac.spec.jet ? 340 : 280, st.apSpd + v)); };
+
+// ---- doors: the plane being flown, or the nearest one when walking
+function doorTarget() {
+  if (flying()) return ac;
+  const p = walker.pos; let best = null, bd = 1e9;
+  for (const P of Object.values(planes)) { const d = P.root.position.distanceTo(p) - P.spec.span * 0.5; if (d < bd) { bd = d; best = P; } }
+  return bd < 25 ? best : null;
+}
+let doorsFor = null;
+function renderDoors() { const P = doorsFor; $('doorList').innerHTML = Object.keys(P.doors).map(n => `<button data-door="${n}" class="${P.doors[n] ? 'open' : ''}">${prettyDoor(n)}</button>`).join(''); }
+$('bDoors').onclick = () => { doorsFor = doorTarget(); if (!doorsFor) return toast('Walk closer to a plane'); $('doors').querySelector('h1').textContent = 'Doors: ' + doorsFor.spec.label; renderDoors(); $('doors').hidden = false; };
+$('doorList').onclick = e => { const b = e.target.closest('[data-door]'); if (!b) return; toggleDoor(b.dataset.door, doorsFor); renderDoors(); };
+$('doorsClose').onclick = () => $('doors').hidden = true;
+
+// ---- getting out, driving
+$('bWalk').onclick = () => {
+  if (view.mode === 'drive') {
+    walker.pos.copy(car.g.position).add(new THREE.Vector3(Math.cos(car.yaw) * 2.2, 0, -Math.sin(car.yaw) * 2.2)); walker.pos.y = (floorBelow(walker.pos, 3) ?? walker.pos.y);
+    view.mode = 'walk'; view.yaw = car.yaw + Math.PI; view.pitch = 0; showControls('walk'); return;
+  }
+  if (!st.ground || st.vel.length() > 1) return toast('Stop the plane first');
+  st.thr = 0; st.rev = false; $('bRev').classList.remove('on'); engineOff();
+  const r = ac.root; r.position.copy(st.pos); r.quaternion.copy(st.q); r.updateMatrixWorld(true);
+  if (ac.stairs && !st.water) ac.stairs.visible = true;
+  const side = new THREE.Vector3(1, 0, 0).applyQuaternion(r.quaternion), f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.quaternion);
+  walker.pos.copy(r.position).addScaledVector(side, 6 + ac.spec.span * 0.08).addScaledVector(f, -ac.noseZ * 0.4);   // left (door) side, behind the wing
+  walker.pos.y = r.position.y + 2; refreshWalkMeshes(walker.pos);
+  const fl = floorBelow(walker.pos, 3); if (fl !== null) walker.pos.y = fl;
+  if (st.water) { walker.pos.copy(B2T(503, -540)); refreshWalkMeshes(walker.pos); walker.pos.y = floorBelow(walker.pos, 3) ?? 0; }
+  walker.vy = 0; view.mode = 'walk'; view.yaw = Math.atan2(-(r.position.x - walker.pos.x), -(r.position.z - walker.pos.z)); view.pitch = 0; showControls('walk');
+};
+$('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+$('bDrive').onclick = () => { if (view.mode !== 'walk') return; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+
+// ---- what you can do where you stand: open a door, climb in or out, sit, fly
+const tv = new THREE.Vector3(), tl = new THREE.Vector3();
+let actions = [], actKey = '', actT = 0;
+function findActions() {
+  const out = []; const p = walker.pos;
+  const look = new THREE.Vector3(-Math.sin(walker.yaw), 0, -Math.cos(walker.yaw));
+  const aim = p.clone().addScaledVector(look, 0.9);
+  for (const P of nearPlanes(p, 6)) {
+    P.root.updateMatrixWorld();
+    // nearest door within reach
+    let bd = null, bdist = 3.6;
+    for (const [n, d] of Object.entries(P.doorInfo)) {
+      tv.copy(d.c).applyMatrix4(P.root.matrixWorld);
+      const dy = tv.y - (p.y + 1.2), dist = Math.hypot(tv.x - p.x, tv.z - p.z, Math.max(0, Math.abs(dy) - 1.5) * 0.6);
+      if (dist < bdist) { bdist = dist; bd = n; }
+    }
+    if (bd) {
+      const d = P.doorInfo[bd], open = P.doors[bd];
+      out.push({ k: 'door:' + P.id + ':' + bd, t: (open ? 'CLOSE ' : 'OPEN ') + prettyDoor(bd).toUpperCase(), hot: !open, run: () => toggleDoor(bd, P) });
+      if (open && d.entry) {
+        tl.copy(p); P.root.worldToLocal(tl); const sill = d.sill;
+        const inside = Math.abs(tl.x) < Math.abs(d.c.x) - 0.25 && tl.y > sill - 0.5;
+        if (!inside && sill - tl.y > 0.9) out.push({ k: 'in:' + P.id + bd, t: 'CLIMB IN', hot: true, run: () => climb(P, d, true) });
+        if (inside && sill + P.gearH > 0.9) out.push({ k: 'out:' + P.id + bd, t: 'CLIMB OUT', run: () => climb(P, d, false) });
+      }
+    }
+    // the seat you are looking at
+    let bs = null, bsd = 0.75;
+    for (const s of P.seats) {
+      tv.copy(s.p).applyMatrix4(P.root.matrixWorld);
+      const dy = tv.y - p.y; if (dy < -0.3 || dy > 1.0) continue;
+      const dd = Math.hypot(tv.x - aim.x, tv.z - aim.z); if (dd < bsd) { bsd = dd; bs = s; }
+    }
+    if (bs) out.push({ k: 'sit:' + P.id + P.seats.indexOf(bs), t: bs.pilot ? 'SIT IN THE ' + bs.label.toUpperCase() : 'SIT', hot: true, run: () => sit(P, bs) });
+  }
+  if (!out.some(a => a.k.startsWith('sit'))) {
+    const P = nearPlanes(p, 4).sort((a, b) => a.root.position.distanceTo(p) - b.root.position.distanceTo(p))[0];
+    if (P) out.push({ k: 'fly:' + P.id, t: 'FLY THE ' + P.spec.label.toUpperCase(), run: () => flyFromWalk(P) });
+  }
+  return out.slice(0, 3);
+}
+function seatActions() {
+  const out = [{ k: 'stand', t: 'STAND UP', run: standUp }];
+  if (seated.s.pilot) out.unshift({ k: 'flyseat', t: 'FLY THIS PLANE', hot: true, run: () => flyFromWalk(seated.P, true) });
+  return out;
+}
+function renderActions(list) {
+  const key = list.map(a => a.k + a.t).join('|'); actions = list; if (key === actKey) return; actKey = key;
+  $('act').innerHTML = list.map((a, i) => `<button data-i="${i}" class="${a.hot ? 'hot' : ''}">${a.t}</button>`).join('');
+}
+$('act').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const a = actions[+b.dataset.i]; actKey = ''; a && a.run(); });
+function climb(P, d, goIn) {
+  const side = Math.sign(d.c.x) || 1;
+  const local = goIn ? new THREE.Vector3(d.c.x * 0.35, d.sill + 0.6, d.c.z) : new THREE.Vector3(d.c.x + side * 1.8, d.sill, d.c.z);
+  walker.pos.copy(local.applyMatrix4(P.root.matrixWorld)); refreshWalkMeshes(walker.pos);
+  const f = floorBelow(walker.pos, goIn ? 0.8 : 0.2); if (f !== null) walker.pos.y = f; walker.vy = 0;
+  const yawP = Math.atan2(new THREE.Vector3(0, 0, 1).applyQuaternion(P.root.quaternion).x, new THREE.Vector3(0, 0, 1).applyQuaternion(P.root.quaternion).z);
+  view.yaw = yawP + (goIn ? -side : side) * Math.PI / 2 + Math.PI; view.pitch = 0;
+}
+function sit(P, s) {
+  seated = { P, s, back: walker.pos.clone(), backYaw: view.yaw };
+  view.mode = 'seat'; view.yaw = 0; view.pitch = 0; showControls('seat');
+  toast(s.pilot ? 'In the ' + s.label + '\nTap FLY THIS PLANE to take off' : 'Sitting down', 1600);
+}
+function standUp() {
+  walker.pos.copy(seated.back); walker.vy = 0; view.yaw = seated.backYaw; view.pitch = 0; seated = null; view.mode = 'walk'; showControls('walk');
+}
+function flyFromWalk(P, fromSeat) {
+  if (ac && ac !== P) { if (ac.root.position.distanceTo(P.root.position) < 1) parkAtStand(ac); }   // never stack two planes
+  beginFlying(P); flightStart = 'gate';
+  view.mode = fromSeat ? 'cockpit' : 'chase'; view.dist = P.spec.cam; view.yaw = 0; view.pitch = fromSeat ? 0 : 0.15;
+  showControls('fly'); toast(P.spec.label + '\nThrottle up to go', 1800);
+}
+
+window.__sim = { st, view, planes, get ac() { return ac; }, get seated() { return seated; },
+  run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * 120 && !st.crashed; k++) physics(1 / 120, i);
+    fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
+    let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
+    return { kt: +(st.vel.length() * KT).toFixed(1), altFt: Math.round((st.pos.y - WATER_Y) * FT), hdg: Math.round(h), aglFt: Math.round(st.agl * FT), vsFpm: Math.round(st.vel.y * 196.85), pitch: +(Math.asin(fwd.y) / D2R).toFixed(1), ground: st.ground, crashed: st.crashed, ap: st.ap, thr: +st.thr.toFixed(2) }; },
+  setGear, spawn, walker, toggleDoor, floorBelow, findActions, refreshWalkMeshes, walkTo(sec, yaw) { view.yaw = yaw; walker.yaw = yaw; for (let k = 0; k < sec * 30; k++) { refreshWalkMeshes(walker.pos); walkStep(1 / 30, { x: 0, y: -1 }); } return walker.pos.toArray().map(v => +v.toFixed(2)); }, apEngage, sit, standUp, climb, flyFromWalk, B2T, THREE, renderer, jump, setLivery, walkSpeed };
+
+// ------------------------------------------------------------------ main loop
+const clock = new THREE.Clock(); let acc = 0;
+function hud() {
+  const spd = st.vel.length() * KT;
+  $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
+  $('hVs').textContent = (st.vs >= 0 ? '+' : '') + Math.round(st.vs * FT * 60 / 10) * 10;
+  fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
+  $('hHdg').textContent = String(Math.round(h) % 360).padStart(3, '0'); $('hThr').textContent = Math.round(st.thr * 100) + '%';
+  $('hFlp').querySelector('b').textContent = ['UP', '1', '2', 'FULL'][st.flaps];
+  $('hGear').querySelector('b').textContent = st.gear ? 'DOWN' : 'UP'; $('hGear').classList.toggle('on', !st.gear);
+  const brk = st.brake || input.keys.KeyB || input.keys.Space; $('hBrk').querySelector('b').textContent = st.rev ? 'REV' : brk ? 'ON' : 'OFF'; $('hBrk').classList.toggle('on', brk || st.rev);
+  $('warn').style.display = st.stall && !st.ground ? 'block' : (st.agl < 150 && !st.gear && !st.ground && st.vs < 0 ? 'block' : 'none');
+  $('warn').textContent = st.stall ? 'STALL - push the stick and add power' : 'GEAR UP - tap GEAR';
+  $('thrFill').style.height = `calc(${st.thr * 100}% - ${st.thr * 12}px)`; $('thrHandle').style.bottom = `calc(${st.thr * 100}% - ${st.thr * 30}px)`;
+  $('bFlaps').classList.toggle('on', st.flaps > 0); $('bGear').classList.toggle('on', !st.gear); $('bAP').classList.toggle('ap', st.ap);
+  $('ap').hidden = !st.ap;
+  if (st.ap) { $('apHdg').textContent = String(st.apHdg).padStart(3, '0'); $('apAlt').textContent = st.apAlt; $('apSpd').textContent = st.apSpd; }
+}
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock.getDelta());
+  if (started) {
+    const k = keyAxes();
+    const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
+    if (ac) {
+      const flyInp = flying() ? inp : { x: 0, y: 0, rud: 0, brake: true };
+      if (!flying()) st.thr = 0;
+      if (!st.crashed) { acc += dt; while (acc > 1 / 120) { physics(1 / 120, flyInp); acc -= 1 / 120; if (st.crashed) break; } }
+      ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
+      animateSurfaces(flyInp, dt);
+    }
+    for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down
+      const spin = P.actions[P.spec.spin], target = P === ac && flying() ? 0.6 + st.thr * 2.2 : 0;
+      P.spinTS += (target - P.spinTS) * Math.min(1, dt * (target > P.spinTS ? 1.5 : 0.6)); if (spin) spin.timeScale = P.spinTS < 0.01 ? 0 : P.spinTS;
+      P.mixer.update(dt);
+      const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if (P.interior[0] && P.interior[0].visible === far) P.interior.forEach(m => m.visible = !far);
+    }
+    if (view.mode === 'walk') {
+      refreshWalkMeshes(walker.pos); walkStep(dt, inp);
+      const lbl = walker.speed > 2.2 ? 'Running' : walker.speed > 0.05 ? 'Walking' : 'Walk'; if ($('stickLbl').textContent !== lbl) $('stickLbl').textContent = lbl;
+      $('bDrive').hidden = !(car && car.g.position.distanceTo(walker.pos) < 6);
+      if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
+    } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
+    if (view.mode === 'drive') driveStep(dt, inp);
+    updateCamera(dt); updateSound(); if (flying()) hud();
+    const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : ac.root.position;
+    sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
+    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025;
+  } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); }
+  renderer.render(scene, camera);
+}
+renderStart(); frame();
+// load the airport, then every plane, behind the start menu
+const IDS = Object.keys(FLEET), part = {};
+const tick = () => prog(Object.values(part).reduce((a, b) => a + b, 0) / (IDS.length + 2));
+const allReady = (async () => {
+  SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
+  LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
+  await loadAirport(v => { part.air = v * 2; tick(); }); car = buildCar();
+  for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
+  prog(1);
+})();
+allReady.catch(e => { console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
+</script>
+</body>
+</html>

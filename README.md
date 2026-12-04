@@ -1,1 +1,30 @@
-# lyzalAir
+# Lyzal Air Flight Sim
+
+A Maldives flight simulator for iPad and desktop browsers, starting at Velana International Airport, built to real scale.
+
+**Play:** https://dzazlan.github.io/lyzalAir/
+
+## What's in it
+- 8 true-scale aircraft parked on the Terminal 2 apron: A330-200, A320, ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, King Air 350, DHC-6 Twin Otter (floats).
+- Walk around and inside every plane, open every door, sit in any seat; sit in a pilot seat to fly.
+- Touch flight controls, flaps, gear, brakes, reverse, autopilot (heading, altitude, speed).
+- Chase, cockpit and tower cameras; a Follow Me car to drive.
+- Engine sound made live with Web Audio (no sound files).
+- Lyzal Air livery (MENU → "Lyzal Air paint" switches to plain white).
+
+## Files
+| Path | What |
+|---|---|
+| `index.html` | the game |
+| `models/*.glb` | aircraft and airport (Draco-compressed glTF) |
+| `livery/` | livery side-view textures and their placement boxes |
+| `seats.json` | seat positions for each aircraft |
+| `velana_layout.json` | runway, stands and buildings |
+| `engine_audio.js` | engine sound presets |
+| `lib/`, `draco/` | three.js r170, three-mesh-bvh, Draco decoder |
+
+## Testing on a computer
+Run `python3 -m http.server 8765` in this folder and open http://localhost:8765.
+
+## Credits
+three.js (MIT), three-mesh-bvh (MIT), Draco decoder (Apache 2.0). Livery titles drawn with the Pacifico font (SIL Open Font License).

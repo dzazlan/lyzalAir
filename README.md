@@ -5,6 +5,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 **Play:** https://dzazlan.github.io/lyzalAir/
 
 ## What's in it
+- Time of day (dawn to night, with stars and moon), clouds you can fly through, airport and runway lights, PAPI glide-slope lights, windsocks, plane navigation/beacon/strobe/landing lights, propeller blur, tyre smoke and float spray (MENU → Time of day, Clouds, Wind, Plane lights). See ROADMAP.md for the upgrade plan.
 - Second airport: Sh. Funadhoo (VRCF), runway 01/19 (1,200 m), with its town, lagoon and reef. In the game it sits 20 km north-north-west of Velana (the real one is about 219 km away). Start there from the menu, or use AUTOPILOT → FLY TO FUNADHOO.
 - 8 true-scale aircraft parked on the Terminal 2 apron: A330-200, A320, ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, King Air 350, DHC-6 Twin Otter (floats).
 - Walk around and inside every plane, open every door, sit in any seat; sit in a pilot seat to fly.
@@ -24,6 +25,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 | `funadhoo.json` | Funadhoo island, lagoon, town, houses, palms and airport |
 | `shore.json` | Velana shoreline and reef edge for the water |
 | `engine_audio.js` | engine sound presets |
+| `fx.js` | sky, time of day, clouds, lights, particles (Phase 1 visuals) |
 | `lib/`, `draco/` | three.js r170, three-mesh-bvh, Draco decoder |
 
 ## Testing on a computer

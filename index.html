@@ -148,6 +148,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="row"><select id="soundSel"></select></div>
     <h2>Flying help</h2>
     <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Lyzal Air paint</button></div>
+    <h2>Time of day</h2>
+    <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
+    <div class="row" style="align-items:center;gap:12px"><input type="range" id="todSlider" min="0" max="24" step="0.05" style="flex:1;height:40px"><b id="todLbl" style="min-width:64px">10:30</b></div>
+    <h2>Clouds</h2>
+    <div class="chips" id="cloudChips"><button data-cl="clear">Clear</button><button data-cl="few">A few</button><button data-cl="scattered">Scattered</button><button data-cl="broken">Lots</button></div>
+    <h2>Wind (from the north-east)</h2>
+    <div class="chips" id="windChips"><button data-wind="0">Calm</button><button data-wind="6">Light</button><button data-wind="12">Breezy</button><button data-wind="22">Strong</button></div>
+    <h2>Plane lights</h2>
+    <div class="chips" id="lightChips"><button data-light="nav">Navigation</button><button data-light="beacon">Beacon</button><button data-light="strobe">Strobes</button><button data-light="landing">Landing light</button></div>
     <h2>How to fly</h2>
     <p>Push the throttle up, keep straight with the stick, and at take-off speed pull the stick down to lift the nose. Tap GEAR after take-off. To land: FLAPS down, slow down, touch down gently, then hold BRAKE and tap REVERSE. Drag on the screen to look around, pinch to zoom, and tap CAMERA to switch views. Stop the plane and tap GET OUT to walk. In the air, tap AUTOPILOT and the plane flies itself: change its heading, height and speed with the + and &minus; buttons. Moving the stick switches the autopilot off.</p>
     <h2>Exploring on foot</h2>
@@ -175,6 +184,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </script>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
+import { initFX } from './fx.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
@@ -224,7 +234,7 @@ let SKY = null;
     fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vp; void main(){ float h = clamp(normalize(vp).y*2.2,0.,1.); gl_FragColor = vec4(mix(hor, top, pow(h,0.7)),1.); }' });
   SKY = new THREE.Mesh(g, m); SKY.renderOrder = -20; SKY.frustumCulled = false; scene.add(SKY);   // follows the camera, drawn first
 }
-scene.add(new THREE.HemisphereLight('#dff4ff', '#a39d8f', 1.1));
+const hemi = new THREE.HemisphereLight('#dff4ff', '#a39d8f', 1.1); scene.add(hemi);
 const headLamp = new THREE.PointLight('#fff2dc', 0, 14, 1.6); scene.add(headLamp);   // soft cabin light around the walker
 const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -379,7 +389,7 @@ function buildPalms(matrices) {
 }
 
 // ------------------------------------------------------------------ open ocean everywhere (drawn first and behind everything else)
-let OCEAN = null;
+let OCEAN = null, fx = null;
 function buildOcean() {
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
   const m = seaMaterial(null, { tex: blank, x0: -1e7, y1: -1e7, W: 1, H: 1 }); m.depthWrite = false;
@@ -402,6 +412,11 @@ function runwayTexture(R) {
       const x0 = xs(sg * (2.5 + i * 3)), x1 = xs(sg * (2.5 + i * 3 + 1.8));
       g.fillRect(Math.min(x0, x1), top ? px(6) : H - px(36), Math.abs(x1 - x0), px(30));
     }
+    const yAt = m => top ? px(m) : H - px(m);   // metres from this end
+    for (const [m, w, l] of [[150, 0, 0], [250, 6, 45], [400, 0, 0]]) {                        // aiming point: two wide bars
+      if (!w) continue; for (const sg of [-1, 1]) { const a = xs(sg * 3), b = xs(sg * (3 + w)); g.fillRect(Math.min(a, b), Math.min(yAt(m), yAt(m + l)), Math.abs(b - a), px(l)); } }
+    for (const m of [150, 300, 450]) for (const sg of [-1, 1]) for (let k = 0; k < (m === 150 ? 3 : 2); k++) {   // touchdown zone bars
+      if (m === 300) continue; const a = xs(sg * (3 + k * 2.4)), b = xs(sg * (4.8 + k * 2.4)); g.fillRect(Math.min(a, b), Math.min(yAt(m), yAt(m + 22.5)), Math.abs(b - a), px(22.5)); }
     g.save(); g.translate(cx, top ? px(52) : H - px(52)); if (top) g.rotate(Math.PI);
     g.font = `bold ${px(9) * 1.25}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.scale(1, 1); g.fillText(top ? R.names[1] : R.names[0], 0, 0); g.restore();
@@ -456,7 +471,7 @@ async function loadFunadhoo() {
   // palms
   const rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
   const pm = F.palms.map(([x, y], i) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.02, -y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i, 1) * 6.28), new THREE.Vector3().setScalar(0.8 + rnd(i, 2) * 0.4)));
-  G.add(buildPalms(pm));
+  const palmsG = buildPalms(pm); G.add(palmsG); F.detail = [palmsG, walls, roofs];   // hidden when far away (lost in the haze anyway)
   for (const me of ground) { me.geometry.computeBoundsTree(); groundMeshes.push(me); airportWalk.push(me); }
   G.updateMatrixWorld(true);
   // lagoon water: same sea as Velana, with its own map of beach and reef
@@ -1073,9 +1088,20 @@ $('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false
 function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
+  if (fx) { const e = fx.env, hh = Math.floor(e.hour), mm = Math.round((e.hour - hh) * 60) % 60;
+    $('todSlider').value = e.hour; $('todLbl').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    document.querySelectorAll('#todChips button').forEach(b => b.setAttribute('aria-pressed', Math.abs(fx.PRESETS[b.dataset.tod] - e.hour) < 0.05));
+    document.querySelectorAll('#cloudChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cl === e.clouds));
+    document.querySelectorAll('#windChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.wind === e.windKt));
+    document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   $('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').setAttribute('aria-pressed', renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
+$('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
+$('todSlider').oninput = e => { if (fx) { fx.setHour(+e.target.value); renderMenu(); } };
+$('cloudChips').onclick = e => { const b = e.target.closest('[data-cl]'); if (b && fx) { fx.setClouds(b.dataset.cl); renderMenu(); } };
+$('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b && fx) { fx.setWind(+b.dataset.wind); renderMenu(); } };
+$('lightChips').onclick = e => { const b = e.target.closest('[data-light]'); if (b && fx) { fx.setLight(b.dataset.light, !fx.env.lights[b.dataset.light]); renderMenu(); } };
 $('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };
 $('optLivery').onclick = () => { liveryOn = !liveryOn; store.set('livery', liveryOn); Object.values(planes).forEach(P => setLivery(P, liveryOn)); renderMenu(); };
 $('optAssist').onclick = () => { assist = !assist; store.set('assist', assist); renderMenu(); };
@@ -1228,7 +1254,7 @@ window.__sim = { st, view, planes, get ac() { return ac; }, get seated() { retur
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
     return { kt: +(st.vel.length() * KT).toFixed(1), altFt: Math.round((st.pos.y - WATER_Y) * FT), hdg: Math.round(h), aglFt: Math.round(st.agl * FT), vsFpm: Math.round(st.vel.y * 196.85), pitch: +(Math.asin(fwd.y) / D2R).toFixed(1), ground: st.ground, crashed: st.crashed, ap: st.ap, thr: +st.thr.toFixed(2) }; },
-  setGear, spawn, walker, toggleDoor, floorBelow, findActions, refreshWalkMeshes, walkTo(sec, yaw) { view.yaw = yaw; walker.yaw = yaw; for (let k = 0; k < sec * 30; k++) { refreshWalkMeshes(walker.pos); walkStep(1 / 30, { x: 0, y: -1 }); } return walker.pos.toArray().map(v => +v.toFixed(2)); }, apEngage, sit, standUp, climb, flyFromWalk, B2T, THREE, renderer, jump, setLivery, walkSpeed };
+  setGear, spawn, walker, toggleDoor, floorBelow, findActions, refreshWalkMeshes, walkTo(sec, yaw) { view.yaw = yaw; walker.yaw = yaw; for (let k = 0; k < sec * 30; k++) { refreshWalkMeshes(walker.pos); walkStep(1 / 30, { x: 0, y: -1 }); } return walker.pos.toArray().map(v => +v.toFixed(2)); }, apEngage, sit, standUp, climb, flyFromWalk, B2T, THREE, renderer, get fx() { return fx; }, jump, setLivery, walkSpeed };
 
 // ------------------------------------------------------------------ main loop
 const clock = new THREE.Clock(); let acc = 0;
@@ -1281,10 +1307,11 @@ function frame() {
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
-    updateCamera(dt); updateSound(); if (flying()) hud();
+    updateCamera(dt); if (fx) fx.update(dt); updateSound(); if (flying()) hud();
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : ac.root.position;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
-    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
+    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
+    if (FND && FND.detail) { const far = camera.position.distanceTo(FND.detail[0].parent.position) > 9000; if (FND.detail[0].visible === far) FND.detail.forEach(o => o.visible = !far); } if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); }
   renderer.render(scene, camera);
 }
@@ -1297,6 +1324,10 @@ const allReady = (async () => {
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => { part.air = v * 2; tick(); }); car = buildCar(); buildOcean();
   await loadFunadhoo().catch(e => console.error('Funadhoo', e));
+  try {
+    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND, groundAt, SUN_DIR,
+      ac: () => ac, flying, st, planes: () => Object.values(planes) });
+  } catch (e) { console.error('fx', e); }
   for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
   prog(1);
 })();

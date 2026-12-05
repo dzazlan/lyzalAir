@@ -189,6 +189,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
 import { initFX } from './fx.js';
+import { applySurfaces } from './visuals.js';
 import { engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
@@ -229,7 +230,7 @@ window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCa
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const HORIZON = new THREE.Color('#bfe3ee');
-scene.fog = new THREE.Fog(HORIZON, 2500, 14000);
+scene.fog = new THREE.FogExp2(HORIZON, 0.000105);   // distance haze, thicker toward the horizon
 let SKY = null;
 { // sky dome
   const g = new THREE.SphereGeometry(20000, 32, 16);
@@ -243,7 +244,7 @@ const hemi = new THREE.HemisphereLight('#dff4ff', '#a39d8f', 1.1); scene.add(hem
 const headLamp = new THREE.PointLight('#fff2dc', 0, 14, 1.6); scene.add(headLamp);   // soft cabin light around the walker
 const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 600 }); sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 600 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
 
@@ -394,7 +395,7 @@ function buildPalms(matrices) {
 }
 
 // ------------------------------------------------------------------ open ocean everywhere (drawn first and behind everything else)
-let OCEAN = null, fx = null;
+let OCEAN = null, fx = null, vis = null;
 function buildOcean() {
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
   const m = seaMaterial(null, { tex: blank, x0: -1e7, y1: -1e7, W: 1, H: 1 }); m.depthWrite = false;
@@ -429,15 +430,15 @@ function runwayTexture(R) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 async function loadFunadhoo() {
-  const F = await fetch('funadhoo.json').then(r => r.json()); FND = F;
-  const G = new THREE.Group(); G.name = 'Funadhoo'; G.position.copy(B2T(F.origin_X, F.origin_Y, 0)); scene.add(G);
-  const mat = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const F = await fetch('funadhoo.json').then(r => r.json()); FND = F; let G_;
+  const G = new THREE.Group(); G.name = 'Funadhoo'; FND.group = G; G.position.copy(B2T(F.origin_X, F.origin_Y, 0)); scene.add(G);
+  const mat = (c, r = 0.9, name = '') => Object.assign(new THREE.MeshStandardMaterial({ color: c, roughness: r }), { name });
   const flat = (ring, y, m) => { const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, z))); const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2); geo.translate(0, y, 0);
     const me = new THREE.Mesh(geo, m); me.receiveShadow = true; G.add(me); return me; };
   const ground = [];
-  ground.push(flat(F.island, 0, mat('#eadfbd')));                       // sand
-  for (const r of F.veg) ground.push(flat(r, 0.03, mat('#5e9a48', 1)));  // bush and trees underneath
-  ground.push(flat(F.town, 0.02, mat('#d8cfb4')));                        // town: packed sand streets
+  ground.push(flat(F.island, 0, mat('#eadfbd', 0.9, 'FND_Sand')));                       // sand
+  for (const r of F.veg) ground.push(flat(r, 0.03, mat('#5e9a48', 1, 'Grass')));  // bush and trees underneath
+  ground.push(flat(F.town, 0.02, mat('#d8cfb4', 0.9, 'FND_Town')));                        // town: packed sand streets
   // beach slope from the island edge down under the water
   { const ring = F.island.slice(0, -1), n = ring.length, pos = [], idx = [];
     let area = 0; for (let i = 0; i < n; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % n]; area += x1 * y2 - x2 * y1; } const sgn = area > 0 ? 1 : -1;
@@ -446,25 +447,25 @@ async function loadFunadhoo() {
       pos.push(x, 0, -y, x + nx * 18, -2.6, -(y + ny * 18)); }
     for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = mat('#e3d5ad'); m.side = THREE.DoubleSide; const me = new THREE.Mesh(geo, m); me.receiveShadow = true; G.add(me); ground.push(me); }
+    const m = mat('#e3d5ad', 0.9, 'FND_Beach'); m.side = THREE.DoubleSide; const me = new THREE.Mesh(geo, m); me.receiveShadow = true; G.add(me); ground.push(me); }
   // runway, taxiway, apron
   const h = F.runway.heading * D2R;
   const rw = new THREE.PlaneGeometry(F.runway.width, F.runway.length); rw.rotateX(-Math.PI / 2); rw.rotateY(-h); rw.translate(0, 0.06, 0);
   const rwm = new THREE.Mesh(rw, new THREE.MeshStandardMaterial({ map: runwayTexture(F.runway), roughness: 0.85 })); rwm.receiveShadow = true; G.add(rwm); ground.push(rwm);
-  ground.push(flat(F.taxi, 0.05, mat('#45484c', 0.85)));
+  ground.push(flat(F.taxi, 0.05, mat('#45484c', 0.85, 'Asphalt_Taxiway')));
   const ap = new THREE.PlaneGeometry(F.apron.W, F.apron.L); ap.rotateX(-Math.PI / 2); ap.rotateY(-h); ap.translate(F.apron.c[0], 0.055, -F.apron.c[1]);
-  const apm = new THREE.Mesh(ap, mat('#a9adb0', 0.8)); apm.receiveShadow = true; G.add(apm); ground.push(apm);
+  const apm = new THREE.Mesh(ap, mat('#a9adb0', 0.8, 'Concrete_Apron')); apm.receiveShadow = true; G.add(apm); ground.push(apm);
   // terminal and tower
   const box = (x, y, w, d, hgt, m, rot = h) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, d), m); b.position.set(x, hgt / 2, -y); b.rotation.y = -rot; b.castShadow = b.receiveShadow = true; G.add(b); blockMeshes.push(b); airportWalk.push(b); return b; };
   const [tx, ty, tw, td, th] = F.terminal;
-  box(tx, ty, td, tw, th, mat('#f4f1ea', 0.7)); const roof = box(tx, ty, td + 2, tw + 2, 0.5, mat('#2a6cb3', 0.6)); roof.position.y = th + 0.25;
-  const [wx, wy, ww, wd, wh] = F.tower; box(wx, wy, ww, wd, wh, mat('#f4f1ea', 0.7));
+  box(tx, ty, td, tw, th, mat('#f4f1ea', 0.7, 'Building_Wall')); const roof = box(tx, ty, td + 2, tw + 2, 0.5, mat('#2a6cb3', 0.6, 'Roof_Blue')); roof.position.y = th + 0.25;
+  const [wx, wy, ww, wd, wh] = F.tower; box(wx, wy, ww, wd, wh, mat('#f4f1ea', 0.7, 'Building_Wall'));
   const cab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, 5.2), new THREE.MeshStandardMaterial({ color: '#203848', roughness: 0.15, metalness: 0.4 })); cab.position.set(wx, wh + 1.3, -wy); G.add(cab);
   // houses: one batched draw for walls, one for the coloured tin roofs
   const WALL = ['#f3efe6', '#ead9b5', '#d2e6ea', '#f4d9c8', '#e0e9d0'], ROOF = ['#2f6db5', '#b23a3a', '#3a8d6b', '#8d9196', '#d6a23a'];
   const wallG = new THREE.BoxGeometry(1, 1, 1); wallG.translate(0, 0.5, 0);
   const roofG = new THREE.ConeGeometry(0.75, 1, 4, 1); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.5, 0);
-  const n = F.houses.length, walls = new THREE.InstancedMesh(wallG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), n), roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.2, flatShading: true }), n);
+  const n = F.houses.length, walls = new THREE.InstancedMesh(wallG, new THREE.MeshStandardMaterial({ roughness: 0.9, name: 'House_Wall' }), n), roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.2, flatShading: true, name: 'House_Roof' }), n);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
   F.houses.forEach(([x, y, w, d, hgt, k], i) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -h + (k % 2) * 0.03);
@@ -1343,7 +1344,7 @@ window.__sim = { st, view, planes, get ac() { return ac; }, get seated() { retur
   setGear, spawn, walker, toggleDoor, floorBelow, findActions, refreshWalkMeshes, walkTo(sec, yaw) { view.yaw = yaw; walker.yaw = yaw; for (let k = 0; k < sec * 30; k++) { refreshWalkMeshes(walker.pos); walkStep(1 / 30, { x: 0, y: -1 }); } return walker.pos.toArray().map(v => +v.toFixed(2)); }, apEngage, sit, standUp, get ILS() { return ILS; }, apApp: () => $('apApp').click(), climb, flyFromWalk, B2T, THREE, renderer, get fx() { return fx; }, jump, setLivery, walkSpeed };
 
 // ------------------------------------------------------------------ main loop
-const clock = new THREE.Clock(); let acc = 0;
+const clock = new THREE.Clock(); let acc = 0, bgFrame = 0;
 // physics runs in fixed 1/120 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
 const STEP = 1 / 120, prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
 function hud() {
@@ -1395,12 +1396,12 @@ function frame() {
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
-    updateCamera(dt); cameraShake(); if (fx) fx.update(dt); updateSound(); if (flying()) hud();
+    updateCamera(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : ac.root.position;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
     if (FND && FND.detail) { const far = camera.position.distanceTo(FND.detail[0].parent.position) > 9000; if (FND.detail[0].visible === far) FND.detail.forEach(o => o.visible = !far); } if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
-  } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); }
+  } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.render(scene, camera);
 }
 renderStart(); frame();
@@ -1412,12 +1413,16 @@ const allReady = (async () => {
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => { part.air = v * 2; tick(); }); car = buildCar(); buildOcean();
   await loadFunadhoo().catch(e => console.error('Funadhoo', e));
+  for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
+  // after every plane is in: surfaces, reflections, lights and the ILS
   ILS = buildILS({ LAYOUT, FND, groundAt, B2T });
+  let extraLights = [];
+  try { vis = applySurfaces({ THREE, renderer, scene, airport, funadhoo: FND && FND.group, planes: Object.values(planes), groundAt, B2T, LAYOUT, FND }); extraLights = vis.extraLights; }
+  catch (e) { console.error('surfaces', e); }
   try {
-    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND, groundAt, SUN_DIR,
+    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND, groundAt, SUN_DIR, extraLights,
       ac: () => ac, flying, st, planes: () => Object.values(planes) });
   } catch (e) { console.error('fx', e); }
-  for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
   prog(1);
 })();
 allReady.catch(e => { console.error(e); toast('Could not load the airport: ' + e.message, 5000); });

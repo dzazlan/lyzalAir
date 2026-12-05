@@ -54,11 +54,11 @@ export function initFX(ctx) {
   // time-of-day key frames by sun elevation (degrees)
   const KEYS = [
     [-18, { z: '#02060f', h: '#0a1530', s: '#8aa6dc', si: 0.4, hs: '#4a5f8c', hg: '#141a28', hi: 0.42, ex: 1.15 }],
-    [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.05 }],
-    [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.05 }],
-    [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.05 }],
-    [25, { z: '#3f8bd4', h: '#cde8f2', s: '#fff0d8', si: 2.4, hs: '#dff1ff', hg: '#a39d8f', hi: 1.0, ex: 1.05 }],
-    [70, { z: '#3a86d4', h: '#bfe3ee', s: '#fff4e0', si: 2.6, hs: '#dff4ff', hg: '#a39d8f', hi: 1.1, ex: 1.05 }],
+    [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.15 }],
+    [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
+    [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
+    [25, { z: '#3f8bd4', h: '#cde8f2', s: '#fff0d8', si: 2.4, hs: '#dff1ff', hg: '#a39d8f', hi: 1.0, ex: 1.15 }],
+    [70, { z: '#3a86d4', h: '#bfe3ee', s: '#fff4e0', si: 2.6, hs: '#dff4ff', hg: '#a39d8f', hi: 1.1, ex: 1.15 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -74,7 +74,23 @@ export function initFX(ctx) {
     return { el, dir: new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)) };
   }
   const SUN_DIR = ctx.SUN_DIR;   // index.html places the sun light along this vector every frame
-  const baseFogNear = scene.fog.near, baseFogFar = scene.fog.far;
+  const baseDensity = scene.fog.density || 0.000105;
+  // ---- environment map for reflections: a tiny sky-and-ground scene rendered through PMREM, refreshed with the time of day
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    uniforms: { uZ: { value: new THREE.Color() }, uH: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uD: { value: new THREE.Vector3() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uZ, uH, uG, uS, uD; varying vec3 vD;
+      void main() { vec3 d = normalize(vD); vec3 c = d.y > 0.0 ? mix(uH, uZ, pow(d.y, 0.5)) : mix(uH * 0.8, uG, pow(-d.y, 0.35));
+        c += uS * pow(max(dot(d, uD), 0.0), 40.0) * 3.0; gl_FragColor = vec4(c, 1.0); }` });
+  const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), envMat));
+  let envRT = null, envTimer = 0;
+  function refreshEnv(k, dir) {
+    envMat.uniforms.uZ.value.copy(k.z); envMat.uniforms.uH.value.copy(k.h); envMat.uniforms.uG.value.set('#5f6f60').multiplyScalar(0.25 + 0.75 * (1 - env.night));
+    envMat.uniforms.uS.value.copy(k.s).multiplyScalar(Math.max(0, Math.min(1, (env.sunElev + 2) / 6))); envMat.uniforms.uD.value.copy(dir);
+    clearTimeout(envTimer);
+    envTimer = setTimeout(() => { const rt = pmrem.fromScene(envScene, 0.02); if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture; }, envRT ? 250 : 0);
+  }
   let glassMats = [];
   function applyTime() {
     const { el, dir } = sunDir(env.hour), elev = el / D2R; env.sunElev = elev;
@@ -86,7 +102,7 @@ export function initFX(ctx) {
     SUN_DIR.copy(lightDir.y < 0.08 ? lightDir.clone().setY(0.08).normalize() : lightDir);
     sun.color.copy(k.s); sun.intensity = k.si;
     hemi.color.copy(k.hs); hemi.groundColor.copy(k.hg); hemi.intensity = k.hi;
-    renderer.toneMappingExposure = k.ex;
+    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.6;   // the sky reflections now add part of the fill light
     scene.fog.color.copy(k.h);
     skyMat.uniforms.uSunDir.value.copy(dir); skyMat.uniforms.uMoonDir.value.copy(moon);
     skyMat.uniforms.uZenith.value.copy(k.z); skyMat.uniforms.uHorizon.value.copy(k.h); skyMat.uniforms.uSunCol.value.copy(k.s);
@@ -95,6 +111,7 @@ export function initFX(ctx) {
     for (const m of glassMats) { m.emissive.set('#ffd28a'); m.emissiveIntensity = env.night * 1.4; }
     cloudMat.uniforms.uSun.value.copy(k.s).multiplyScalar(Math.min(1.2, k.si / 2)); cloudMat.uniforms.uAmb.value.copy(k.hs).multiplyScalar(k.hi * 0.75);
     glowMat.uniforms.uBright.value = 0.35 + env.night * 0.9;
+    refreshEnv(k, dir);
   }
 
   // ------------------------------------------------------------ glow points (airport lights, PAPI, aircraft lights) share one material
@@ -143,6 +160,7 @@ export function initFX(ctx) {
     for (let o = -wd + 1; o <= wd - 1; o += 3) for (const [s, c] of [[-half - 1, GREEN], [half + 1, GREEN], [-half - 3, RED], [half + 3, RED]]) { const [x, y] = at(s, o); airportLights.push({ p: fndWorld(x, y), c, s: 1.1 }); }
     const ac0 = F.apron.c; for (let s = -75; s <= 75; s += 25) for (const o of [-26, 26]) { const [x, y] = at(s, o); airportLights.push({ p: fndWorld(ac0[0] + x, ac0[1] + y), c: BLUE, s: 0.9 }); }
   }
+  airportLights.push(...(ctx.extraLights || []));
   glowPoints(airportLights);
 
   // ------------------------------------------------------------ PAPI: four lights left of each runway touchdown point
@@ -218,9 +236,9 @@ export function initFX(ctx) {
     const t = new THREE.CanvasTexture(c); return t; })();
   const cloudMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTex: { value: cloudTex }, uSun: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0.7, 0.75, 0.8) } }]),
-    vertexShader: `varying vec2 vUv; varying float vShade; #include <fog_pars_vertex>
-      void main() { vUv = uv; vec3 c = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float s = length(instanceMatrix[0].xyz);
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uDrift: { value: new THREE.Vector3() }, uTex: { value: cloudTex }, uSun: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0.7, 0.75, 0.8) } }]),
+    vertexShader: `uniform vec3 uDrift; varying vec2 vUv; varying float vShade; #include <fog_pars_vertex>
+      void main() { vUv = uv; vec3 c = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz + uDrift; float s = length(instanceMatrix[0].xyz);
         vec4 mvPosition = modelViewMatrix * vec4(c, 1.0); mvPosition.xy += position.xy * s; vShade = 0.5 + 0.5 * position.y + instanceMatrix[1].w;
         gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`,
     fragmentShader: `uniform sampler2D uTex; uniform vec3 uSun, uAmb; varying vec2 vUv; varying float vShade; #include <fog_pars_fragment>
@@ -253,10 +271,10 @@ export function initFX(ctx) {
   // inside a cloud: fade to white
   let inCloud = 0;
   function updateCloudFog(dt) {
-    let inside = 0; const cp = camera.position;
+    let inside = 0; const cp = tmp2.copy(camera.position).sub(cloudMat.uniforms.uDrift.value);
     for (let i = 0; i < (env.activeClusters || 0); i++) { const c = clusters[i]; const dx = (cp.x - c.p.x) / c.R, dy = (cp.y - c.p.y) / c.H, dz = (cp.z - c.p.z) / c.R; const d = dx * dx + dy * dy + dz * dz; if (d < 1) inside = Math.max(inside, 1 - d); }
     inCloud += (Math.min(1, inside * 3) - inCloud) * Math.min(1, dt * 3);
-    scene.fog.near = baseFogNear * (1 - inCloud) + 2 * inCloud; scene.fog.far = baseFogFar * (1 - inCloud) + 90 * inCloud;
+    scene.fog.density = baseDensity * (1 - inCloud) + 0.025 * inCloud;
     if (inCloud > 0.01) scene.fog.color.lerp(new THREE.Color(0.86, 0.88, 0.9).multiplyScalar(0.35 + 0.65 * (1 - env.night)), inCloud);
   }
 
@@ -385,6 +403,8 @@ export function initFX(ctx) {
     const sd = skyMat.uniforms.uSunDir.value; glare.position.copy(camera.position).addScaledVector(sd, 15000);
     glowMat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * D2R / 2));
     pMat.uniforms.uScale.value = glowMat.uniforms.uScale.value;
+    { const to = (env.windFrom + 180) * D2R, sp = 0.6 + env.windKt * 0.25;   // clouds drift slowly downwind
+      cloudMat.uniforms.uDrift.value.x += Math.sin(to) * sp * dt; cloudMat.uniforms.uDrift.value.z -= Math.cos(to) * sp * dt; }
     updatePapi(); updateSocks(dt); updatePlanes(dt); updateParticles(dt);
     scene.fog.color.copy(keyAt(env.sunElev).h); updateCloudFog(dt);
   }

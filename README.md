@@ -26,6 +26,8 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 | `shore.json` | Velana shoreline and reef edge for the water |
 | `engine_audio.js` | engine sound presets |
 | `fx.js` | sky, time of day, clouds, lights, particles (Phase 1 visuals) |
+| `TextureFactory.js` | procedural PBR textures (asphalt, concrete, grass, sand, rock, walls, corrugated metal, planks, paint, skid marks), projected in world space |
+| `visuals.js` | applies the textures and PBR values to the airports and the fleet; skid marks; tower mast and obstruction light |
 | `flight.js` | engine spool, wind, ground effect, ILS approach beams (Phase 2) |
 | `lib/`, `draco/` | three.js r170, three-mesh-bvh, Draco decoder |
 

@@ -15,7 +15,7 @@
 | Module | File | Hooks into |
 |---|---|---|
 | WorldRenderer (Phase 1) | `fx.js` | `initFX(ctx)` after the world loads; `fx.update(dt)` each frame; menu sections Time / Clouds / Wind / Lights |
-| PhysicsEngine (Phase 2) | `physics.js` (planned) | replaces the body of `physics()` behind the same `st` state, so cameras, HUD and walking keep working |
+| PhysicsEngine (Phase 2) | `flight.js` | engine spool, wind and gusts, ground effect, ILS beams; called from `physics()` and the autopilot |
 | CockpitSystem (Phase 3) | `cockpit.js` (planned) | canvas PFD/MFD textures on the existing cockpit screen meshes; raycast taps on cockpit controls |
 | WalkAroundController (Phase 4) | existing walk code, extended | crouch, cargo, ground vehicles, failures |
 | AudioEngine (Phase 5) | `engine_audio.js`, extended | Ng/Np layers, beta roar, callouts |
@@ -29,11 +29,14 @@
    - aircraft nav, beacon, strobe and landing lights (one shared spotlight);
    - propeller blur discs; tyre smoke and float spray from a pooled particle system;
    - lit terminal windows at night; Funadhoo runway aiming points and touchdown-zone marks.
-2. **Physics and autopilot:**
-   - Ng/Np spool lag, beta and reverse, feathering and engine-out yaw;
-   - wind, crosswind and turbulence; ground effect; stall buffet and wing drop;
-   - suspension and autobrake;
-   - AP modes HDG / ALT / V/S / SPD / NAV / APP with an ILS on each runway.
+2. **Physics and autopilot (done):**
+   - engine spool-up and spool-down (jets slower than turboprops) and reverse thrust that spools;
+   - wind with gusts and shear: airspeed is separate from ground speed, crosswind drift, weathervaning on the ground;
+   - ground effect in the flare; stall buffet (camera shake) and a wing drop when stalled;
+   - autobrake OFF / LOW / MED / MAX;
+   - autopilot modes HDG, NAV ("fly to"), ALT with selectable climb rate, SPD autothrottle, and APP with an ILS on every runway end.
+     APP joins the centreline from anywhere, then catches the 3-degree glide slope and sets gear and flaps.
+     It flares, retards to idle and touches down, then rolls out on the centreline with autobrake and reverse.
 3. **Cockpit:**
    - live canvas PFD and MFD (moving map);
    - tappable cockpit switches and levers;

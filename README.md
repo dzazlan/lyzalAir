@@ -7,10 +7,10 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 ## What's in it
 - Time of day (dawn to night, with stars and moon), clouds you can fly through, airport and runway lights, PAPI glide-slope lights, windsocks, plane navigation/beacon/strobe/landing lights, propeller blur, tyre smoke and float spray (MENU → Time of day, Clouds, Wind, Plane lights). See ROADMAP.md for the upgrade plan.
 - Second airport: Sh. Funadhoo (VRCF), runway 01/19 (1,200 m), with its town, lagoon and reef. In the game it sits 20 km north-north-west of Velana (the real one is about 219 km away). Start there from the menu, or use AUTOPILOT → FLY TO FUNADHOO.
-- 9 true-scale aircraft parked on the Terminal 2 apron: A330-200, A320, ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, a Dash 8 Air Ambulance (stand T2-8), King Air 350, DHC-6 Twin Otter (floats).
+- 9 true-scale aircraft parked on the Terminal 2 apron: A330-200, A320, ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, a Dash 8 Air Ambulance (stand T2-8, with a stretcher, monitor, IV pole and oxygen in the cabin), King Air 350, DHC-6 Twin Otter (floats).
 - Walk around and inside every plane, open every door, sit in any seat; sit in a pilot seat to fly.
 - Touch flight controls, flaps, gear, brakes, reverse, autopilot (heading, altitude, speed).
-- Chase, cockpit and tower cameras; a Follow Me car to drive.
+- Chase, cockpit and tower cameras; a police car to drive (spinning, steering wheels, flashing light bar and a SIREN button).
 - Engine sound made live with Web Audio (no sound files).
 - Lyzal Air livery (MENU → "Plane paint" switches to plain white).
 - Paint shop (MENU → Paint shop): pick a plane and paint it while the camera circles it. Colours for the body, belly, stripes, tail fin, tail stabiliser, wings and engines; a name and registration; a brush and rubber for drawing on either side (or both the same); a tail logo, a whole-side picture and stickers from photos on the iPad. Designs are saved on that iPad.

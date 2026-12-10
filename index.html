@@ -21,6 +21,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>@font-face{font-family:Pacifico;src:url(fonts/Pacifico.ttf) format('truetype');font-display:swap}</style>
+<style>#bSiren.on{background:#d7141f!important;color:#fff}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -77,7 +78,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
     <button id="bDoors">DOORS</button><button id="bCam">CAMERA</button>
     <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button>
-    <button id="bDrive" hidden>DRIVE</button><button id="bJump" hidden>JUMP</button>
+    <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bJump" hidden>JUMP</button>
   </div>
   <div id="thr"><div id="thrFill"></div><div id="thrHandle"></div><span id="thrLbl">Throttle</span></div>
 </div>
@@ -214,7 +215,7 @@ const FLEET = {
   'ATR42-600': { label: 'ATR 42-600', note: 'Turboprop, 48 seats', m: 16700, S: 54.5, span: 24.57, P: 2 * 1611e3, vs1: 104, vs0: 80, vr: 100, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-2', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
   'Dash8-300': { label: 'Dash 8-300', note: 'Turboprop, 50 seats', m: 18000, S: 56.2, span: 27.43, P: 2 * 1775e3, vs1: 100, vs0: 78, vr: 98, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-3', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
   'Dash8-200': { label: 'Dash 8-200', note: 'Turboprop, 37 seats', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-4', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
-  'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
+  'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'turboprop-hum', spin: 'PropSpin', roll: 60, cam: 22 },
   'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'turboprop-hum', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
 };
@@ -534,7 +535,7 @@ const st = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Qu
 const INTERIOR = /^(Cabin_|Cockpit_|Lavatory|Galley)/;
 async function loadPlane(id, onp) {
   const spec = FLEET[id];
-  const mid = spec.model || id, lbox = LIVBOX[mid];
+  const mid = spec.model || id, lbox = LIVBOX[spec.livBox || mid];
   const texP = !lbox ? Promise.resolve(null) : spec.livery ? Promise.resolve(new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }))) : new THREE.TextureLoader().loadAsync('livery/' + id + '.png').catch(() => null);
   const gl = await loadGLB(modelUrl(mid), onp);
   const root = gl.scene; const data = root.children[0]?.userData || {};
@@ -977,7 +978,47 @@ function buildCar() {
   for (const [x, z] of [[-0.95, 1.5], [0.95, 1.5], [-0.95, -1.5], [0.95, -1.5]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 14), wm); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const p = B2T(-300, -705); p.y = groundAt(p.x, p.z).y; g.position.copy(p); g.rotation.y = Math.PI / 2;
-  scene.add(g); return { g, speed: 0, yaw: Math.PI / 2 };
+  scene.add(g); const c = { g, speed: 0, yaw: Math.PI / 2, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false };
+  loadGLB(modelUrl('PoliceCar')).then(gl => {
+    const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
+      const mt = o.material; if (!mt) return;
+      if (/windows|glass/i.test(mt.name)) { mt.transparent = true; mt.depthWrite = false; o.castShadow = false; return; }
+      // the paint textures keep a paint mask in alpha: draw them solid; decals sit just above the body
+      mt.transparent = false; mt.depthWrite = true; mt.alphaTest = /Badges|Cop_Light|grid/i.test(mt.name) ? 0.5 : 0; mt.opacity = 1;
+      if (/^(Livery|Badges)$/.test(mt.name)) { mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -2; }
+      mt.needsUpdate = true; } });
+    while (g.children.length) g.remove(g.children[0]);
+    g.add(m); c.model = m;
+    m.traverse(o => { if (/^Wheel_/.test(o.name)) c.wheels.push(o); if (/^Steer_/.test(o.name)) c.steers.push(o); });
+    // flashing red and blue on the light bar
+    const bar = new THREE.Box3(); m.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert();
+    m.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Cop_Light') { o.geometry.computeBoundingBox(); bar.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
+    if (!bar.isEmpty()) {
+      const glowTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+      for (const [col, sx] of [['#ff2030', 1], ['#2060ff', -1]]) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.position.set(sx > 0 ? bar.max.x - 0.12 : bar.min.x + 0.12, (bar.min.y + bar.max.y) / 2 + 0.05, (bar.min.z + bar.max.z) / 2); sp.scale.setScalar(1.1); sp.visible = false; g.add(sp); c.flash.push(sp);
+      }
+    }
+  }).catch(e => console.warn('police car', e));
+  return c;
+}
+let sirenAudio = null;
+function siren(on) {
+  try {
+    if (on && !sirenAudio) { startAudio(); const A = actx; if (!A) return; const o = A.createOscillator(), lfo = A.createOscillator(), lg = A.createGain(), v = A.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 900; lfo.frequency.value = 0.35; lg.gain.value = 420; lfo.connect(lg); lg.connect(o.frequency);
+      const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2200; v.gain.value = 0.06; o.connect(f); f.connect(v); v.connect(master || A.destination); o.start(); lfo.start(); sirenAudio = { o, lfo, v }; }
+    if (!on && sirenAudio) { sirenAudio.o.stop(); sirenAudio.lfo.stop(); sirenAudio = null; }
+  } catch (e) { sirenAudio = null; }
+}
+function carVisuals(dt) {
+  const c = car; if (!c) return; c.t += dt;
+  c.spin += c.speed * dt / 0.34; for (const w of c.wheels) w.rotation.x = c.spin;
+  for (const st of c.steers) st.rotation.y = c.steer * 0.45;
+  const on = view.mode === 'drive' || c.siren; const ph = Math.floor(c.t * 6) % 4;
+  c.flash.forEach((sp, i) => sp.visible = on && (i === 0 ? ph < 2 : ph >= 2) && (ph % 2 === 0 || c.t % 0.33 < 0.2));
 }
 // only the planes near a point take part in walking and driving collisions
 function nearPlanes(p, extra = 15) { return Object.values(planes).filter(P => P.root.position.distanceTo(p) < P.spec.span * 0.75 + extra); }
@@ -1017,7 +1058,7 @@ function walkStep(dt, inp) {
 }
 function jump() { if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
 function driveStep(dt, inp) {
-  const c = car; const target = -inp.y * 16;
+  const c = car; const target = -inp.y * (c.model ? 24 : 16); c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
   c.speed += (target - c.speed) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.speed) ? 0.8 : 2.0));
   c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4));
   const dir = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
@@ -1167,7 +1208,8 @@ function showControls(mode) {
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
   ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
-  $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk';
+  $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive';
+  if (mode !== 'drive' && car && car.siren) { car.siren = false; siren(false); $('bSiren').classList.remove('on'); }
   $('thr').style.display = fly ? '' : 'none';
   $('bWalk').textContent = 'GET OUT';
   $('stickLbl').textContent = fly ? (invert ? 'Push to climb' : 'Pull to climb') : mode === 'walk' ? 'Walk' : 'Drive';
@@ -1280,6 +1322,7 @@ $('bWalk').onclick = () => {
 };
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 $('bDrive').onclick = () => { if (view.mode !== 'walk') return; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+$('bSiren').onclick = () => { car.siren = !car.siren; siren(car.siren); $('bSiren').classList.toggle('on', car.siren); };
 
 // ---- what you can do where you stand: open a door, climb in or out, sit, fly
 const tv = new THREE.Vector3(), tl = new THREE.Vector3();
@@ -1355,7 +1398,7 @@ function flyFromWalk(P, fromSeat) {
   showControls('fly'); toast(P.spec.label + '\nThrottle up to go', 1800);
 }
 
-window.__sim = { st, view, planes, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { st, view, planes, get car() { return car; }, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * 120 && !st.crashed; k++) physics(1 / 120, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -1415,6 +1458,7 @@ function frame() {
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
+    carVisuals(dt);
     updateCamera(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);

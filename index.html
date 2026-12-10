@@ -20,6 +20,7 @@ canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>@font-face{font-family:Pacifico;src:url(fonts/Pacifico.ttf) format('truetype');font-display:swap}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -132,7 +133,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="panel">
     <h1>Lyzal Air Flight Sim</h1>
-    <p>Home base: Velana International Airport, built to real size. All 8 planes are parked in a row on the Terminal 2 apron.</p>
+    <p>Home base: Velana International Airport, built to real size. All 9 planes are parked in a row on the Terminal 2 apron.</p>
     <div id="prog"><div></div></div>
     <p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p>
     <button class="go" id="explore">Explore the airport</button>
@@ -147,11 +148,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="menu" hidden>
   <div class="panel">
     <h1>Menu</h1>
-    <div class="row"><button class="go" id="resume" style="margin-top:0">Back to the game</button><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button></div>
+    <div class="row"><button class="go" id="resume" style="margin-top:0">Back to the game</button><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button></div>
     <h2>Engine sound for this plane</h2>
     <div class="row"><select id="soundSel"></select></div>
     <h2>Flying help</h2>
-    <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Lyzal Air paint</button><button id="optAB">Autobrake: OFF</button></div>
+    <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Time of day</h2>
     <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
     <div class="row" style="align-items:center;gap:12px"><input type="range" id="todSlider" min="0" max="24" step="0.05" style="flex:1;height:40px"><b id="todLbl" style="min-width:64px">10:30</b></div>
@@ -190,6 +191,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 import * as THREE from './lib/three.module.min.js';
 import { initFX } from './fx.js';
 import { applySurfaces } from './visuals.js';
+import { initPaint } from './paint.js';
 import { engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
@@ -212,6 +214,7 @@ const FLEET = {
   'ATR42-600': { label: 'ATR 42-600', note: 'Turboprop, 48 seats', m: 16700, S: 54.5, span: 24.57, P: 2 * 1611e3, vs1: 104, vs0: 80, vr: 100, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-2', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
   'Dash8-300': { label: 'Dash 8-300', note: 'Turboprop, 50 seats', m: 18000, S: 56.2, span: 27.43, P: 2 * 1775e3, vs1: 100, vs0: 78, vr: 98, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-3', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
   'Dash8-200': { label: 'Dash 8-200', note: 'Turboprop, 37 seats', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-4', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
+  'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'turboprop-hum', spin: 'PropSpin', roll: 60, cam: 22 },
   'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'turboprop-hum', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
 };
@@ -395,7 +398,7 @@ function buildPalms(matrices) {
 }
 
 // ------------------------------------------------------------------ open ocean everywhere (drawn first and behind everything else)
-let OCEAN = null, fx = null, vis = null;
+let OCEAN = null, fx = null, vis = null, PAINT = null;
 function buildOcean() {
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
   const m = seaMaterial(null, { tex: blank, x0: -1e7, y1: -1e7, W: 1, H: 1 }); m.depthWrite = false;
@@ -531,8 +534,9 @@ const st = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Qu
 const INTERIOR = /^(Cabin_|Cockpit_|Lavatory|Galley)/;
 async function loadPlane(id, onp) {
   const spec = FLEET[id];
-  const texP = LIVBOX[id] ? new THREE.TextureLoader().loadAsync('livery/' + id + '.png').catch(() => null) : Promise.resolve(null);
-  const gl = await loadGLB(modelUrl(id), onp);
+  const mid = spec.model || id, lbox = LIVBOX[mid];
+  const texP = !lbox ? Promise.resolve(null) : spec.livery ? Promise.resolve(new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }))) : new THREE.TextureLoader().loadAsync('livery/' + id + '.png').catch(() => null);
+  const gl = await loadGLB(modelUrl(mid), onp);
   const root = gl.scene; const data = root.children[0]?.userData || {};
   const meshes = [], interior = [];
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundsTree) o.geometry.computeBoundsTree(); meshes.push(o);
@@ -556,11 +560,11 @@ async function loadPlane(id, onp) {
   const e = spec.eye, ez = box.max.z - e[2];
   P.seats = [{ p: new THREE.Vector3(e[0], e[1] - 0.72, ez + 0.05), eye: new THREE.Vector3(e[0], e[1], ez), pilot: true, label: 'pilot seat' },
              { p: new THREE.Vector3(-e[0], e[1] - 0.72, ez + 0.05), eye: new THREE.Vector3(-e[0], e[1], ez), pilot: true, label: 'co-pilot seat' }];
-  for (const [x, y, z] of (SEATS[id] || [])) P.seats.push({ p: new THREE.Vector3(x, y, z), eye: new THREE.Vector3(x, y + 0.74, z - 0.1), pilot: false, label: 'seat' });
+  for (const [x, y, z] of (SEATS[mid] || [])) P.seats.push({ p: new THREE.Vector3(x, y, z), eye: new THREE.Vector3(x, y + 0.74, z - 0.1), pilot: false, label: 'seat' });
   const spin = actions[spec.spin]; if (spin) { spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 0; }
   const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
   if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
-  const livTex = await texP; if (livTex) applyLivery(P, livTex, LIVBOX[id]);
+  const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox);
   scene.add(root); mixer.update(0);
   // derived aero numbers
   const W = spec.m * G, vs1 = spec.vs1 / KT, vs0 = spec.vs0 / KT;
@@ -574,8 +578,8 @@ async function loadPlane(id, onp) {
 let LIVBOX = {}, liveryOn = store.get('livery', true);
 const LIV_MATS = new Set(['Livery_White', 'DefaultWhite']);
 const LIV_NODES = /^(Fuselage|Airframe|Stabilizer_V|Rudder|Dorsal_Fin|Belly_Fairing|Door_)/;
-const livShader = tex => sh => {
-  sh.uniforms.livTex = { value: tex };
+const livShader = u => sh => {
+  sh.uniforms.livTex = u;
   sh.vertexShader = 'attribute vec4 liv;\nvarying vec4 vLiv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLiv = liv;');
   sh.fragmentShader = 'uniform sampler2D livTex;\nvarying vec4 vLiv;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (vLiv.w > 0.5 && gl_FrontFacing) {   // outside skin only, never the inside of the cabin walls
@@ -586,6 +590,7 @@ const livShader = tex => sh => {
   }`);
 };
 function applyLivery(P, tex, box) {
+  P.livU = { value: tex }; P.livTexOrig = tex; P.livBaseImg = !P.spec.livery && tex.image && tex.image.width > 8 ? tex.image : null;
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
   const L = box.zmax - box.zmin, H = box.ymax - box.ymin, maskX = P.id === 'KingAir350' ? 0.86 : 1e9;
   P.root.updateMatrixWorld(true); P.livMeshes = [];
@@ -604,9 +609,19 @@ function applyLivery(P, tex, box) {
       a[i * 4] = (box.zmax - v.z) / L; a[i * 4 + 1] = (box.ymax - v.y) / H; a[i * 4 + 2] = v.x >= 0 ? 1 : -1; a[i * 4 + 3] = Math.abs(v.x) > maskX ? 0 : 1;
     }
     o.geometry.setAttribute('liv', new THREE.BufferAttribute(a, 4));
-    const m = o.material.clone(); m.onBeforeCompile = livShader(tex); m.customProgramCacheKey = () => 'livery';
+    const m = o.material.clone(); m.onBeforeCompile = livShader(P.livU); m.customProgramCacheKey = () => 'livery';
     o.userData.livMat = m; o.userData.plainMat = o.material; P.livMeshes.push(o);
   });
+  // where the body and fin sit on the side-view texture (for the paint shop)
+  const g = { ftop: 1, fbot: 0, finU: 1, finTop: 1 };
+  for (const o of P.livMeshes) { const a = o.geometry.attributes.liv; if (!a) continue; let n = o, fin = false, fus = false;
+    while (n && n !== P.root) { if (/^(Stabilizer_V|Rudder|Dorsal_Fin)/.test(n.name)) fin = true; if (/^(Fuselage|Airframe)/.test(n.name)) fus = true; n = n.parent; }
+    for (let i = 0; i < a.count; i++) { const u = a.getX(i), v = a.getY(i);
+      if (fus && u > 0.3 && u < 0.55) { g.ftop = Math.min(g.ftop, v); g.fbot = Math.max(g.fbot, v); }
+      if (fin) { g.finU = Math.min(g.finU, u); g.finTop = Math.min(g.finTop, v); } } }
+  if (g.ftop >= g.fbot) { g.ftop = 0.45; g.fbot = 0.85; }
+  if (g.finU > 0.97) { g.finU = 0.8; g.finTop = Math.max(0.02, g.ftop - 0.35); }
+  P.livInfo = g;
   setLivery(P, liveryOn);
 }
 function setLivery(P, on) { for (const o of P.livMeshes || []) o.material = on ? o.userData.livMat : o.userData.plainMat; }
@@ -638,6 +653,8 @@ function buildStairs(P, d) {
   steps.geometry.computeBoundsTree(); rail.geometry.computeBoundsTree();
   steps.userData.rail = rail; return steps;
 }
+function nearestPlaneId() { let best = null, bd = 1e9; const from = view.mode === 'walk' ? walker.pos : camera.position;
+  for (const P of Object.values(planes)) { const d = P.root.position.distanceTo(from); if (d < bd) { bd = d; best = P.id; } } return best; }
 function standOf(P) { return LAYOUT.stands.find(s => s.id === P.spec.stand) || LAYOUT.stands[0]; }
 function noseBack(P, x, y, h) { const yaw = (180 - h) * D2R; return B2T(x, y).sub(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(P.noseZ)); }
 function parkAtStand(P) {
@@ -1026,6 +1043,7 @@ function cameraShake() {
   camera.rotateX(Math.sin(t * 37) * amp + Math.sin(t * 23.3) * amp * 0.6); camera.rotateZ(Math.sin(t * 29.7) * amp * 0.7);
 }
 function updateCamera(dt) {
+  if (view.mode === 'paint' && PAINT) { PAINT.camera(camera, dt); headLamp.intensity = 0; return; }
   if (view.mode === 'walk') {
     walker.yaw = view.yaw; walker.pitch = Math.max(-1.3, Math.min(1.3, view.pitch * 1.2));
     // duck the eye under low ceilings (small cabins)
@@ -1158,6 +1176,7 @@ function showControls(mode) {
 }
 $('menuBtn').onclick = () => { $('menu').hidden = false; renderMenu(); };
 $('resume').onclick = () => $('menu').hidden = true;
+$('paintBtn').onclick = () => { if (!PAINT) return toast('Still loading the planes', 1400); $('menu').hidden = true; PAINT.open(seated ? seated.P.id : ac ? ac.id : nearestPlaneId()); };
 $('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false; renderStart(); };
 function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
@@ -1397,7 +1416,7 @@ function frame() {
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
     updateCamera(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
-    const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : ac.root.position;
+    const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
     if (FND && FND.detail) { const far = camera.position.distanceTo(FND.detail[0].parent.position) > 9000; if (FND.detail[0].visible === far) FND.detail.forEach(o => o.visible = !far); } if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
@@ -1423,6 +1442,8 @@ const allReady = (async () => {
     fx = initFX({ THREE, scene, camera, renderer, sun, hemi, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND, groundAt, SUN_DIR, extraLights,
       ac: () => ac, flying, st, planes: () => Object.values(planes) });
   } catch (e) { console.error('fx', e); }
+  try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); await PAINT.restoreAll(); }
+  catch (e) { console.error('paint', e); }
   prog(1);
 })();
 allReady.catch(e => { console.error(e); toast('Could not load the airport: ' + e.message, 5000); });

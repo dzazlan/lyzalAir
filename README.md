@@ -51,3 +51,11 @@ Press **Missions** on the start screen or in the menu. Jobs are grouped as Train
 - A yellow light beam marks where to go, the top bar shows the distance, and the map shows a marker.
 - Stop at the destination to unload. Smooth landings earn up to 3 stars and bonus coins. Coins, stars and best times are saved on the iPad.
 - Medical jobs have a time limit; rescue jobs ask you to land on the water beside a red boat (seaplane) or fly low over a marker.
+
+
+## How the plane flies (hand flying)
+
+Like Turboprop Flight Simulator: the stick moves the nose up or down, and when you let go the nose stays where it is.
+The throttle decides whether you climb or come down. To land, point the nose about level, pull the throttle back to around 20%
+(about 500 ft/min down), and just before the runway pull back gently to flare. Flaps and gear add drag to help slow down.
+If you get too slow, the nose lowers by itself (unless you hold the stick fully back). Turns hold their height.

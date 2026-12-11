@@ -978,7 +978,8 @@ function buildCar() {
   for (const [x, z] of [[-0.95, 1.5], [0.95, 1.5], [-0.95, -1.5], [0.95, -1.5]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 14), wm); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const p = B2T(-300, -705); p.y = groundAt(p.x, p.z).y; g.position.copy(p); g.rotation.y = Math.PI / 2;
-  scene.add(g); const c = { g, speed: 0, yaw: Math.PI / 2, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false };
+  scene.add(g); const c = { g, speed: 0, yaw: Math.PI / 2, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false, len: 4.4, wid: 2.0, wheelR: 0.34, maxSpeed: 24, label: 'police car', emergency: true, doors: [], flashMats: [] };
+  addProxy(c, 1.25);
   loadGLB(modelUrl('PoliceCar')).then(gl => {
     const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
       const mt = o.material; if (!mt) return;
@@ -1004,6 +1005,62 @@ function buildCar() {
   }).catch(e => console.warn('police car', e));
   return c;
 }
+// ------------------------------------------------------------------ the car park: low-poly vehicles pack
+const cars = [], vehProxies = [];
+function addProxy(c, h) {   // invisible box: walls for walking and for the other vehicles
+  const m = new THREE.Mesh(new THREE.BoxGeometry(c.wid - 0.1, h, c.len - 0.15), new THREE.MeshBasicMaterial()); m.visible = false; m.position.y = h / 2 + 0.15;
+  m.userData.car = c; c.g.add(m); c.proxy = m; vehProxies.push(m);
+}
+// [name, x, y (Blender), heading] - small cars nose to tail north of stand T2-1, big ones behind them
+const PARK = (() => { const small = ['Sedan', 'Hatchback', 'Sports', 'Roadster', 'Muscle', 'Muscle_2', 'Police_Muscle', 'Police_Sedan', 'Police_Sports', 'Police_SUV', 'SUV', 'Pickup', 'Taxi', 'Van', 'Limousine'];
+  const big = ['Ambulance', 'Monster_Truck', 'Truck', 'Firetruck', 'Bus', 'Truck_with_trailer']; const out = [];
+  small.forEach((n, i) => out.push([n, -322, -712 + i * 3.6, 90]));
+  big.forEach((n, i) => out.push([n, -270, -712 + i * 5.2, 90]));
+  return out; })();
+function loadVehicles() {
+  return loadGLB(modelUrl('Vehicles')).then(gl => {
+    const src = {}; gl.scene.children.forEach(o => { if (o.name.startsWith('VEH_')) src[o.name.slice(4)] = o; });
+    for (const [name, x, y, hdg] of PARK) {
+      const o = src[name]; if (!o) continue;
+      const m = o.clone(true); m.position.set(0, 0, 0);
+      const g = new THREE.Group(); g.add(m); scene.add(g);
+      const p = B2T(x, y); p.y = groundAt(p.x, p.z).y; g.position.copy(p); const yaw = hdg * D2R; g.rotation.y = yaw;
+      const e = o.userData || {}; const label = (e.label || name).toLowerCase();
+      const c = { g, model: m, speed: 0, yaw, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false, len: e.length || 4.5, wid: e.width || 1.9,
+        wheelR: e.wheelR || 0.35, label, doors: [], flashMats: [], emergency: /police|ambulance|fire/.test(label),
+        maxSpeed: /bus|lorry|fire/.test(label) ? 16 : /monster|van|ambulance|pickup/.test(label) ? 19 : /sport|roadster|muscle/.test(label) ? 30 : 24 };
+      const mats = new Map();
+      m.traverse(n => {
+        if (/^Wheel_/.test(n.name)) c.wheels.push(n); if (/^Steer_/.test(n.name)) c.steers.push(n);
+        if (/_Hinge/.test(n.name)) c.doors.push({ n, open: (n.userData && n.userData.open) || 1.2, cur: 0, target: 0 });
+        if (n.isMesh) {
+          n.castShadow = true; n.receiveShadow = true;
+          const mt = n.material;
+          if (!mats.has(mt)) { const k = mt.clone(); k.side = THREE.DoubleSide;
+            if (mt.name === 'windows') { k.transparent = true; k.opacity = 0.72; k.depthWrite = false; }
+            if (/flashers_siren/.test(mt.name)) c.flashMats.push(k);
+            mats.set(mt, k); }
+          n.material = mats.get(mt); if (mt.name === 'windows') n.castShadow = false;
+        }
+      });
+      const bb = new THREE.Box3().setFromObject(m); addProxy(c, Math.min(3.2, (bb.max.y - bb.min.y) * 0.85));
+      cars.push(c);
+    }
+  }).catch(e => console.warn('vehicles', e));
+}
+function nearestCar(p, range = 1e9) {
+  let best = null, bd = range;
+  for (const c of cars) {   // distance to the vehicle's outline
+    const dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+    const lx = Math.abs(dx * cs - dz * sn) - c.wid / 2, lz = Math.abs(dx * sn + dz * cs) - c.len / 2;
+    const d = Math.hypot(Math.max(lx, 0), Math.max(lz, 0)); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function toggleCarDoors(c) {
+  const anyClosed = c.doors.some(d => d.target === 0);
+  c.doors.forEach(d => d.target = anyClosed ? 1 : 0);
+  toast(c.doors.length ? (anyClosed ? 'Doors open' : 'Doors shut') : 'This one has no doors that open', 1000);
+}
 let sirenAudio = null;
 function siren(on) {
   try {
@@ -1014,16 +1071,19 @@ function siren(on) {
   } catch (e) { sirenAudio = null; }
 }
 function carVisuals(dt) {
-  const c = car; if (!c) return; c.t += dt;
-  c.spin += c.speed * dt / 0.34; for (const w of c.wheels) w.rotation.x = c.spin;
-  for (const st of c.steers) st.rotation.y = c.steer * 0.45;
-  const on = view.mode === 'drive' || c.siren; const ph = Math.floor(c.t * 6) % 4;
-  c.flash.forEach((sp, i) => sp.visible = on && (i === 0 ? ph < 2 : ph >= 2) && (ph % 2 === 0 || c.t % 0.33 < 0.2));
+  for (const c of cars) {
+    c.t += dt;
+    if (Math.abs(c.speed) > 0.01 || c === car) { c.spin += c.speed * dt / c.wheelR; for (const w of c.wheels) w.rotation.x = c.spin; for (const st of c.steers) st.rotation.y = c.steer * 0.45; }
+    for (const d of c.doors) if (d.cur !== d.target) { d.cur += Math.sign(d.target - d.cur) * Math.min(Math.abs(d.target - d.cur), dt * 1.6); d.n.rotation.y = d.open * (1 - Math.pow(1 - d.cur, 2)); }
+    const on = (c === car && view.mode === 'drive' && c.emergency) || c.siren; const ph = Math.floor(c.t * 6) % 4;
+    c.flash.forEach((sp, i) => sp.visible = on && (i === 0 ? ph < 2 : ph >= 2) && (ph % 2 === 0 || c.t % 0.33 < 0.2));
+    c.flashMats.forEach(mt => { const red = /red/.test(mt.name); mt.emissiveIntensity = on ? ((red ? ph < 2 : ph >= 2) ? 4 : 0.2) : 0.6; });
+  }
 }
 // only the planes near a point take part in walking and driving collisions
 function nearPlanes(p, extra = 15) { return Object.values(planes).filter(P => P.root.position.distanceTo(p) < P.spec.span * 0.75 + extra); }
 function planeWalkMeshes(P) { return P.stairs && !P.stairs.visible ? P.meshes.filter(m => m !== P.stairs && m !== P.stairs.userData.rail) : P.meshes; }
-function refreshWalkMeshes(p) { walkMeshes = airportWalk.slice(); for (const P of nearPlanes(p)) walkMeshes.push(...planeWalkMeshes(P)); }
+function refreshWalkMeshes(p) { walkMeshes = airportWalk.slice(); for (const m of vehProxies) if (m.userData.car !== car || view.mode !== 'drive') { if (m.userData.car.g.position.distanceTo(p) < 30) walkMeshes.push(m); } for (const P of nearPlanes(p)) walkMeshes.push(...planeWalkMeshes(P)); }
 function blocked(from, dir, dist, meshes) {
   for (const h of [0.55, 0.9, 1.15]) {   // knee ray stops you at seats (short, so steps still work); low enough to duck through a Twin Otter door
     ray.set(new THREE.Vector3(from.x, from.y + h, from.z), dir); ray.far = h < 0.6 ? Math.min(dist, 0.22) : dist;
@@ -1058,12 +1118,12 @@ function walkStep(dt, inp) {
 }
 function jump() { if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
 function driveStep(dt, inp) {
-  const c = car; const target = -inp.y * (c.model ? 24 : 16); c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
+  const c = car; const target = -inp.y * (c.maxSpeed || 16); c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
   c.speed += (target - c.speed) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.speed) ? 0.8 : 2.0));
-  c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4));
+  c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4)) * Math.min(1, 5 / c.len + 0.3);
   const dir = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
   const move = dir.clone().multiplyScalar(c.speed * dt);
-  if (Math.abs(c.speed) > 0.01 && blocked(c.g.position, move.clone().normalize(), Math.abs(c.speed * dt) + 2.4, blockMeshes.concat(...nearPlanes(c.g.position).map(planeWalkMeshes)))) c.speed = 0;
+  if (Math.abs(c.speed) > 0.01 && blocked(c.g.position, move.clone().normalize().multiplyScalar(1), Math.abs(c.speed * dt) + c.len * 0.5 + 0.3, blockMeshes.concat(...nearPlanes(c.g.position).map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40)))) c.speed = 0;
   else c.g.position.add(move);
   const gy = groundAt(c.g.position.x, c.g.position.z, c.g.position.y + 3);
   if (gy.water) { c.g.position.sub(move); c.speed = 0; } else c.g.position.y = gy.y;
@@ -1084,6 +1144,7 @@ function cameraShake() {
   camera.rotateX(Math.sin(t * 37) * amp + Math.sin(t * 23.3) * amp * 0.6); camera.rotateZ(Math.sin(t * 29.7) * amp * 0.7);
 }
 function updateCamera(dt) {
+  if (window.__camHook) { window.__camHook(camera); return; }
   if (view.mode === 'paint' && PAINT) { PAINT.camera(camera, dt); headLamp.intensity = 0; return; }
   if (view.mode === 'walk') {
     walker.yaw = view.yaw; walker.pitch = Math.max(-1.3, Math.min(1.3, view.pitch * 1.2));
@@ -1102,7 +1163,7 @@ function updateCamera(dt) {
   headLamp.intensity = view.mode === 'cockpit' ? 3 : 0; headLamp.position.copy(camera.position);
   if (view.mode === 'drive') {
     const c = car.g.position, d = new THREE.Vector3(-Math.sin(car.yaw + view.yaw), 0, -Math.cos(car.yaw + view.yaw));
-    camPos.copy(c).addScaledVector(d, 9).add(new THREE.Vector3(0, 3.5 + view.pitch * 4, 0)); camera.position.lerp(camPos, 1 - Math.exp(-5 * dt));
+    camPos.copy(c).addScaledVector(d, Math.max(9, car.len * 1.25)).add(new THREE.Vector3(0, 3.5 + car.len * 0.12 + view.pitch * 4, 0)); camera.position.lerp(camPos, 1 - Math.exp(-5 * dt));
     camera.lookAt(c.x, c.y + 1.5, c.z); camera.fov = 60; camera.near = 0.1; camera.updateProjectionMatrix(); return;
   }
   const r = ac.root;
@@ -1208,7 +1269,7 @@ function showControls(mode) {
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
   ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
-  $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive';
+  $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
   if (mode !== 'drive' && car && car.siren) { car.siren = false; siren(false); $('bSiren').classList.remove('on'); }
   $('thr').style.display = fly ? '' : 'none';
   $('bWalk').textContent = 'GET OUT';
@@ -1299,7 +1360,7 @@ function doorTarget() {
 }
 let doorsFor = null;
 function renderDoors() { const P = doorsFor; $('doorList').innerHTML = Object.keys(P.doors).map(n => `<button data-door="${n}" class="${P.doors[n] ? 'open' : ''}">${prettyDoor(n)}</button>`).join(''); }
-$('bDoors').onclick = () => { doorsFor = doorTarget(); if (!doorsFor) return toast('Walk closer to a plane'); $('doors').querySelector('h1').textContent = 'Doors: ' + doorsFor.spec.label; renderDoors(); $('doors').hidden = false; };
+$('bDoors').onclick = () => { if (view.mode === 'walk') { const nc = nearestCar(walker.pos, 2.5); if (nc && nc.doors.length) return toggleCarDoors(nc); } doorsFor = doorTarget(); if (!doorsFor) return toast('Walk closer to a plane'); $('doors').querySelector('h1').textContent = 'Doors: ' + doorsFor.spec.label; renderDoors(); $('doors').hidden = false; };
 $('doorList').onclick = e => { const b = e.target.closest('[data-door]'); if (!b) return; toggleDoor(b.dataset.door, doorsFor); renderDoors(); };
 $('doorsClose').onclick = () => $('doors').hidden = true;
 
@@ -1321,7 +1382,7 @@ $('bWalk').onclick = () => {
   walker.vy = 0; view.mode = 'walk'; view.yaw = Math.atan2(-(r.position.x - walker.pos.x), -(r.position.z - walker.pos.z)); view.pitch = 0; showControls('walk');
 };
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-$('bDrive').onclick = () => { if (view.mode !== 'walk') return; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+$('bDrive').onclick = () => { if (view.mode !== 'walk') return; const nc = nearestCar(walker.pos, 2.5); if (!nc) return; car = nc; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
 $('bSiren').onclick = () => { car.siren = !car.siren; siren(car.siren); $('bSiren').classList.toggle('on', car.siren); };
 
 // ---- what you can do where you stand: open a door, climb in or out, sit, fly
@@ -1398,7 +1459,7 @@ function flyFromWalk(P, fromSeat) {
   showControls('fly'); toast(P.spec.label + '\nThrottle up to go', 1800);
 }
 
-window.__sim = { st, view, planes, get car() { return car; }, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { st, view, planes, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * 120 && !st.crashed; k++) physics(1 / 120, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -1454,7 +1515,7 @@ function frame() {
     if (view.mode === 'walk') {
       refreshWalkMeshes(walker.pos); walkStep(dt, inp);
       const lbl = walker.speed > 2.2 ? 'Running' : walker.speed > 0.05 ? 'Walking' : 'Walk'; if ($('stickLbl').textContent !== lbl) $('stickLbl').textContent = lbl;
-      $('bDrive').hidden = !(car && car.g.position.distanceTo(walker.pos) < 6);
+      { const nc = nearestCar(walker.pos, 2.5); $('bDrive').hidden = !nc; if (nc && $('bDrive').dataset.for !== nc.label) { $('bDrive').dataset.for = nc.label; $('bDrive').textContent = 'DRIVE THE ' + nc.label.toUpperCase(); } }
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
@@ -1474,7 +1535,7 @@ const tick = () => prog(Object.values(part).reduce((a, b) => a + b, 0) / (IDS.le
 const allReady = (async () => {
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
-  await loadAirport(v => { part.air = v * 2; tick(); }); car = buildCar(); buildOcean();
+  await loadAirport(v => { part.air = v * 2; tick(); }); car = buildCar(); cars.push(car); loadVehicles(); buildOcean();
   await loadFunadhoo().catch(e => console.error('Funadhoo', e));
   for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
   // after every plane is in: surfaces, reflections, lights and the ILS

@@ -11,7 +11,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 - Walk around and inside every plane, open every door, sit in any seat; sit in a pilot seat to fly.
 - Touch flight controls, flaps, gear, brakes, reverse, autopilot (heading, altitude, speed).
 - Chase, cockpit and tower cameras; a police car to drive (spinning, steering wheels, flashing light bar and a SIREN button).
-- A car park north of stand T2-1 with 21 more vehicles at real length and width (cars, police cars, taxi, SUV, pickup, van, limousine, ambulance, monster truck, lorries, fire engine, bus): walk up to any of them and press DRIVE; DOORS opens and shuts its doors. Police cars, the ambulance and the fire engine flash and have a siren.
+- A car park north of stand T2-1 with 21 more vehicles at real length and width (cars, police cars, taxi, SUV, pickup, van, limousine, ambulance, monster truck, lorries, fire engine, bus): walk up to any of them and press DRIVE (gears: ▲/▼ or E/Q, reverse below 1st, AUTO for automatic; speedometer and engine sound); DOORS opens and shuts its doors. Police cars, the ambulance and the fire engine flash and have a siren.
 - Engine sound made live with Web Audio (no sound files).
 - Lyzal Air livery (MENU → "Plane paint" switches to plain white).
 - Paint shop (MENU → Paint shop): pick a plane and paint it while the camera circles it. Colours for the body, belly, stripes, tail fin, tail stabiliser, wings and engines; a name and registration; a brush and rubber for drawing on either side (or both the same); a tail logo, a whole-side picture and stickers from photos on the iPad. Designs are saved on that iPad.

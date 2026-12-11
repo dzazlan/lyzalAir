@@ -22,6 +22,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </style>
 <style>@font-face{font-family:Pacifico;src:url(fonts/Pacifico.ttf) format('truetype');font-display:swap}</style>
 <style>#bSiren.on{background:#d7141f!important;color:#fff}</style>
+<style>
+#dhud{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(8,26,40,.72);border-radius:16px;padding:8px 18px;color:#fff;z-index:5;pointer-events:none}
+#dhud[hidden]{display:none}
+#dGear{font:700 46px "Barlow Condensed",sans-serif;width:44px;text-align:center;color:#ffd23f}
+#dSpd{font:700 40px "Barlow Condensed",sans-serif;line-height:1;min-width:84px;text-align:right}
+#dUnit{font:600 14px "Barlow Condensed",sans-serif;opacity:.75;text-align:right}
+#dRpm{width:120px;height:7px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+#dRpm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38b7b4,#ffd23f 70%,#e8202a)}
+#bGearUp,#bGearDn{font-size:24px;min-width:64px}
+#bAuto.on{background:#0b8a5f!important}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -77,9 +88,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button>
     <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
     <button id="bDoors">DOORS</button><button id="bCam">CAMERA</button>
-    <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button>
+    <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button><button id="bGearUp" hidden>&#9650;</button><button id="bAuto" hidden>AUTO</button><button id="bGearDn" hidden>&#9660;</button>
     <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bJump" hidden>JUMP</button>
   </div>
+  <div id="dhud" hidden><div id="dGear">1</div><div><div id="dSpd">0</div><div id="dUnit">km/h</div><div id="dRpm"><i></i></div></div></div>
   <div id="thr"><div id="thrFill"></div><div id="thrHandle"></div><span id="thrLbl">Throttle</span></div>
 </div>
 
@@ -1048,6 +1060,15 @@ function loadVehicles() {
     }
   }).catch(e => console.warn('vehicles', e));
 }
+// gearbox: [top speed m/s, forward gears, 1st-gear acceleration m/s2]
+function gearboxFor(c) {
+  const l = c.label;
+  const g = l === 'police car' && !c.doors.length ? [85, 7, 9] : /sport|roadster|muscle/.test(l) ? [70, 6, 7.5] : /bus|lorry|fire/.test(l) ? [28, 6, 2.6]
+    : /monster/.test(l) ? [36, 4, 4.5] : /suv|pickup|van|ambulance/.test(l) ? [46, 5, 4.2] : /limousine/.test(l) ? [45, 5, 3.6] : [52, 5, 5.2];
+  const [top, n, A] = g, tops = [], acc = [];
+  for (let i = 1; i <= n; i++) { tops.push(top * Math.pow(i / n, 0.85)); acc.push(A * Math.pow(tops[0] / tops[i - 1], 0.55)); }
+  return { top, n, tops, acc, rev: Math.min(9, top * 0.18), revAcc: A * 0.7 };
+}
 function nearestCar(p, range = 1e9) {
   let best = null, bd = range;
   for (const c of cars) {   // distance to the vehicle's outline
@@ -1060,6 +1081,33 @@ function toggleCarDoors(c) {
   const anyClosed = c.doors.some(d => d.target === 0);
   c.doors.forEach(d => d.target = anyClosed ? 1 : 0);
   toast(c.doors.length ? (anyClosed ? 'Doors open' : 'Doors shut') : 'This one has no doors that open', 1000);
+}
+function shiftGear(d, auto) {
+  const c = car; if (!c) return; const gb = c.gb || (c.gb = gearboxFor(c)); if (c.gear === undefined) c.gear = 1;
+  const g = Math.max(0, Math.min(gb.n, c.gear + d)); if (g === c.gear) return;
+  if (g === 0 && c.speed > 2) return toast('Stop before reverse', 900);
+  if (!auto && c.auto && g > 0) { c.auto = false; $('bAuto').classList.remove('on'); }
+  c.gear = g; c.shiftT = 0.25;
+}
+function driveHud(c) {
+  const kmh = Math.round(Math.abs(c.speed) * 3.6);
+  $('dSpd').textContent = kmh; $('dGear').textContent = c.gear === 0 ? 'R' : c.gear;
+  $('dRpm').firstChild.style.width = Math.round(Math.min(1, c.rpm) * 100) + '%';
+}
+let engAudio = null;
+function engineTone(c, gas) {
+  try {
+    if (view.mode !== 'drive') { if (engAudio) { engAudio.v.gain.setTargetAtTime(0, actx.currentTime, 0.1); } return; }
+    if (!actx) return;
+    if (!engAudio) { const o = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), v = actx.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 900; v.gain.value = 0;
+      o.connect(f); o2.connect(f); f.connect(v); v.connect(master || actx.destination); o.start(); o2.start(); engAudio = { o, o2, f, v }; }
+    const big = c.len > 6.5 ? 0.55 : /sport|roadster|muscle|police car/.test(c.label) ? 1.25 : 0.9;
+    const hz = (38 + c.rpm * 150) * big; const t = actx.currentTime;
+    engAudio.o.frequency.setTargetAtTime(hz, t, 0.06); engAudio.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06);
+    engAudio.f.frequency.setTargetAtTime(500 + gas * 1400 + c.rpm * 600, t, 0.08);
+    engAudio.v.gain.setTargetAtTime(muted ? 0 : 0.035 + gas * 0.04, t, 0.1);
+  } catch (e) { engAudio = null; }
 }
 let sirenAudio = null;
 function siren(on) {
@@ -1118,9 +1166,24 @@ function walkStep(dt, inp) {
 }
 function jump() { if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
 function driveStep(dt, inp) {
-  const c = car; const target = -inp.y * (c.maxSpeed || 16); c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
-  c.speed += (target - c.speed) * Math.min(1, dt * (Math.abs(target) > Math.abs(c.speed) ? 0.8 : 2.0));
-  c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4)) * Math.min(1, 5 / c.len + 0.3);
+  const c = car; c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
+  const gb = c.gb || (c.gb = gearboxFor(c)); if (c.gear === undefined) c.gear = 1;
+  const gas = Math.max(0, -inp.y), brk = Math.max(0, inp.y) + (inp.brake ? 1 : 0);
+  if (c.auto && c.gear > 0) {   // automatic: change up near the top of a gear, down when slow
+    if (c.gear < gb.n && c.speed > gb.tops[c.gear - 1] * 0.93 && gas > 0.2) shiftGear(1, true);
+    else if (c.gear > 1 && c.speed < gb.tops[c.gear - 2] * 0.6) shiftGear(-1, true);
+  }
+  const dirn = c.gear === 0 ? -1 : 1, limit = c.gear === 0 ? gb.rev : gb.tops[c.gear - 1], a = c.gear === 0 ? gb.revAcc : gb.acc[c.gear - 1];
+  const v = c.speed;
+  if (brk > 0.05) c.speed -= Math.sign(v) * Math.min(Math.abs(v), 9 * brk * dt);
+  else if (gas > 0.05) {
+    if (v * dirn < -0.3) c.speed -= Math.sign(v) * Math.min(Math.abs(v), 7 * dt);            // moving the wrong way: stop first
+    else if (Math.abs(v) < limit) c.speed = dirn * Math.min(limit, Math.abs(v) + a * gas * dt * (1 - 0.35 * Math.abs(v) / limit));
+    else c.speed -= Math.sign(v) * Math.min(Math.abs(v) - limit, 4 * dt);                     // over this gear's limit: engine braking
+  } else c.speed -= Math.sign(v) * Math.min(Math.abs(v), (0.5 + 0.0007 * v * v + (Math.abs(v) > limit ? 3 : 0)) * dt);
+  c.rpm = Math.min(1.08, 0.12 + Math.abs(c.speed) / limit * 0.9);
+  driveHud(c); engineTone(c, gas);
+  c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4)) * Math.min(1, 5 / c.len + 0.3) / (1 + Math.abs(c.speed) / 30);
   const dir = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
   const move = dir.clone().multiplyScalar(c.speed * dt);
   if (Math.abs(c.speed) > 0.01 && blocked(c.g.position, move.clone().normalize().multiplyScalar(1), Math.abs(c.speed * dt) + c.len * 0.5 + 0.3, blockMeshes.concat(...nearPlanes(c.g.position).map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40)))) c.speed = 0;
@@ -1269,7 +1332,10 @@ function showControls(mode) {
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
   ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
+  ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive'); $('dhud').hidden = mode !== 'drive';
+  if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
   $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
+  if (mode !== 'drive' && engAudio && actx) engAudio.v.gain.setTargetAtTime(0, actx.currentTime, 0.1);
   if (mode !== 'drive' && car && car.siren) { car.siren = false; siren(false); $('bSiren').classList.remove('on'); }
   $('thr').style.display = fly ? '' : 'none';
   $('bWalk').textContent = 'GET OUT';
@@ -1383,6 +1449,9 @@ $('bWalk').onclick = () => {
 };
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 $('bDrive').onclick = () => { if (view.mode !== 'walk') return; const nc = nearestCar(walker.pos, 2.5); if (!nc) return; car = nc; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+$('bGearUp').onclick = () => shiftGear(1); $('bGearDn').onclick = () => shiftGear(-1);
+$('bAuto').onclick = () => { if (!car) return; car.auto = !car.auto; $('bAuto').classList.toggle('on', car.auto); if (car.auto && car.gear === 0 && car.speed < 1) car.gear = 1; };
+addEventListener('keydown', e => { if (view.mode !== 'drive') return; if (e.code === 'KeyE') shiftGear(1); if (e.code === 'KeyQ') shiftGear(-1); });
 $('bSiren').onclick = () => { car.siren = !car.siren; siren(car.siren); $('bSiren').classList.toggle('on', car.siren); };
 
 // ---- what you can do where you stand: open a door, climb in or out, sit, fly
@@ -1459,7 +1528,7 @@ function flyFromWalk(P, fromSeat) {
   showControls('fly'); toast(P.spec.label + '\nThrottle up to go', 1800);
 }
 
-window.__sim = { st, view, planes, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { st, view, planes, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * 120 && !st.crashed; k++) physics(1 / 120, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;

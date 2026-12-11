@@ -41,3 +41,13 @@ Run `python3 -m http.server 8765` in this folder and open http://localhost:8765.
 
 ## Credits
 three.js (MIT), three-mesh-bvh (MIT), Draco decoder (Apache 2.0). Livery titles drawn with the Pacifico font (SIL Open Font License). The Dash 8 nose and cockpit glazing were measured from a downloaded low-poly Dash 8 Q400 model used only as a shape reference (none of its mesh is in this game).
+
+
+## Missions
+
+Press **Missions** on the start screen or in the menu. Jobs are grouped as Training, Passengers, Cargo, Medical, Rescue, Challenge (ring courses) and Time trial, plus a **Random job** button.
+
+- Passengers board one by one and you can see them in their seats. Cargo and passengers add weight, so a full plane needs more runway.
+- A yellow light beam marks where to go, the top bar shows the distance, and the map shows a marker.
+- Stop at the destination to unload. Smooth landings earn up to 3 stars and bonus coins. Coins, stars and best times are saved on the iPad.
+- Medical jobs have a time limit; rescue jobs ask you to land on the water beside a red boat (seaplane) or fly low over a marker.

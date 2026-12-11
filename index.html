@@ -158,12 +158,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="chips" id="aptList"></div>
     <div class="chips" id="spawnList" style="margin-top:8px"></div>
     <button class="go" id="go" style="background:#0d7880">Fly</button>
+    <button class="go" id="missionsBtn" style="background:#c8572f">Missions</button>
   </div>
 </div>
 <div class="sheet" id="menu" hidden>
   <div class="panel">
     <h1>Menu</h1>
-    <div class="row"><button class="go" id="resume" style="margin-top:0">Back to the game</button><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button></div>
+    <div class="row"><button class="go" id="resume" style="margin-top:0">Back to the game</button><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button><button class="go" id="missionsBtn2" style="margin-top:0;background:#c8572f">Missions</button></div>
     <h2>Engine sound for this plane</h2>
     <div class="row"><select id="soundSel"></select></div>
     <h2>Flying help</h2>
@@ -209,6 +210,7 @@ import { applySurfaces } from './visuals.js';
 import { initPaint } from './paint.js';
 import { buildAtolls } from './islands.js';
 import { initMap } from './map.js';
+import { initMissions } from './missions.js';
 import { engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
@@ -430,7 +432,7 @@ function buildOcean() {
 }
 
 // ------------------------------------------------------------------ Sh. Funadhoo: island, lagoon, town and its domestic airport (VRCF)
-let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null;
+let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450 };
 async function loadWorld() {
@@ -821,7 +823,7 @@ function clAt(a) {
   const cmax = s.clMax1 + (s.clMax0 - s.clMax1) * f, c0 = cmax - s.clA * s.aS;
   return a < s.aS ? Math.max(-0.8, c0 + s.clA * a) : Math.max(0.3, cmax - (a - s.aS) * 2.8);
 }
-function crash(msg) { st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
+function crash(msg) { if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
 const WIND = new THREE.Vector3();
 let ILS = [];
 // APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
@@ -855,7 +857,7 @@ function apApproach(dt) {
   return out;
 }
 function physics(dt, inp) {
-  const s = ac.spec, m = s.m, W = m * G;
+  const s = ac.spec, m = s.m + (st.load || 0), W = m * G;   // passengers, cargo and fuel add weight
   fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q); left.set(1, 0, 0).applyQuaternion(st.q);
   st.t = (st.t || 0) + dt;
   engineStep(st, s, dt);
@@ -988,7 +990,7 @@ function physics(dt, inp) {
     st.abActive = !water && (!!st.autobrake || !!st.rollout);
     st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
-    toast(vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600);
+    toast(vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
 }
 function animateSurfaces(inp, dt) {
@@ -1226,11 +1228,11 @@ const flying = () => view.mode === 'chase' || view.mode === 'cockpit' || view.mo
 const CAMS = ['chase', 'cockpit', 'tower'];
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const chase = { hd: null, for: null, last: new THREE.Vector3(), floor: -10 };
-function cameraShake() {
-  if (!flying() || view.mode === 'tower') return;
-  const gs = Math.hypot(st.vel.x, st.vel.z), amp = (st.buffet || 0) * 0.014 + (st.ground ? Math.min(1, gs / 70) * 0.0025 : 0) + (st.app && st.agl < 3 ? 0 : 0);
-  if (amp < 1e-4) return; const t = performance.now() / 1000;
-  camera.rotateX(Math.sin(t * 37) * amp + Math.sin(t * 23.3) * amp * 0.6); camera.rotateZ(Math.sin(t * 29.7) * amp * 0.7);
+function cameraShake() {   // a gentle rumble on the runway and buffet near the stall: cockpit only, slow enough for 60 frames a second
+  if (!flying() || view.mode !== 'cockpit') return;
+  const gs = Math.hypot(st.vel.x, st.vel.z), amp = (st.buffet || 0) * 0.008 + (st.ground ? Math.min(1, gs / 70) * 0.0012 : 0);
+  if (amp < 1e-4) return; const t = st.t || 0;
+  camera.rotateX(Math.sin(t * 11.3) * amp + Math.sin(t * 7.1) * amp * 0.5); camera.rotateZ(Math.sin(t * 9.4) * amp * 0.6);
 }
 function updateCamera(dt) {
   if (window.__camHook) { window.__camHook(camera); return; }
@@ -1382,6 +1384,20 @@ function showControls(mode) {
 $('menuBtn').onclick = () => { $('menu').hidden = false; renderMenu(); };
 $('resume').onclick = () => $('menu').hidden = true;
 $('mapBtn').onclick = () => MAP && MAP.open();
+const openMissions = async () => { if (!MISSIONS) { toast('Still loading the world\u2026', 1500); await allReady; } $('menu').hidden = true; MISSIONS && MISSIONS.open(); };
+$('missionsBtn').onclick = openMissions; $('missionsBtn2').onclick = openMissions;
+async function beginMission(id, where) {   // missions start here: the plane, the place, flying
+  startAudio(); await allReady;
+  chosen = id; lastSpawn = where; store.set('plane', chosen);
+  if (ac && ac !== planes[chosen]) { parkAtStand(ac); if (ac.stairs) ac.stairs.visible = true; }
+  beginFlying(planes[chosen]); flightStart = where; st.crashed = false; spawn(where); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
+  view.mode = 'chase'; view.dist = ac.spec.cam; view.yaw = 0; view.pitch = 0.15; showControls('fly'); hideSheets(); $('menu').hidden = true;
+}
+function outsideDoors(open) {
+  if (!ac || !ac.doors) return;
+  for (const n of Object.keys(ac.doors)) if (!/Cockpit|Lav|Inner|Exit|Gear/.test(n) && !!ac.doors[n] !== open) toggleDoor(n, ac);
+  if (ac.stairs) ac.stairs.visible = open && st.ground;
+}
 $('paintBtn').onclick = () => { if (!PAINT) return toast('Still loading the planes', 1400); $('menu').hidden = true; PAINT.open(seated ? seated.P.id : ac ? ac.id : nearestPlaneId()); };
 $('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false; renderStart(); };
 function renderMenu() {
@@ -1598,9 +1614,18 @@ function hud() {
   if (st.ap) { $('apHdg').textContent = String(st.apHdg).padStart(3, '0'); $('apAlt').textContent = st.apAlt; $('apSpd').textContent = st.apSpd; }
 }
 let miniT = 0;
-function frame() {
+// Frame time from the screen's own refresh stamp, rounded to whole refreshes. A noisy clock made the world judder past the plane at speed.
+let lastTs = 0; const rawDts = [];
+function frameDt(ts) {
+  const raw = lastTs ? (ts - lastTs) / 1000 : 1 / 60; lastTs = ts; clock.getDelta();
+  if (!(raw > 0) || raw > 0.25) return 1 / 60;   // first frame, or back from the background
+  rawDts.push(raw); if (rawDts.length > 90) rawDts.shift();
+  const sorted = rawDts.slice().sort((x, y) => x - y), vs = Math.min(1 / 30, Math.max(1 / 144, sorted[Math.floor(sorted.length * 0.2)]));   // one refresh (60 or 120 Hz)
+  return Math.min(0.05, Math.max(1, Math.round(raw / vs)) * vs);
+}
+function frame(ts) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, clock.getDelta());
+  const dt = frameDt(ts || performance.now());
   if (started) {
     const k = keyAxes();
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
@@ -1633,7 +1658,8 @@ function frame() {
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
     for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > 9000; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
-    if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); } if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
+    if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
+    if (MISSIONS) MISSIONS.update(dt); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.render(scene, camera);
 }
@@ -1658,6 +1684,12 @@ const allReady = (async () => {
         if (!st.ap) apEngage(true); if (!st.ap) return; st.apNav = a.name; st.apAlt = Math.max(st.apAlt, 5000); toast('Autopilot: flying to ' + a.name, 2000); },
       missionMarks: () => (window.MISSION_MARKS ? window.MISSION_MARKS() : []) });
   } catch (e) { console.error('map', e); }
+  try {
+    MISSIONS = initMissions({ THREE, scene, store, toast, st, AIRPORTS, places: () => (ATOLLS ? ATOLLS.places : []), planes, FLEET, MIN_RWY, B2T, groundAt,
+      begin: beginMission, setLoad: kg => { st.load = kg; }, openDoors: outsideDoors,
+      state: () => ({ flying: flying(), ground: st.ground, speed: st.vel.length(), speedKt: st.vel.length() * KT, X: st.pos.x, Y: -st.pos.z, agl: st.agl || 0, water: !!st.surfWater, pos: st.pos }) });
+    window.MISSION_MARKS = () => MISSIONS.marks(); window.__MIS = MISSIONS;
+  } catch (e) { console.error('missions', e); }
   for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
   // after every plane is in: surfaces, reflections, lights and the ILS
   ILS = buildILS({ LAYOUT, FND: APTS, groundAt, B2T });

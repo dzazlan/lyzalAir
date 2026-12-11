@@ -194,6 +194,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="chips" id="gfxChips"><button data-gfx="low">Low (fast)</button><button data-gfx="medium">Medium</button><button data-gfx="high">High (pretty)</button></div>
     <h2>Traffic</h2>
     <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy</button></div>
+    <div class="chips"><button id="optAIPlanes" aria-pressed="true">AI planes</button><button id="optBoats" aria-pressed="true">Boats</button></div>
     <h2>Time of day</h2>
     <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
     <div class="row" style="align-items:center;gap:12px"><input type="range" id="todSlider" min="0" max="24" step="0.05" style="flex:1;height:40px"><b id="todLbl" style="min-width:64px">10:30</b></div>
@@ -1474,6 +1475,7 @@ function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
   document.querySelectorAll('#gfxChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.gfx === gfxLevel));
+  $('optAIPlanes').setAttribute('aria-pressed', aiPlanes); $('optBoats').setAttribute('aria-pressed', aiBoats);
   document.querySelectorAll('#trafChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.traf === trafLevel));
   if (fx) { const e = fx.env, hh = Math.floor(e.hour), mm = Math.round((e.hour - hh) * 60) % 60;
     $('todSlider').value = e.hour; $('todLbl').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
@@ -1493,7 +1495,7 @@ $('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b
 const GFX = { low: { pr: 1, shadows: false, map: 1024, isl: [3500, 18000], apt: 6000 }, medium: { pr: TOUCH ? 1.25 : 1.5, shadows: true, map: 1536, isl: [6000, 26000], apt: 9000 },
               high: { pr: TOUCH ? 1.75 : 2, shadows: true, map: 2048, isl: [9000, 32000], apt: 12000 } };
 const TRAF = [[0, 0], [3, 6], [6, 12]];
-let gfxLevel = store.get('gfx', 'medium'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000;
+let gfxLevel = store.get('gfx', 'medium'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000, aiPlanes = store.get('aiPlanes', true), aiBoats = store.get('aiBoats', true);
 function applyGfx() {
   const g = GFX[gfxLevel] || GFX.medium;
   renderer.setPixelRatio(Math.min(devicePixelRatio, g.pr)); resize();
@@ -1504,10 +1506,12 @@ function applyGfx() {
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
   APT_DETAIL = g.apt;
-  if (TRAFFIC) TRAFFIC.setCounts(...TRAF[trafLevel]);
+  if (TRAFFIC) { const [np, nb] = TRAF[trafLevel]; TRAFFIC.setCounts(aiPlanes ? np : 0, aiBoats ? nb : 0); }
 }
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; store.set('gfx', gfxLevel); applyGfx(); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
 $('trafChips').onclick = e => { const b = e.target.closest('[data-traf]'); if (!b) return; trafLevel = +b.dataset.traf; store.set('traffic', trafLevel); applyGfx(); renderMenu(); };
+$('optAIPlanes').onclick = () => { aiPlanes = !aiPlanes; store.set('aiPlanes', aiPlanes); applyGfx(); renderMenu(); toast(aiPlanes ? 'AI planes on' : 'AI planes off', 1000); };
+$('optBoats').onclick = () => { aiBoats = !aiBoats; store.set('aiBoats', aiBoats); applyGfx(); renderMenu(); toast(aiBoats ? 'Boats on' : 'Boats off', 1000); };
 $('lightChips').onclick = e => { const b = e.target.closest('[data-light]'); if (b && fx) { fx.setLight(b.dataset.light, !fx.env.lights[b.dataset.light]); renderMenu(); } };
 $('optAB').onclick = () => { st.autobrake = ((st.autobrake || 0) + 1) % 4; store.set('autobrake', st.autobrake); renderMenu(); };
 $('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };

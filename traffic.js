@@ -197,7 +197,7 @@ export function initTraffic(ctx) {
       for (const l of a.c.lights) { const on = l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
     }
     for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { scene.remove(boats[i].B.g); boats.splice(i, 1); }
-    if (counts.planes < ai.length) { const a = ai.pop(); release(a.c); }
+    while (counts.planes < ai.length) { const a = ai.pop(); release(a.c); }
     while (counts.boats < boats.length) { scene.remove(boats.pop().B.g); }
   }
   return { update, setCounts(p, b) { counts.planes = p; counts.boats = b; }, get planes() { return ai; }, get boats() { return boats; } };

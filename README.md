@@ -80,7 +80,7 @@ each pane follows the curved skin, the glass is curved, and every pane has an ev
 ## Traffic and polish
 
 - **Traffic:** other planes land, take off and fly over near you (any plane from the fleet, on runways long enough for it), and boats
-  (dhonis, speedboats, ferries, fishing boats) sail between the islands with wakes. MENU > Traffic: None / Some / Busy.
+  (dhonis, speedboats, ferries, fishing boats) sail between the islands with wakes. MENU > Traffic: None / Some / Busy, plus separate AI planes and Boats on/off switches.
 - **Cameras:** CAMERA cycles chase, cockpit, wing view, tail camera, fly-by (a camera beside the flight path) and control tower.
 - **Cockpit switches:** the SWITCHES button opens a switch panel: engines (with a start-up), landing, nav, beacon and strobe lights,
   seatbelt sign (with a chime), parking brake and windscreen wipers.

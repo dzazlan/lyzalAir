@@ -246,6 +246,53 @@ export function initPaint(ctx) {
     return (P.livTpl[h] = c);
   }
 
+  // ---- the rest of the plane (wings, tail stabiliser, engines, props, wheels) for the editor, in their colours
+  const CTX_PARTS = [['hstab', /^(Stabilizer_H|Elevator|HStab|Tailplane)/, '#e6e9ee'], ['wings', /^(Wing|Aileron|Flap|Slat|Spoiler|Winglet|Sharklet)/, '#e6e9ee'],
+    ['engines', /^(Nacelle|Engine|Cowl|Pylon|Inlet)/, '#d5dae0'], ['dark', /^(Prop|Spinner|Gear|Wheel|Tire|Tyre|Strut|Float|Ski)/, '#3a4048']];
+  function contextParts(P, h) {
+    P.livCtx = P.livCtx || [];
+    if (P.livCtx[h]) return P.livCtx[h];
+    const box = P.livBox; if (!box) return null;
+    const L = box.zmax - box.zmin, H = box.ymax - box.ymin, liv = new Set(P.livMeshes || []), v = new THREE.Vector3(), tris = { hstab: [], wings: [], engines: [], dark: [] };
+    let vmin = 0, vmax = 1;
+    P.root.updateMatrixWorld(true); const inv = P.root.matrixWorld.clone().invert(), M = new THREE.Matrix4();
+    P.root.traverse(o => {
+      if (!o.isMesh || liv.has(o) || !o.visible) return;
+      let n = o, cat = null; while (n && n !== P.root && !cat) { for (const [k, re] of CTX_PARTS) if (re.test(n.name)) { cat = k; break; } n = n.parent; }
+      if (!cat) return;
+      const pos = o.geometry.attributes.position, idx = o.geometry.index, cnt = idx ? idx.count : pos.count;
+      M.multiplyMatrices(inv, o.matrixWorld); const mm = M.clone();
+      const pt = i => { v.fromBufferAttribute(pos, i).applyMatrix4(mm); return [(box.zmax - v.z) / L, (box.ymax - v.y) / H, v.x]; };
+      for (let i = 0; i < cnt; i += 3) {
+        const t = [0, 1, 2].map(k => pt(idx ? idx.getX(i + k) : i + k));
+        if ((t[0][2] + t[1][2] + t[2][2]) / 3 * (h ? -1 : 1) < -0.8) continue;   // the far wing hides behind the body
+        tris[cat].push(t); for (const q of t) { vmin = Math.min(vmin, q[1]); vmax = Math.max(vmax, q[1]); }
+      }
+    });
+    vmin = Math.max(-1.5, vmin); vmax = Math.min(2.5, vmax);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = Math.ceil((vmax - vmin) * HH); const x = cv.getContext('2d');
+    const paths = {};
+    for (const k of Object.keys(tris)) {
+      const p = new Path2D();
+      for (const t of tris[k]) { t.forEach((q, j) => { const px = (h ? 1 - q[0] : q[0]) * W, py = (q[1] - vmin) * HH; j ? p.lineTo(px, py) : p.moveTo(px, py); }); p.closePath(); }
+      paths[k] = p;
+    }
+    return (P.livCtx[h] = { cv, x, paths, y0: vmin * HH });
+  }
+  function drawContext(c, h, alpha = 1, only) {   // draws into c in half-texture pixels (y may go above 0 / below HH)
+    const k = contextParts(P, h); if (!k) return; const d = cur(); const { x, cv, paths } = k;
+    x.clearRect(0, 0, cv.width, cv.height);
+    for (const [key, , def] of CTX_PARTS) { if (!paths[key] || (only && !only.includes(key))) continue; x.fillStyle = key === 'dark' ? def : (d[key] || def); x.fill(paths[key]); }
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'source-over';
+    if (alpha === 'outline') {   // just the edge line, so it can sit over the paint
+      const o = k.ol || (k.ol = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height })), ox = o.getContext('2d');
+      ox.clearRect(0, 0, o.width, o.height); for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) ox.drawImage(cv, dx, dy);
+      ox.globalCompositeOperation = 'destination-out'; ox.drawImage(cv, 0, 0); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = '#1b2733'; ox.fillRect(0, 0, o.width, o.height); ox.globalCompositeOperation = 'source-over';
+      c.save(); c.globalAlpha = 0.7; c.drawImage(o, 0, k.y0); c.restore(); return;
+    }
+    c.save(); c.globalAlpha = alpha; c.drawImage(cv, 0, k.y0); c.restore();
+  }
+
   // ---- UI
   const css = document.createElement('style');
   css.textContent = `
@@ -399,9 +446,11 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     t.fillStyle = '#ffffff'; t.fillRect(0, 0, W, HH);
     if (src) t.drawImage(src, 0, side * HH, W, HH, 0, 0, W, HH);
     t.globalCompositeOperation = 'destination-in'; t.drawImage(tpl, 0, 0);
-    cx.globalAlpha = 0.9; for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) cx.drawImage(tpl, dx, dy);
-    cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#05121c'; cx.fillRect(0, 0, W, HH); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
-    cx.drawImage(tmp, 0, 0);
+    const ol = drawPreview.ol || (drawPreview.ol = Object.assign(document.createElement('canvas'), { width: W, height: HH })); const o = ol.getContext('2d');
+    o.clearRect(0, 0, W, HH); for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) o.drawImage(tpl, dx, dy);
+    o.globalCompositeOperation = 'source-in'; o.fillStyle = '#05121c'; o.fillRect(0, 0, W, HH); o.globalCompositeOperation = 'source-over';
+    drawPreview.skin = tmp; drawPreview.outline = ol;
+    drawContext(cx, side); cx.drawImage(ol, 0, 0); cx.drawImage(tmp, 0, 0);
   }
   // ---- the big editor
   function sizeBig() {
@@ -410,17 +459,25 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   }
   function fitBig() {
     const r = $('eStage').getBoundingClientRect(), g = P.livInfo;
-    ev.s = r.width * 0.98 / W; const midV = (Math.max(0, g.finTop) + g.fbot) / 2;
-    ev.ox = (r.width - W * ev.s) / 2; ev.oy = r.height / 2 - midV * HH * ev.s;
+    const k = contextParts(P, side); const top = k ? Math.min(0, k.y0) : 0, bot = k ? Math.max(HH, k.y0 + k.cv.height) : HH;
+    ev.s = Math.min(r.width * 0.98 / W, r.height * 0.94 / (bot - top));
+    ev.ox = (r.width - W * ev.s) / 2; ev.oy = r.height / 2 - (top + bot) / 2 * ev.s;
   }
   function drawBig() {
     const r = $('eStage').getBoundingClientRect();
     ex.clearRect(0, 0, r.width, r.height);
     ex.save(); ex.translate(ev.ox, ev.oy); ex.scale(ev.s, ev.s); ex.imageSmoothingQuality = 'high';
     ex.fillStyle = '#22303a'; ex.fillRect(0, 0, W, HH);
+    ex.fillStyle = 'rgba(255,255,255,0.04)'; ex.fillRect(0, 0, W, HH);
+    drawContext(ex, side);
     const d = designs[P.id];
     if (d) { ex.save(); ex.globalAlpha = 0.35; ex.translate(0, -side * HH); for (const it of itemsOf(d)) drawItemNow(ex, it, side); ex.restore(); }
-    ex.drawImage(can, 0, 0);
+    if (drawPreview.outline) { ex.drawImage(drawPreview.outline, 0, 0); ex.drawImage(drawPreview.skin, 0, 0); }
+    drawContext(ex, side, 'outline', ['wings', 'engines', 'dark']); drawContext(ex, side, 1, ['hstab']);
+    { const g = P.livInfo, X0 = u => (side ? 1 - u : u) * W, fs = 15 / ev.s;   // where things are
+      ex.save(); ex.font = `700 ${fs}px "Barlow Condensed", sans-serif`; ex.fillStyle = 'rgba(255,255,255,0.75)'; ex.textAlign = 'center'; ex.textBaseline = 'bottom';
+      ex.fillText('TAIL FIN \u2193', X0(g.finU + (1 - g.finU) * 0.55), Math.min(-4 / ev.s, Math.max(0, g.finTop) * HH - 6 / ev.s) + (k0 => k0)(0));
+      ex.fillText((side ? '' : '\u2190 ') + 'NOSE' + (side ? ' \u2192' : ''), X0(0.04), g.ftop * HH - 8 / ev.s); ex.restore(); }
     if (sel && d && itemsOf(d).includes(sel) && (sel.side === undefined || sel.side === side)) {
       const b = boxOf(sel); ex.save(); ex.translate(b.cx, b.cy); if (sel.rot) ex.rotate(sel.rot * (side ? -1 : 1));
       ex.lineWidth = 2 / ev.s; ex.strokeStyle = '#ffd23f'; ex.setLineDash([6 / ev.s, 4 / ev.s]); ex.strokeRect(-b.w / 2 - 4 / ev.s, -b.h / 2 - 4 / ev.s, b.w + 8 / ev.s, b.h + 8 / ev.s);

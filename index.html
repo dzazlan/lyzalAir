@@ -606,7 +606,7 @@ function applyLivery(P, tex, box) {
   P.livU = { value: tex }; P.livTexOrig = tex; P.livBaseImg = !P.spec.livery && tex.image && tex.image.width > 8 ? tex.image : null;
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
   const L = box.zmax - box.zmin, H = box.ymax - box.ymin, maskX = P.id === 'KingAir350' ? 0.86 : 1e9;
-  P.root.updateMatrixWorld(true); P.livMeshes = [];
+  P.root.updateMatrixWorld(true); P.livMeshes = []; P.livBox = box;
   const v = new THREE.Vector3();
   P.root.traverse(o => {
     if (!o.isMesh || !LIV_MATS.has(o.material.name)) return;

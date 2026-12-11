@@ -69,7 +69,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <button id="menuBtn" hidden>MENU</button><button id="mapBtn" hidden>MAP</button>
 
 <style>
-#rudder{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));width:300px;height:58px;border-radius:29px;background:var(--glass);border:3px solid rgba(255,255,255,.25);z-index:5;touch-action:none}
+#rudder{position:fixed;left:calc(max(24px,env(safe-area-inset-left)) - 15px);bottom:max(18px,env(safe-area-inset-bottom));width:200px;height:56px;border-radius:28px;background:var(--glass);border:3px solid rgba(255,255,255,.25);z-index:5;touch-action:none}
+#rudder:not([hidden]) ~ #stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 92px)}
 #rudder[hidden]{display:none}
 #rKnob{position:absolute;left:50%;top:50%;width:70px;height:44px;margin:-22px 0 0 -35px;border-radius:22px;background:#f4f6f8;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #rudder span{position:absolute;inset:auto 0 -22px 0;text-align:center;font-size:13px;opacity:.85;pointer-events:none}
@@ -801,7 +802,7 @@ const prettyDoor = n => n.replace(/^Door_/, '').replace(/_/g, ' ').replace(/\bL\
 // ------------------------------------------------------------------ input
 const input = { x: 0, y: 0, rud: 0, keys: {} };
 { // rudder bar: slide left or right, springs back to the middle when you let go
-  const bar = $('rudder'), knob = $('rKnob'); let id = null, cx = 0; const R = 115;
+  const bar = $('rudder'), knob = $('rKnob'); let id = null, cx = 0; const R = 62;
   const move = e => { const dx = Math.max(-R, Math.min(R, e.clientX - cx)); knob.style.transform = `translateX(${dx}px)`; input.rud = -dx / R; };
   bar.addEventListener('pointerdown', e => { id = e.pointerId; bar.setPointerCapture(id); const r = bar.getBoundingClientRect(); cx = r.left + r.width / 2; move(e); });
   bar.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
@@ -1032,8 +1033,11 @@ function physics(dt, inp) {
   const BLIM = 45 * D2R;
   if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
   if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
-  const rRate = beta * 2.4 * Math.min(1, eff) + inp.rud * 0.34 * Math.min(1, eff);
-  if (Math.abs(inp.x) < 0.06 && apBank === null) pRate -= inp.rud * 0.3 * Math.min(1, eff);   // rudder left = a little left bank
+  const rRate = beta * 2.4 * Math.min(1, eff);
+  if (Math.abs(inp.rud) > 0.02) {   // rudder: a flat turn, the nose and the flight path swing round together, no bank
+    const yq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inp.rud * 0.16 * Math.min(1, eff) * dt);
+    st.q.premultiply(yq); st.vel.applyQuaternion(yq);
+  }
   st.w.lerp(new THREE.Vector3(-qRate, rRate, pRate), Math.min(1, dt * 6));
   const wl = st.w.length();
   if (wl > 1e-6) st.q.multiply(new THREE.Quaternion().setFromAxisAngle(st.w.clone().divideScalar(wl), wl * dt)).normalize();

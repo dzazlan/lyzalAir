@@ -59,10 +59,10 @@ export function buildILS({ LAYOUT, FND, groundAt, B2T }) {
   const rw = LAYOUT.runways[0];
   add('Velana runway 36', rw.thr36[0], rw.thr36[1], 0, 3000);
   add('Velana runway 18', rw.thr18[0], rw.thr18[1], 180, 3000);
-  if (FND) {
-    const h = FND.runway.heading, a = h * Math.PI / 180, half = FND.runway.length / 2;
-    add('Funadhoo runway ' + FND.runway.names[0], FND.origin_X - Math.sin(a) * half, FND.origin_Y - Math.cos(a) * half, h, FND.runway.length);
-    add('Funadhoo runway ' + FND.runway.names[1], FND.origin_X + Math.sin(a) * half, FND.origin_Y + Math.cos(a) * half, (h + 180) % 360, FND.runway.length);
+  for (const F of (Array.isArray(FND) ? FND : [FND]).filter(Boolean)) {
+    const h = F.runway.heading, a = h * Math.PI / 180, half = F.runway.length / 2;
+    add(F.name + ' runway ' + F.runway.names[0], F.origin_X - Math.sin(a) * half, F.origin_Y - Math.cos(a) * half, h, F.runway.length);
+    add(F.name + ' runway ' + F.runway.names[1], F.origin_X + Math.sin(a) * half, F.origin_Y + Math.cos(a) * half, (h + 180) % 360, F.runway.length);
   }
   return list;
 }

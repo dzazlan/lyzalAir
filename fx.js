@@ -150,15 +150,16 @@ export function initFX(ctx) {
       const c = cells.get(key) || { s: v3(), n: 0 }; c.s.add(tmp); c.n++; cells.set(key, c); }
     for (const c of cells.values()) airportLights.push({ p: c.s.divideScalar(c.n).setY(c.s.y + 0.15), c: col, s: /Approach/.test(nm) ? 1.6 : 1.1 });
   });
-  // Funadhoo: edge, threshold and end lights generated from its runway
-  const F = ctx.FND;
-  const fndWorld = (x, y, z = 0.25) => B2T(F.origin_X + x, F.origin_Y + y, z);
-  if (F) {
+  // island airports: edge, threshold, end and apron lights generated from each runway
+  const FL = (Array.isArray(ctx.FND) ? ctx.FND : [ctx.FND]).filter(Boolean);
+  const aptWorld = (F, x, y, z = 0.25) => B2T(F.origin_X + x, F.origin_Y + y, z);
+  for (const F of FL) {
     const h = F.runway.heading * D2R, half = F.runway.length / 2, wd = F.runway.width / 2 + 1.5;
     const at = (s, o) => [Math.sin(h) * s + Math.cos(h) * o, Math.cos(h) * s - Math.sin(h) * o];
-    for (let s = -half; s <= half + 0.1; s += 60) for (const o of [-wd, wd]) { const [x, y] = at(s, o); airportLights.push({ p: fndWorld(x, y), c: WHITE, s: 1.1 }); }
-    for (let o = -wd + 1; o <= wd - 1; o += 3) for (const [s, c] of [[-half - 1, GREEN], [half + 1, GREEN], [-half - 3, RED], [half + 3, RED]]) { const [x, y] = at(s, o); airportLights.push({ p: fndWorld(x, y), c, s: 1.1 }); }
-    const ac0 = F.apron.c; for (let s = -75; s <= 75; s += 25) for (const o of [-26, 26]) { const [x, y] = at(s, o); airportLights.push({ p: fndWorld(ac0[0] + x, ac0[1] + y), c: BLUE, s: 0.9 }); }
+    for (let s = -half; s <= half + 0.1; s += 60) for (const o of [-wd, wd]) { const [x, y] = at(s, o); airportLights.push({ p: aptWorld(F, x, y), c: WHITE, s: 1.1 }); }
+    for (let o = -wd + 1; o <= wd - 1; o += 3) for (const [s, c] of [[-half - 1, GREEN], [half + 1, GREEN], [-half - 3, RED], [half + 3, RED]]) { const [x, y] = at(s, o); airportLights.push({ p: aptWorld(F, x, y), c, s: 1.1 }); }
+    const ac0 = F.apron.c, aL = (F.apron.L || 150) / 2, aW = (F.apron.W || 50) / 2 + 1;
+    for (let s = -aL; s <= aL; s += 25) for (const o of [-aW, aW]) { const [x, y] = at(s, o); airportLights.push({ p: aptWorld(F, ac0[0] + x, ac0[1] + y), c: BLUE, s: 0.9 }); }
   }
   airportLights.push(...(ctx.extraLights || []));
   glowPoints(airportLights);
@@ -174,8 +175,8 @@ export function initFX(ctx) {
   }
   const rw = LAYOUT.runways[0];
   addPapi(rw.thr36[0], rw.thr36[1], 0, 30); addPapi(rw.thr18[0], rw.thr18[1], 180, 30);
-  if (F) { const h = F.runway.heading, half = F.runway.length / 2, a = h * D2R;
-    addPapi(F.origin_X - Math.sin(a) * half, F.origin_Y - Math.cos(a) * half, h, 15); addPapi(F.origin_X + Math.sin(a) * half, F.origin_Y + Math.cos(a) * half, (h + 180) % 360, 15); }
+  for (const F of FL) { const h = F.runway.heading, half = F.runway.length / 2, a = h * D2R, hw = F.runway.width / 2;
+    addPapi(F.origin_X - Math.sin(a) * half, F.origin_Y - Math.cos(a) * half, h, hw); addPapi(F.origin_X + Math.sin(a) * half, F.origin_Y + Math.cos(a) * half, (h + 180) % 360, hw); }
   const papiList = papis.flat().map(u => { u.p.y = ctx.groundAt(u.p.x, u.p.z).y + 0.9; return { p: u.p, c: RED.clone(), s: 2.2 }; });
   const papiPts = glowPoints(papiList);
   const papiBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 0.9, 1.0), new THREE.MeshStandardMaterial({ color: '#30353a', roughness: 0.6 }), papiList.length);
@@ -196,7 +197,7 @@ export function initFX(ctx) {
       const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { tmp.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
         const key = Math.round(tmp.x / 30) + ',' + Math.round(tmp.z / 30); const c = cells.get(key) || { s: v3(), n: 0, ymin: 1e9 }; c.s.add(tmp); c.n++; c.ymin = Math.min(c.ymin, tmp.y); cells.set(key, c); } });
     for (const c of cells.values()) { const p = c.s.divideScalar(c.n); p.y = c.ymin; sockPos.push(p); }
-    if (F) { const a = F.runway.heading * D2R, p = fndWorld(-Math.cos(a) * 60 + Math.sin(a) * -350, Math.sin(a) * 60 + Math.cos(a) * -350, 0); p.y = ctx.groundAt(p.x, p.z).y; sockPos.push(p); }
+    for (const F of FL) { const a = F.runway.heading * D2R, o = F.runway.width / 2 + 45, p = aptWorld(F, -Math.cos(a) * o + Math.sin(a) * -(F.runway.length / 2 - 250), Math.sin(a) * o + Math.cos(a) * -(F.runway.length / 2 - 250), 0); p.y = ctx.groundAt(p.x, p.z).y; sockPos.push(p); }
   }
   const socks = [];
   { const poleG = new THREE.CylinderGeometry(0.07, 0.09, 6, 8); poleG.translate(0, 3, 0);

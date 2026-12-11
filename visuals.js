@@ -3,7 +3,7 @@
 // Changes only materials and adds a few decorative meshes; coordinates, physics and controls are untouched.
 import { createTextureFactory } from './TextureFactory.js';
 
-export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND }) {
+export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND, groups = [] }) {
   const TF = createTextureFactory(THREE, renderer), T = TF.T;
   // material name -> [texture set, metres per tile, options]
   const RULES = {
@@ -35,6 +35,7 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
   };
   airport.traverse(upgrade);
   if (funadhoo) funadhoo.traverse(upgrade);
+  for (const g of groups) if (g && g !== funadhoo) g.traverse(upgrade);
 
   // ---- the fleet: realistic paint, metal, rubber and glass
   for (const P of planes) {
@@ -64,9 +65,9 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
   };
   const rw = LAYOUT.runways[0];
   decal(rw.thr36[0], rw.thr36[1] + 120, 0, 24, 800); decal(rw.thr18[0], rw.thr18[1] - 120, 180, 24, 800);
-  if (FND) { const h = FND.runway.heading, a = h * Math.PI / 180, half = FND.runway.length / 2;
-    decal(FND.origin_X - Math.sin(a) * (half - 90), FND.origin_Y - Math.cos(a) * (half - 90), h, 13, 420);
-    decal(FND.origin_X + Math.sin(a) * (half - 90), FND.origin_Y + Math.cos(a) * (half - 90), (h + 180) % 360, 13, 420); }
+  for (const F of (Array.isArray(FND) ? FND : [FND]).filter(Boolean)) { const h = F.runway.heading, a = h * Math.PI / 180, half = F.runway.length / 2, w = F.runway.width * 0.43;
+    decal(F.origin_X - Math.sin(a) * (half - 90), F.origin_Y - Math.cos(a) * (half - 90), h, w, 420);
+    decal(F.origin_X + Math.sin(a) * (half - 90), F.origin_Y + Math.cos(a) * (half - 90), (h + 180) % 360, w, 420); }
 
   // ---- control tower: mast, turning radar and a red obstruction light on top
   const lights = [];

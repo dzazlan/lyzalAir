@@ -3,6 +3,7 @@
 // Progress (coins, stars, best times) is saved on this device.
 export function initMissions(ctx) {
   const { THREE, scene, store, toast, st, AIRPORTS, places, planes, FLEET, MIN_RWY, B2T, groundAt, begin, state, setLoad, openDoors } = ctx;
+  const showCargo = f => ctx.showCargo && ctx.showCargo(f);
   const W2T = (X, Y, h = 0) => new THREE.Vector3(X, h, -Y);
   const apt = name => AIRPORTS().find(a => a.name === name);
   const near = (X, Y, n = 3) => places().filter(p => p.type !== 'harbour').sort((a, b) => Math.hypot(a.X - X, a.Y - Y) - Math.hypot(b.X - X, b.Y - Y)).slice(0, n);
@@ -37,6 +38,10 @@ export function initMissions(ctx) {
       brief: 'Cement and tools for a new school. Fly 3 tonnes to Ifuru.', legs: [{ k: 'goto', to: 'Ifuru' }] },
     { id: 'c3', cat: 'Cargo', title: 'Big freighter', plane: 'A330-200', start: 'apt:VRMG:apron', cargo: 28000, reward: 520,
       brief: '28 tonnes of export cargo from Gan to Velana. A heavy jet: rotate at about 150 knots.', legs: [{ k: 'goto', to: 'Velana' }] },
+    { id: 'c4', cat: 'Cargo', title: 'Heavy lift to Gan', plane: 'C-130J', start: 'gate', cargo: 15000, reward: 480,
+      brief: '15 tonnes of building machinery for Addu City. Watch the pallets roll in through the rear ramp, then fly the Hercules to Gan.', legs: [{ k: 'goto', to: 'Gan' }] },
+    { id: 'c5', cat: 'Cargo', title: 'Supplies for the north', plane: 'C-295', start: 'gate', cargo: 5000, reward: 300,
+      brief: 'Food and medicine for the northern atolls. Fly 5 tonnes to Hanimaadhoo.', legs: [{ k: 'goto', to: 'Hanimaadhoo' }] },
     { id: 'm1', cat: 'Medical', title: 'Medevac from Fuvahmulah', plane: 'Dash8-Amb', start: 'gate', reward: 380, timeMin: 22,
       brief: 'A patient needs hospital care in Male. Fly to Fuvahmulah, stop to pick them up, and bring them back to Velana in 22 minutes.',
       legs: [{ k: 'goto', to: 'Fuvahmulah', pick: 'patient' }, { k: 'goto', to: 'Velana' }] },
@@ -48,6 +53,9 @@ export function initMissions(ctx) {
     { id: 'r2', cat: 'Rescue', title: 'Search patrol', plane: 'KingAir350', start: 'rwy36', reward: 300,
       brief: 'Search for a missing dinghy near Felidhoo atoll: fly low (under 1,000 ft) over the marker, then land at Maamigili.',
       legs: [{ k: 'over', at: 'felidhoo', ft: 1000 }, { k: 'goto', to: 'Maamigili' }] },
+    { id: 'r3', cat: 'Rescue', title: 'Coast guard patrol', plane: 'Do228-MPA', start: 'rwy36', reward: 340,
+      brief: 'Patrol for the coast guard: fly low (under 1,000 ft) over the missing dinghy near Felidhoo, then check the broken-down boat in South Male atoll, and land back at Velana.',
+      legs: [{ k: 'over', at: 'felidhoo', ft: 1000 }, { k: 'over', at: 'southMale', ft: 1000 }, { k: 'goto', to: 'Velana' }] },
     { id: 'n1', cat: 'Challenge', title: 'North Male rings', plane: 'TwinOtter', start: 'rwy36', reward: 200,
       brief: 'Fly through every ring around North Male atoll.', legs: [{ k: 'rings', gen: 'northMale' }] },
     { id: 'n2', cat: 'Challenge', title: 'Ari atoll island hop', plane: 'KingAir350', start: 'apt:VRMV:0', reward: 220,
@@ -251,13 +259,13 @@ export function initMissions(ctx) {
       M.waitT -= dt; const total = M.def.pax || M.def.cargo, k = Math.max(0, Math.min(1, 1 - M.waitT / (M.def.pax ? Math.min(14, 4 + M.def.pax / 12) : 9)));
       M.aboard = Math.round(total * k); const P = planes[M.def.plane];
       if (M.def.pax && P) seatPeople(P, M.aboard);
-      setLoad((M.def.pax ? M.aboard * 90 : M.aboard));
+      setLoad((M.def.pax ? M.aboard * 90 : M.aboard)); if (M.def.cargo) showCargo(M.aboard / M.def.cargo);
       if (M.waitT <= 0) { M.phase = 'fly'; openDoors(false); toast('All aboard! Doors closed.\n' + objective(L), 2400); }
     } else if (M.phase === 'unload') {
       M.waitT -= dt; const k = Math.max(0, M.waitT / 7);
       if (L && L.pick) { /* patient boarding */ }
       else if (M.def.pax) { const P = planes[M.def.plane]; if (P) seatPeople(P, Math.round(M.def.pax * k)); setLoad(M.def.pax * k * 90); }
-      else if (M.def.cargo) setLoad(M.def.cargo * k);
+      else if (M.def.cargo) { setLoad(M.def.cargo * k); showCargo(k); }
       if (M.waitT <= 0) { openDoors(false); M.phase = 'fly'; nextLeg(); }
     } else if (M.phase === 'fly' && L) {
       const stopped = S.ground && S.speedKt < 2.5;
@@ -302,7 +310,7 @@ export function initMissions(ctx) {
     prog.coins += earned; const d = prog.done[def.id] || { stars: 0 };
     const newBest = def.timed && (!d.best || M.t < d.best);
     if (def.id !== 'rnd') { prog.done[def.id] = { stars: Math.max(d.stars, st_), best: def.timed ? (newBest ? M.t : d.best) : d.best }; }
-    save(); setLoad(0); const P = planes[def.plane]; if (P) seatPeople(P, 0);
+    save(); setLoad(0); showCargo(0); const P = planes[def.plane]; if (P) seatPeople(P, 0);
     const td = M.td.length ? Math.round(Math.min(...M.td) * 196.85) : null;
     res.innerHTML = `<div><h1>Mission complete!</h1><div class="stars">${'★'.repeat(st_)}${'☆'.repeat(3 - st_)}</div>
       <p>${def.title}</p><p>Time ${fmtT(M.t)}${newBest ? ' — new best time!' : ''}</p>${td !== null ? `<p>Landing ${td} ft/min${td > -300 ? ' (butter!)' : td > -500 ? ' (good)' : ' (firm)'}</p>` : ''}
@@ -314,12 +322,12 @@ export function initMissions(ctx) {
   }
   function buildLegClear() { ringObjs.forEach(r => scene.remove(r)); ringObjs = []; beam.visible = false; boat.visible = false; }
   function fail(why) {
-    if (!M) return; const def = M.def; M.phase = 'done'; buildLegClear(); setLoad(0);
+    if (!M) return; const def = M.def; M.phase = 'done'; buildLegClear(); setLoad(0); showCargo(0);
     res.innerHTML = `<div><h1>Mission failed</h1><p>${why}</p><p>${def.title}</p><div class="row"><button class="go" id="rRetry">Try again</button><button id="rBoard">Missions</button><button id="rFree">Keep flying</button></div></div>`;
     res.hidden = false; hudEl.hidden = true;
     $('rRetry').onclick = () => start(def); $('rBoard').onclick = () => { res.hidden = true; renderBoard(); board.hidden = false; M = null; }; $('rFree').onclick = () => { res.hidden = true; M = null; };
   }
-  $('mQuit').onclick = () => { if (!M) return; buildLegClear(); setLoad(0); const P = planes[M.def.plane]; if (P) seatPeople(P, 0); M = null; hudEl.hidden = true; toast('Mission stopped', 1200); };
+  $('mQuit').onclick = () => { if (!M) return; buildLegClear(); setLoad(0); showCargo(0); const P = planes[M.def.plane]; if (P) seatPeople(P, 0); M = null; hudEl.hidden = true; toast('Mission stopped', 1200); };
   function event(kind, data) {
     if (!M || M.phase === 'done') return;
     if (kind === 'touchdown') M.td.push(data.vy);

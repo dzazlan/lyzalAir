@@ -59,3 +59,19 @@ Like Turboprop Flight Simulator: the stick moves the nose up or down, and when y
 The throttle decides whether you climb or come down. To land, point the nose about level, pull the throttle back to around 20%
 (about 500 ft/min down), and just before the runway pull back gently to flare. Flaps and gear add drag to help slow down.
 If you get too slow, the nose lowers by itself (unless you hold the stick fully back). Turns hold their height.
+
+
+## New planes (built from scratch)
+
+- **C-130J Hercules** (stand E-1): 4 engines, a rear ramp that lowers to the ground plus an upper cargo door, a crew door with steps,
+  paratroop doors, troop seats along the walls, and cargo pallets that appear when a cargo job is loaded. Grey "Lyzal Cargo" paint.
+- **C-295** (stand E-2): twin-engine military transport with its own ramp, troop seats and pallets. Military green paint.
+- **Dornier 228 Coast Guard** (stand E-3): sea patrol plane with a belly radar, a camera turret under the nose, a wing searchlight
+  and operator consoles. Coast guard paint.
+- New missions: Heavy lift to Gan (C-130J), Supplies for the north (C-295), Coast guard patrol (Dornier 228).
+- Paint shop presets: Cargo grey, Military, Coast guard.
+
+## Cockpit windows
+
+The Dash 8s, the air ambulance, the Twin Otter and the new planes use a shared window builder (`wintools.py` in the build folder):
+each pane follows the curved skin, the glass is curved, and every pane has an even black frame, matching the ATR and Airbus.

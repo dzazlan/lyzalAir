@@ -9,7 +9,7 @@ const W = 1024, HH = 256;
 const PALETTE = ['#ffffff', '#c9ced6', '#5b6470', '#111418', '#0a2c66', '#0a4aa3', '#1f86d6', '#38b7b4', '#0b8a5f', '#7ac943',
   '#ffd23f', '#ff8c1a', '#e8202a', '#c8174f', '#ff6fb1', '#7b3fbf', '#7a4a26'];
 const REG = { 'A330-200': '8Q-LZA', 'A320': '8Q-LZB', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
-  'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB' };
+  'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB', 'C-130J': '8Q-LZK', 'C-295': '8Q-LZM', 'Do228-MPA': '8Q-CG1' };
 const PARTS = [   // [key, label, can be switched off]
   ['body', 'Body', false], ['belly', 'Belly', true], ['stripe', 'Stripe', true], ['stripe2', 'Thin stripe', true],
   ['tail', 'Tail fin', true], ['hstab', 'Tail stabiliser', true], ['wings', 'Wings', true], ['engines', 'Engines', true]];
@@ -19,6 +19,12 @@ export const PRESETS = {
   plain: () => ({ preset: 'plain', body: '#ffffff' }),
   ambulance: () => ({ preset: 'ambulance', body: '#ffffff', belly: '#d7141f', stripe: '#ffd23f', stripe2: '#d7141f', tail: '#d7141f',
     hstab: '#d7141f', engines: '#d7141f', title: 'AIR AMBULANCE', titleColor: '#d7141f', titleFont: 'bold', emblem: 'heart', small: 'Lyzal Air' }),
+  cargo: () => ({ preset: 'cargo', body: '#8d969c', belly: '#737c82', tail: '#737c82', hstab: '#8d969c', wings: '#8d969c', engines: '#7d868c',
+    title: 'LYZAL CARGO', titleColor: '#1d2a33', titleFont: 'bold', small: 'Lyzal Air' }),
+  military: () => ({ preset: 'military', body: '#6f7a6a', belly: '#5d6759', tail: '#5d6759', hstab: '#6f7a6a', wings: '#6f7a6a', engines: '#636e5e',
+    title: 'LYZAL AIR CORPS', titleColor: '#1f261c', titleFont: 'bold', small: 'Lyzal Air' }),
+  coastguard: () => ({ preset: 'coastguard', body: '#ffffff', stripe: '#d7141f', stripe2: '#14306e', tail: '#d7141f', hstab: '#ffffff',
+    title: 'COAST GUARD', titleColor: '#14306e', titleFont: 'bold', small: 'Lyzal Air' }),
 };
 
 // ------------------------------------------------------------------ storage (IndexedDB, falls back to memory)
@@ -350,7 +356,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <div class="ph"><h1>Paint shop</h1><span class="saved" id="pSaved"></span><button class="go" id="pDone">Done</button></div>
     <div class="chips" id="pPlanes"></div>
     <h2>Start from</h2>
-    <div class="chips" id="pPresets"><button data-p="lyzal">Lyzal Air</button><button data-p="plain">All white</button><button data-p="ambulance">Air ambulance</button></div>
+    <div class="chips" id="pPresets"><button data-p="lyzal">Lyzal Air</button><button data-p="plain">All white</button><button data-p="ambulance">Air ambulance</button><button data-p="cargo">Cargo grey</button><button data-p="military">Military</button><button data-p="coastguard">Coast guard</button></div>
     <h2>Draw, write and add pictures</h2>
     <div class="pv" id="pOpenBig"><canvas id="pCan" width="1024" height="256"></canvas><button class="big">Open big editor</button></div>
     <h2>Colours</h2>
@@ -564,7 +570,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b) { if (dirty) await save(); select(planes[b.dataset.id]); } };
   $('pPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return;
     pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null;
-    if (b.dataset.p === 'lyzal' && P.spec.livery !== 'ambulance') { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
+    if (b.dataset.p === 'lyzal' && !P.spec.livery) { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
     designs[P.id] = PRESETS[b.dataset.p](); dirty = true; refresh(); scheduleSave(); };
   root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = +b.dataset.side; sel = null; refresh(); });
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; if (tool !== 'move') sel = null; syncUI(); drawBig();

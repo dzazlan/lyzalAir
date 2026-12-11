@@ -236,6 +236,9 @@ const FLEET = {
   'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'turboprop-hum', spin: 'PropSpin', roll: 60, cam: 22 },
   'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'turboprop-hum', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
+  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.62, 0.95, 3.497], stand: 'E-1', sound: 'turboprop-hum', spin: 'PropSpin', roll: 40, cam: 50 },
+  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.5, 0.69, 2.869], stand: 'E-2', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 34 },
+  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.36, 0.47, 3.181], stand: 'E-3', sound: 'turboprop-hum', spin: 'PropSpin', roll: 58, cam: 22 },
 };
 const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to go'], ['rwy18', 'Runway 18, ready to go'], ['approach', 'In the air, landing on 36'], ['dock', 'Seaplane dock'], ['water', 'Water runway']];
 
@@ -434,7 +437,7 @@ function buildOcean() {
 // ------------------------------------------------------------------ Sh. Funadhoo: island, lagoon, town and its domestic airport (VRCF)
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null;
 // shortest runway each plane can use (m)
-const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450 };
+const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
 async function loadWorld() {
   WORLD = await fetch('world.json').then(r => r.json()).catch(() => null); if (!WORLD) return;
   for (const F of WORLD.airports) { APTS.push(F); buildAirportIsland(F); F.detail.forEach(o => o.visible = false); F.group.visible = false; await new Promise(r => setTimeout(r, 0)); }
@@ -597,6 +600,7 @@ async function loadPlane(id, onp) {
   P.seats = [{ p: new THREE.Vector3(e[0], e[1] - 0.72, ez + 0.05), eye: new THREE.Vector3(e[0], e[1], ez), pilot: true, label: 'pilot seat' },
              { p: new THREE.Vector3(-e[0], e[1] - 0.72, ez + 0.05), eye: new THREE.Vector3(-e[0], e[1], ez), pilot: true, label: 'co-pilot seat' }];
   for (const [x, y, z] of (SEATS[mid] || [])) P.seats.push({ p: new THREE.Vector3(x, y, z), eye: new THREE.Vector3(x, y + 0.74, z - 0.1), pilot: false, label: 'seat' });
+  P.pallets = []; root.traverse(o => { if (/^Cargo_Pallet_\d+$/.test(o.name)) { o.visible = false; P.pallets.push(o); } }); P.pallets.sort((a, b) => a.name.localeCompare(b.name));
   const spin = actions[spec.spin]; if (spin) { spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 0; }
   const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
   if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
@@ -1702,6 +1706,7 @@ const allReady = (async () => {
   try {
     MISSIONS = initMissions({ THREE, scene, store, toast, st, AIRPORTS, places: () => (ATOLLS ? ATOLLS.places : []), planes, FLEET, MIN_RWY, B2T, groundAt,
       begin: beginMission, setLoad: kg => { st.load = kg; }, openDoors: outsideDoors,
+      showCargo: f => { if (ac && ac.pallets) ac.pallets.forEach((o, i) => { o.visible = i < Math.round(f * ac.pallets.length); }); },
       state: () => ({ flying: flying(), ground: st.ground, speed: st.vel.length(), speedKt: st.vel.length() * KT, X: st.pos.x, Y: -st.pos.z, agl: st.agl || 0, water: !!st.surfWater, pos: st.pos }) });
     window.MISSION_MARKS = () => MISSIONS.marks(); window.__MIS = MISSIONS;
   } catch (e) { console.error('missions', e); }

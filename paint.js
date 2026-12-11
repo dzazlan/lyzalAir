@@ -77,7 +77,7 @@ function heartEmblem(ctx, cx, cy, r, ring, line) {   // round badge with a heart
 }
 
 let fontsReady = null;
-async function compose(P, d, out) {
+async function compose(P, d, out, paintSrc) {
   if (!fontsReady) fontsReady = document.fonts ? Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px "Barlow Condensed"')]).catch(() => 0) : Promise.resolve();
   await Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]);
   const c = out.getContext('2d'); const g = P.livInfo; const fh = g.fbot - g.ftop;
@@ -117,25 +117,73 @@ async function compose(P, d, out) {
   text(d.title, 0.42, g.ftop + 0.3 * fh, fh * HH * (d.titleFont === 'bold' ? 0.3 : 0.34), d.titleColor || '#c8174f', script);
   text(d.small, 0.16, g.ftop + 0.3 * fh, fh * HH * 0.17, '#0a2c66', '#px Pacifico, cursive');
   if (d.preset !== 'lyzal' || d.reg) text(d.reg ?? REG[P.id] ?? '', Math.max(0.5, g.finU - 0.07), g.ftop + 0.42 * fh, fh * HH * 0.11, d.regColor || '#1a50a8', '700 #px Arial, sans-serif');
-  // pictures
+  // pictures under the drawing
   const tailImg = await loadImg(d.tailImg);
   if (tailImg) eachHalf(h => fitImg(c, tailImg, h, g.finU + (1 - g.finU) * 0.12, 0.985, g.finTop + 0.06 * (g.ftop - g.finTop), g.ftop - 0.02, false));
   const full = await loadImg(d.fullImg);
-  if (full) eachHalf(h => fitImg(c, full, h, 0, 1, 0, 1, true));
-  const paint = await loadImg(d.paint);
+  if (full) { c.save(); c.globalAlpha = d.fullAlpha ?? 1; eachHalf(h => fitImg(c, full, h, 0, 1, 0, 1, true)); c.restore(); }
+  // the brush drawing
+  const paint = paintSrc || await loadImg(d.paint);
   if (paint) c.drawImage(paint, 0, 0, W, 2 * HH);
-  for (const s of d.stickers || []) {
-    const im = await loadImg(s.src); if (!im) continue;
-    const w = s.w * W, hh = w * im.height / im.width;
-    eachHalf(h => { if (s.side !== undefined && s.side !== h) return; c.drawImage(im, X(h, s.u) - w / 2, Yv(h, s.v) - hh / 2, w, hh); });
+  // stickers and words, on top of the drawing
+  for (const it of itemsOf(d)) await drawItem(c, it);
+}
+export function itemsOf(d) {   // older designs kept stickers apart
+  if (d.stickers && d.stickers.length) { d.items = (d.items || []).concat(d.stickers.map(s => ({ type: 'img', src: s.src, u: s.u, v: s.v, w: s.w, side: s.side }))); d.stickers = []; }
+  return d.items || (d.items = []);
+}
+export const FONTS = { script: '#px Pacifico, "Brush Script MT", cursive', bold: '700 #px "Barlow Condensed", Arial, sans-serif',
+  round: '700 #px "Arial Rounded MT Bold", "Trebuchet MS", sans-serif', serif: '700 #px Georgia, serif' };
+// the box an item covers on one half, in texture pixels (centre, width, height)
+export function itemBox(c, it, h, im) {
+  const cx = X(h, it.u), cy = Yv(h, it.v);
+  if (it.type === 'text') { const px = it.size * HH; c.font = FONTS[it.font || 'bold'].replace('#', Math.round(px)); const w = Math.max(10, c.measureText(it.text || ' ').width); return { cx, cy, w, h: px * 1.15 }; }
+  const w = it.w * W; return { cx, cy, w, h: im ? w * im.height / im.width : w };
+}
+async function drawItem(c, it, only) {
+  const im = it.type === 'img' ? await loadImg(it.src) : null; if (it.type === 'img' && !im) return;
+  eachHalf(h => {
+    if (it.side !== undefined && it.side !== h) return; if (only !== undefined && only !== h) return;
+    const b = itemBox(c, it, h, im); c.save(); c.translate(b.cx, b.cy); if (it.rot) c.rotate(it.rot * (h ? -1 : 1));
+    if (it.type === 'text') {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = FONTS[it.font || 'bold'].replace('#', Math.round(it.size * HH));
+      if (it.outline) { c.lineWidth = Math.max(2, it.size * HH * 0.12); c.strokeStyle = it.outline; c.lineJoin = 'round'; c.strokeText(it.text, 0, 0); }
+      c.fillStyle = it.color || '#111'; c.fillText(it.text, 0, 0);
+    } else c.drawImage(im, -b.w / 2, -b.h / 2, b.w, b.h);
+    c.restore();
+  });
+}
+// cut out the background of a photo: flood fill from the edges through colours close to the edge colour
+export function removeBackground(im, tol = 40, max = 768) {
+  const k = Math.min(1, max / Math.max(im.width, im.height)); const cw = Math.max(1, Math.round(im.width * k)), ch = Math.max(1, Math.round(im.height * k));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0, cw, ch); const id = x.getImageData(0, 0, cw, ch), a = id.data;
+  // edge colours: the most common few around the border are the background
+  const bins = new Map(); const key = i => ((a[i] >> 4) << 8) | ((a[i + 1] >> 4) << 4) | (a[i + 2] >> 4);
+  const border = []; for (let xx = 0; xx < cw; xx++) border.push(xx, (ch - 1) * cw + xx); for (let yy = 0; yy < ch; yy++) border.push(yy * cw, yy * cw + cw - 1);
+  for (const p of border) { const i = p * 4; if (a[i + 3] < 20) continue; const kk = key(i); bins.set(kk, (bins.get(kk) || 0) + 1); }
+  const top = [...bins.entries()].sort((p, q) => q[1] - p[1]).slice(0, 3).filter(e => e[1] > border.length * 0.06).map(e => e[0]);
+  const refs = top.map(kk => { let r = 0, g = 0, b = 0, n = 0; for (const p of border) { const i = p * 4; if (key(i) === kk) { r += a[i]; g += a[i + 1]; b += a[i + 2]; n++; } } return [r / n, g / n, b / n]; });
+  if (!refs.length) return cv;
+  const near = i => refs.some(([r, g, b]) => Math.hypot(a[i] - r, a[i + 1] - g, a[i + 2] - b) < tol * 1.7);
+  const bg = new Uint8Array(cw * ch); const q = [];
+  for (const p of border) if (!bg[p] && (a[p * 4 + 3] < 20 || near(p * 4))) { bg[p] = 1; q.push(p); }
+  while (q.length) { const p = q.pop(), px = p % cw, py = (p - px) / cw;
+    for (const n of [px > 0 ? p - 1 : -1, px < cw - 1 ? p + 1 : -1, py > 0 ? p - cw : -1, py < ch - 1 ? p + cw : -1])
+      if (n >= 0 && !bg[n] && (a[n * 4 + 3] < 20 || near(n * 4))) { bg[n] = 1; q.push(n); } }
+  for (let p = 0; p < cw * ch; p++) {
+    if (bg[p]) { a[p * 4 + 3] = 0; continue; }
+    const px = p % cw;   // soft edge next to the removed area
+    if ((px > 0 && bg[p - 1]) || (px < cw - 1 && bg[p + 1]) || (p >= cw && bg[p - cw]) || (p < cw * (ch - 1) && bg[p + cw])) a[p * 4 + 3] = Math.round(a[p * 4 + 3] * 0.55);
   }
+  x.putImageData(id, 0, 0); return cv;
 }
 
 // ------------------------------------------------------------------ the shop
 export function initPaint(ctx) {
   const { THREE, planes, FLEET, view, toast } = ctx;
   const designs = {};   // id -> design (null = original Lyzal Air)
-  let P = null, side = 0, tool = 'brush', brushCol = '#e8202a', brushSize = 14, both = true, stickerW = 0.08, pendingSticker = null;
+  let P = null, side = 0, tool = 'brush', brushCol = '#e8202a', brushSize = 14, both = true;
   let open = false, prevMode = 'walk', spin = true, saveT = 0, dirty = false;
   const undo = [];
   const paintLayer = document.createElement('canvas'); paintLayer.width = W; paintLayer.height = 2 * HH;
@@ -209,27 +257,45 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
 #paint h1{font:700 30px "Barlow Condensed",sans-serif;margin:0}
 #paint h2{font:700 19px "Barlow Condensed",sans-serif;margin:14px 0 6px;opacity:.9;letter-spacing:.3px}
 #paint .ph{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#paint button{background:rgba(255,255,255,.12);border-radius:12px;min-height:44px;padding:0 12px;font:700 16px "Barlow Condensed",sans-serif}
+#paint button{background:rgba(255,255,255,.12);border-radius:12px;min-height:44px;padding:0 12px;font:700 16px "Barlow Condensed",sans-serif;color:#fff}
 #paint button[aria-pressed=true]{background:#e2624c}
 #paint .go{background:#e2624c;font-size:20px;padding:0 20px}
-#paint .chips{display:flex;flex-wrap:wrap;gap:6px}
+#paint .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #paint .sw{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 #paint .sw b{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:inline-block;cursor:pointer}
 #paint .sw b.on{outline:3px solid #ffd23f;outline-offset:1px}
 #paint input[type=color]{width:42px;height:34px;border:0;background:none;padding:0}
-#paint input[type=text]{background:rgba(255,255,255,.12);border:0;border-radius:10px;color:#fff;font:600 18px inherit;height:42px;padding:0 10px;width:100%}
+#paint input[type=text]{background:rgba(255,255,255,.12);border:0;border-radius:10px;color:#fff;font:600 18px inherit;height:42px;padding:0 10px;width:100%;box-sizing:border-box}
 #paint input[type=range]{width:100%;height:34px}
 #paint .part{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:6px 0}
 #paint .part span{font:700 16px "Barlow Condensed",sans-serif}
 #paint .off{font-size:13px!important;min-height:30px!important;padding:0 8px!important}
-#paint .pv{position:relative;background:#30404c;border-radius:12px;padding:6px;margin-top:6px}
-#paint canvas#pCan{width:100%;display:block;border-radius:8px;touch-action:none;background:#22303a}
-#paint .file{position:relative;overflow:hidden}
+#paint .pv{position:relative;background:#30404c;border-radius:12px;padding:6px;margin-top:6px;cursor:pointer}
+#paint canvas#pCan{width:100%;display:block;border-radius:8px;background:#22303a}
+#paint .pv .big{position:absolute;right:12px;bottom:12px;background:#e2624c}
+#paint .file{position:relative;overflow:hidden;display:inline-block}
 #paint .file input{position:absolute;inset:0;opacity:0;font-size:40px}
 #paint .note{font-size:14px;opacity:.75;margin:4px 0}
 #paint .cam{pointer-events:auto;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px}
 #paint .cam button{background:rgba(8,26,40,.75);width:54px;min-height:54px;font-size:22px}
-#paint .saved{font-size:14px;opacity:.7}`;
+#paint .saved{font-size:14px;opacity:.7}
+#pfull{pointer-events:auto;position:absolute;inset:0;background:#16232d;display:flex;flex-direction:column;color:#fff}
+#pfull[hidden]{display:none}
+#pfull .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:rgba(8,26,40,.95)}
+#pfull .bar.bottom{padding-bottom:max(10px,env(safe-area-inset-bottom));padding-top:8px}
+#pfull .sp{flex:1}
+#pfull .stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#pfull .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#pfull .ctx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
+#pfull .ctx[hidden],#pfull .hint:empty,#paint [hidden]{display:none!important}
+#pfull .ctx .rng{display:flex;align-items:center;gap:6px;min-width:220px;flex:1}
+#pfull .ctx .rng span{font:700 15px "Barlow Condensed",sans-serif;white-space:nowrap}
+#pfull .hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(8,26,40,.8);padding:6px 12px;border-radius:10px;font-size:14px;pointer-events:none}
+#paint .dlg{pointer-events:auto;position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:3}
+#paint .dlg[hidden]{display:none}
+#paint .dlg>div{background:#0f2a3a;border-radius:18px;padding:16px;width:min(560px,92vw);max-height:90vh;overflow:auto;color:#fff}
+#paint .chk{background-color:#ddd;background-image:linear-gradient(45deg,#bbb 25%,transparent 25%,transparent 75%,#bbb 75%),linear-gradient(45deg,#bbb 25%,transparent 25%,transparent 75%,#bbb 75%);background-size:20px 20px;background-position:0 0,10px 10px;border-radius:10px}
+#pPicCan{display:block;max-width:100%;max-height:42vh;margin:0 auto}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'paint'; root.hidden = true;
   const sw = (id) => `<div class="sw" id="${id}">${PALETTE.map(c => `<b data-c="${c}" style="background:${c}"></b>`).join('')}<input type="color" value="#ffffff"></div>`;
@@ -238,12 +304,8 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <div class="chips" id="pPlanes"></div>
     <h2>Start from</h2>
     <div class="chips" id="pPresets"><button data-p="lyzal">Lyzal Air</button><button data-p="plain">All white</button><button data-p="ambulance">Air ambulance</button></div>
-    <h2>Draw on the plane</h2>
-    <div class="chips"><button data-side="0">Left side</button><button data-side="1">Right side</button><button id="pBoth">Both sides the same</button></div>
-    <div class="pv"><canvas id="pCan" width="1024" height="256"></canvas></div>
-    <div class="chips" style="margin-top:6px"><button data-tool="brush">Brush</button><button data-tool="erase">Rubber</button><button data-tool="sticker">Sticker</button><button id="pUndo">Undo</button><button id="pClear">Clear drawing</button></div>
-    <div class="part"><span>Brush size</span><input type="range" id="pSize" min="3" max="80" value="14"></div>
-    <div class="part"><span>Brush colour</span>${sw('pBrush')}</div>
+    <h2>Draw, write and add pictures</h2>
+    <div class="pv" id="pOpenBig"><canvas id="pCan" width="1024" height="256"></canvas><button class="big">Open big editor</button></div>
     <h2>Colours</h2>
     <div id="pParts">${PARTS.map(([k, l, o]) => `<div class="part"><span>${l}${o ? `<br><button class="off" data-off="${k}">None</button>` : ''}</span>${sw('pc_' + k)}</div>`).join('')}</div>
     <h2>Name on the plane</h2>
@@ -251,27 +313,65 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <div class="chips" style="margin-top:6px"><button data-font="script">Curly</button><button data-font="bold">BIG LETTERS</button></div>
     <div class="part"><span>Name colour</span>${sw('pTitleCol')}</div>
     <div class="part"><span>Registration</span><input type="text" id="pReg" maxlength="10"></div>
-    <h2>Pictures</h2>
-    <p class="note">Pick a photo or drawing from this iPad.</p>
-    <div class="chips">
-      <label class="file"><button tabindex="-1">Tail logo</button><input type="file" accept="image/*" id="fTail"></label>
-      <label class="file"><button tabindex="-1">Whole side picture</button><input type="file" accept="image/*" id="fFull"></label>
-      <label class="file"><button tabindex="-1">Sticker</button><input type="file" accept="image/*" id="fSticker"></label>
-    </div>
-    <div class="part"><span>Sticker size</span><input type="range" id="pStW" min="2" max="40" value="8"></div>
-    <div class="chips"><button id="xTail">Remove tail logo</button><button id="xFull">Remove side picture</button><button id="xSticker">Remove last sticker</button></div>
+    <h2>Whole side picture</h2>
+    <p class="note">A photo that covers the whole side, under your drawing.</p>
+    <div class="chips"><label class="file"><button tabindex="-1">Pick a photo</button><input type="file" accept="image/*" id="fFull"></label><button id="xFull">Remove it</button></div>
+    <div class="part"><span>See-through</span><input type="range" id="pFullA" min="10" max="100" value="100"></div>
     <h2>&nbsp;</h2>
     <div class="chips"><button id="pReset">Back to Lyzal Air paint</button></div>
   </div>
-  <div class="cam"><button id="pSpin" aria-pressed="true" title="Spin">&#x21bb;</button><button id="pIn">+</button><button id="pOut">&minus;</button></div>`;
+  <div class="cam"><button id="pSpin" aria-pressed="true" title="Spin">&#x21bb;</button><button id="pIn">+</button><button id="pOut">&minus;</button></div>
+  <div id="pfull" hidden>
+    <div class="bar">
+      <button class="go" id="eDone">Done</button>
+      <button data-side="0">Left side</button><button data-side="1">Right side</button><button id="pBoth">Both sides the same</button>
+      <span class="sp"></span>
+      <button id="pUndo">Undo</button><button id="eOut">&minus;</button><button id="eFit">Fit</button><button id="eIn">+</button>
+    </div>
+    <div class="stage" id="eStage"><canvas id="eCan"></canvas><div class="hint" id="eHint"></div></div>
+    <div class="bar bottom">
+      <div class="ctx">
+        <button data-tool="brush">Brush</button><button data-tool="erase">Rubber</button><button data-tool="move">Move &amp; size</button>
+        <button id="eAddText">+ Words</button><label class="file"><button tabindex="-1">+ Picture</button><input type="file" accept="image/*" id="fPic"></label>
+        <button id="pClear">Clear drawing</button>
+      </div>
+      <div class="ctx" id="eBrushRow">
+        <div class="rng"><span>Brush size</span><input type="range" id="pSize" min="2" max="90" value="14"></div>${sw('pBrush')}
+      </div>
+      <div class="ctx" id="eItemRow" hidden>
+        <div class="rng"><span>Size</span><input type="range" id="eSize" min="0" max="1000" value="300"></div>
+        <div class="rng" style="max-width:240px"><span>Turn</span><input type="range" id="eRot" min="-180" max="180" value="0"></div>
+        <button id="eEditText">Change words</button><button id="eSides">Both sides</button><button id="eFront">To front</button><button id="eDel" style="background:#a8323a">Delete</button>
+      </div>
+      <div class="ctx" id="eTextRow" hidden>${sw('eTextCol')}<button id="eOutline">Outline</button></div>
+    </div>
+  </div>
+  <div class="dlg" id="pTextDlg" hidden><div>
+    <h1 style="font-size:24px">Words</h1>
+    <input type="text" id="tIn" maxlength="40" placeholder="Type here">
+    <div class="chips" style="margin:10px 0"><button data-tf="bold">BIG LETTERS</button><button data-tf="script">Curly</button><button data-tf="round">Rounded</button><button data-tf="serif">Fancy</button></div>
+    ${sw('tCol')}
+    <div class="chips" style="margin-top:12px;justify-content:flex-end"><button id="tCancel">Cancel</button><button class="go" id="tOk">OK</button></div>
+  </div></div>
+  <div class="dlg" id="pPicDlg" hidden><div>
+    <h1 style="font-size:24px">Picture</h1>
+    <div class="chk" style="padding:8px"><canvas id="pPicCan"></canvas></div>
+    <div class="chips" style="margin-top:10px"><button id="picBg">Remove background</button></div>
+    <div class="part" id="picTolRow" hidden><span>How much</span><input type="range" id="picTol" min="5" max="120" value="40"></div>
+    <p class="note">Put it on the plane as:</p>
+    <div class="chips"><button class="go" data-as="sticker">Sticker</button><button class="go" data-as="tail">Tail logo</button><button class="go" data-as="full">Whole side</button><button id="picCancel">Cancel</button></div>
+  </div></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id);
   const can = $('pCan'), cx = can.getContext('2d');
+  const eCan = $('eCan'), ex = eCan.getContext('2d');
+  let sel = null, big = false;
+  const ev = { s: 1, ox: 0, oy: 0 };   // big editor view: screen = tex * s + o
 
   const cur = () => designs[P.id] || PRESETS.lyzal();
+  function ensure() { return designs[P.id] || (designs[P.id] = PRESETS.lyzal()); }
   function edit(fn) {   // change the design of the current plane
-    const d = designs[P.id] ? designs[P.id] : (designs[P.id] = PRESETS.lyzal());
-    fn(d); dirty = true; refresh(); scheduleSave();
+    const d = ensure(); fn(d); dirty = true; refresh(); scheduleSave();
   }
   function scheduleSave() { clearTimeout(saveT); $('pSaved').textContent = ''; saveT = setTimeout(save, 700); }
   async function save() {
@@ -286,24 +386,80 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   async function redraw() {
     if (!P) return;
     const d = designs[P.id];
-    if (d) { await compose(P, Object.assign({}, d, { paint: null }), P.livCanvas || (texOf(P), P.livCanvas)); P.livCanvas.getContext('2d').drawImage(paintLayer, 0, 0); texOf(P).needsUpdate = true; P.livU.value = texOf(P); applyParts(P, d); }
+    if (d) { await compose(P, d, P.livCanvas || (texOf(P), P.livCanvas), paintLayer); texOf(P).needsUpdate = true; P.livU.value = texOf(P); applyParts(P, d); }
     else { P.livU.value = P.livTexOrig; applyParts(P, null); }
-    drawPreview(); syncUI();
+    drawPreview(); if (big) drawBig(); syncUI();
   }
   function drawPreview() {
     const tpl = template(P, side);
     cx.clearRect(0, 0, W, HH);
-    // outline: the silhouette in dark, nudged around, then the paint clipped to it
     const tmp = drawPreview.tmp || (drawPreview.tmp = Object.assign(document.createElement('canvas'), { width: W, height: HH })); const t = tmp.getContext('2d');
     t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, HH);
     const src = designs[P.id] ? P.livCanvas : (P.livBaseImg || null);
     t.fillStyle = '#ffffff'; t.fillRect(0, 0, W, HH);
     if (src) t.drawImage(src, 0, side * HH, W, HH, 0, 0, W, HH);
     t.globalCompositeOperation = 'destination-in'; t.drawImage(tpl, 0, 0);
-    cx.globalAlpha = 0.9; for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { cx.filter = 'none'; cx.drawImage(tpl, dx, dy); }
+    cx.globalAlpha = 0.9; for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) cx.drawImage(tpl, dx, dy);
     cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#05121c'; cx.fillRect(0, 0, W, HH); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
     cx.drawImage(tmp, 0, 0);
   }
+  // ---- the big editor
+  function sizeBig() {
+    const r = $('eStage').getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    eCan.width = Math.round(r.width * dpr); eCan.height = Math.round(r.height * dpr); ex.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function fitBig() {
+    const r = $('eStage').getBoundingClientRect(), g = P.livInfo;
+    ev.s = r.width * 0.98 / W; const midV = (Math.max(0, g.finTop) + g.fbot) / 2;
+    ev.ox = (r.width - W * ev.s) / 2; ev.oy = r.height / 2 - midV * HH * ev.s;
+  }
+  function drawBig() {
+    const r = $('eStage').getBoundingClientRect();
+    ex.clearRect(0, 0, r.width, r.height);
+    ex.save(); ex.translate(ev.ox, ev.oy); ex.scale(ev.s, ev.s); ex.imageSmoothingQuality = 'high';
+    ex.fillStyle = '#22303a'; ex.fillRect(0, 0, W, HH);
+    const d = designs[P.id];
+    if (d) { ex.save(); ex.globalAlpha = 0.35; ex.translate(0, -side * HH); for (const it of itemsOf(d)) drawItemNow(ex, it, side); ex.restore(); }
+    ex.drawImage(can, 0, 0);
+    if (sel && d && itemsOf(d).includes(sel) && (sel.side === undefined || sel.side === side)) {
+      const b = boxOf(sel); ex.save(); ex.translate(b.cx, b.cy); if (sel.rot) ex.rotate(sel.rot * (side ? -1 : 1));
+      ex.lineWidth = 2 / ev.s; ex.strokeStyle = '#ffd23f'; ex.setLineDash([6 / ev.s, 4 / ev.s]); ex.strokeRect(-b.w / 2 - 4 / ev.s, -b.h / 2 - 4 / ev.s, b.w + 8 / ev.s, b.h + 8 / ev.s);
+      ex.setLineDash([]); ex.fillStyle = '#ffd23f'; const hs = 14 / ev.s; ex.beginPath(); ex.arc(b.w / 2 + 4 / ev.s, b.h / 2 + 4 / ev.s, hs, 0, 7); ex.fill();
+      ex.fillStyle = '#16232d'; ex.font = `${Math.round(16 / ev.s)}px sans-serif`; ex.textAlign = 'center'; ex.textBaseline = 'middle'; ex.fillText('⤢', b.w / 2 + 4 / ev.s, b.h / 2 + 4 / ev.s);
+      ex.restore();
+    }
+    ex.restore();
+  }
+  const imgDims = new Map();
+  function drawItemNow(c, it, h) {   // the editor's quick copy (pictures already loaded)
+    if (it.side !== undefined && it.side !== h) return; const im = it.type === 'img' ? imgDims.get(it.src) : null; if (it.type === 'img' && !im) return;
+    const b = itemBox(c, it, h, im); c.save(); c.translate(b.cx, b.cy); if (it.rot) c.rotate(it.rot * (h ? -1 : 1));
+    if (it.type === 'text') { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = FONTS[it.font || 'bold'].replace('#', Math.round(it.size * HH)); c.fillStyle = it.color || '#111'; c.fillText(it.text, 0, 0); }
+    else c.drawImage(im, -b.w / 2, -b.h / 2, b.w, b.h);
+    c.restore();
+  }
+  function boxOf(it) {   // item box on the current side, in half-texture pixels
+    const im = it.type === 'img' ? imgDims.get(it.src) : null;
+    if (it.type === 'img' && !im) loadImg(it.src).then(i => { if (i) { imgDims.set(it.src, i); refresh(); } });
+    const b = itemBox(cx, it, side, im); b.cy -= side * HH; return b;
+  }
+  function hitItem(tx, ty) {
+    const d = designs[P.id]; if (!d) return null; const list = itemsOf(d);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const it = list[i]; if (it.side !== undefined && it.side !== side) continue;
+      const b = boxOf(it); const pad = 10 / ev.s;
+      if (Math.abs(tx - b.cx) < b.w / 2 + pad && Math.abs(ty - b.cy) < b.h / 2 + pad) return it;
+    }
+    return null;
+  }
+  function onHandle(it, tx, ty) { const b = boxOf(it); return Math.hypot(tx - (b.cx + b.w / 2), ty - (b.cy + b.h / 2)) < 26 / ev.s; }
+  async function openBig() {
+    big = true; $('pfull').hidden = false; await new Promise(r => requestAnimationFrame(r)); sizeBig(); fitBig(); syncUI(); drawBig();
+    $('eHint').textContent = 'Two fingers: zoom and slide the picture'; setTimeout(() => $('eHint').textContent = '', 3500);
+  }
+  function closeBig() { big = false; $('pfull').hidden = true; sel = null; syncUI(); }
+  addEventListener('resize', () => { if (big) { sizeBig(); drawBig(); } });
+
   function syncUI() {
     const d = cur();
     root.querySelectorAll('#pPlanes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === P.id));
@@ -318,6 +474,18 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     if (document.activeElement !== $('pTitle')) $('pTitle').value = d.title || '';
     if (document.activeElement !== $('pReg')) $('pReg').value = d.reg ?? (d.preset === 'lyzal' ? '' : REG[P.id] || '');
     $('pReg').placeholder = REG[P.id] || '';
+    $('pFullA').value = Math.round((d.fullAlpha ?? 1) * 100);
+    const hasSel = !!sel && (tool === 'move' || true) && designs[P.id] && itemsOf(designs[P.id]).includes(sel);
+    if (!hasSel) sel = null;
+    $('eItemRow').hidden = !sel; $('eTextRow').hidden = !(sel && sel.type === 'text'); $('eBrushRow').hidden = !!sel || !(tool === 'brush' || tool === 'erase');
+    if (sel) {
+      const v = sel.type === 'text' ? sel.size : sel.w, lo = sel.type === 'text' ? 0.03 : 0.02, hi = sel.type === 'text' ? 0.9 : 1.0;
+      if (document.activeElement !== $('eSize')) $('eSize').value = Math.round(Math.log(v / lo) / Math.log(hi / lo) * 1000);
+      if (document.activeElement !== $('eRot')) $('eRot').value = Math.round((sel.rot || 0) * 180 / Math.PI);
+      $('eEditText').hidden = sel.type !== 'text';
+      $('eSides').textContent = sel.side === undefined ? 'Both sides' : 'Only this side';
+      if (sel.type === 'text') { markSw('eTextCol', sel.color || '#111418'); $('eOutline').setAttribute('aria-pressed', !!sel.outline); }
+    }
   }
   function markSw(id, col) { const el = $(id); el.querySelectorAll('b').forEach(b => b.classList.toggle('on', !!col && b.dataset.c.toLowerCase() === col.toLowerCase())); if (col) el.querySelector('input').value = col; }
 
@@ -326,8 +494,11 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     const b = e.target.closest('.sw b'); if (!b) return; pick(b.closest('.sw').id, b.dataset.c);
   });
   root.addEventListener('input', e => { if (e.target.type === 'color') pick(e.target.closest('.sw').id, e.target.value); });
+  let tCol = '#111418';
   function pick(id, col) {
-    if (id === 'pBrush') { brushCol = col; if (tool === 'erase' || tool === 'sticker') tool = 'brush'; syncUI(); return; }
+    if (id === 'pBrush') { brushCol = col; if (tool !== 'brush') tool = 'brush'; sel = null; syncUI(); return; }
+    if (id === 'tCol') { tCol = col; markSw('tCol', col); return; }
+    if (id === 'eTextCol') { if (sel) { pushUndo(); edit(() => { sel.color = col; }); } return; }
     if (id === 'pTitleCol') return edit(d => { d.titleColor = col; d.custom = true; });
     const k = id.slice(3); edit(d => { d[k] = col; d.custom = true; });
   }
@@ -335,61 +506,150 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   $('pPlanes').innerHTML = Object.keys(FLEET).map(id => `<button data-id="${id}">${FLEET[id].label.replace('Airbus ', '').replace(' floatplane', '')}</button>`).join('');
   $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b) { if (dirty) await save(); select(planes[b.dataset.id]); } };
   $('pPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return;
-    pushUndo(); pl.clearRect(0, 0, W, 2 * HH);
+    pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null;
     if (b.dataset.p === 'lyzal' && P.spec.livery !== 'ambulance') { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
     designs[P.id] = PRESETS[b.dataset.p](); dirty = true; refresh(); scheduleSave(); };
-  root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = +b.dataset.side; drawPreview(); syncUI(); });
-  root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; if (tool === 'sticker' && !pendingSticker) toast('Pick a sticker picture first\n(Pictures > Sticker)', 1800); syncUI(); });
+  root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = +b.dataset.side; sel = null; refresh(); });
+  root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; if (tool !== 'move') sel = null; syncUI(); drawBig();
+    if (tool === 'move') { $('eHint').textContent = 'Tap words or a picture, drag to move, drag the yellow dot to resize'; setTimeout(() => $('eHint').textContent = '', 3500); } });
   root.querySelectorAll('[data-font]').forEach(b => b.onclick = () => edit(d => { d.titleFont = b.dataset.font; d.custom = true; }));
   $('pBoth').onclick = () => { both = !both; syncUI(); };
   $('pSize').oninput = e => brushSize = +e.target.value;
-  $('pStW').oninput = e => { stickerW = e.target.value / 100; };
   $('pTitle').oninput = e => edit(d => { d.title = e.target.value; d.custom = true; });
   $('pReg').oninput = e => edit(d => { d.reg = e.target.value.toUpperCase(); d.custom = true; });
-  $('pUndo').onclick = () => { const s = undo.pop(); if (s) { pl.putImageData(s, 0, 0); edit(() => {}); } };
+  $('pFullA').oninput = e => edit(d => { d.fullAlpha = e.target.value / 100; });
+  $('pUndo').onclick = () => { const s = undo.pop(); if (!s) return; pl.putImageData(s.paint, 0, 0); const d = ensure(); d.items = JSON.parse(s.items); sel = null; edit(() => {}); };
   $('pClear').onclick = () => { pushUndo(); pl.clearRect(0, 0, W, 2 * HH); edit(() => {}); };
-  $('pReset').onclick = () => { pushUndo(); pl.clearRect(0, 0, W, 2 * HH); designs[P.id] = P.spec.livery ? PRESETS[P.spec.livery]() : null; dirty = true; refresh(); scheduleSave(); };
-  const upload = (inp, fn, max) => inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; const url = await fileToDataURL(f, max); if (!url) return toast('That picture would not open', 1500); fn(url); };
-  upload($('fTail'), url => edit(d => { d.tailImg = url; d.custom = true; }), 512);
-  upload($('fFull'), url => edit(d => { d.fullImg = url; d.custom = true; }), 1024);
-  upload($('fSticker'), url => { pendingSticker = url; tool = 'sticker'; syncUI(); toast('Now tap the plane picture\nto stick it on', 1800); }, 384);
-  $('xTail').onclick = () => edit(d => { d.tailImg = null; });
+  $('pReset').onclick = () => { pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null; designs[P.id] = P.spec.livery ? PRESETS[P.spec.livery]() : null; dirty = true; refresh(); scheduleSave(); };
+  $('pOpenBig').onclick = () => openBig();
+  $('eDone').onclick = () => closeBig();
   $('xFull').onclick = () => edit(d => { d.fullImg = null; });
-  $('xSticker').onclick = () => edit(d => { (d.stickers || []).pop(); });
   $('pSpin').onclick = () => { spin = !spin; syncUI(); };
   $('pIn').onclick = () => { view.dist = Math.max(P.spec.span * 0.35, view.dist * 0.85); };
   $('pOut').onclick = () => { view.dist = Math.min(P.spec.span * 3, view.dist * 1.18); };
   $('pDone').onclick = () => close();
+  const zoomAt = (k, sx, sy) => { const r = $('eStage').getBoundingClientRect(); sx ??= r.width / 2; sy ??= r.height / 2;
+    const ns = Math.max(r.width * 0.5 / W, Math.min(12, ev.s * k)); ev.ox = sx - (sx - ev.ox) * ns / ev.s; ev.oy = sy - (sy - ev.oy) * ns / ev.s; ev.s = ns; drawBig(); };
+  $('eIn').onclick = () => zoomAt(1.4); $('eOut').onclick = () => zoomAt(1 / 1.4); $('eFit').onclick = () => { fitBig(); drawBig(); };
 
-  // drawing on the preview
-  function pushUndo() { undo.push(pl.getImageData(0, 0, W, 2 * HH)); if (undo.length > 20) undo.shift(); }
-  let drawing = null;
-  const toTex = e => { const r = can.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * HH]; };
+  // ---- items: size, turn, sides, order, delete
+  $('eSize').oninput = e => { if (!sel) return; const t = e.target.value / 1000;
+    const lo = sel.type === 'text' ? 0.03 : 0.02, hi = sel.type === 'text' ? 0.9 : 1.0, v = lo * Math.pow(hi / lo, t);
+    if (sel.type === 'text') sel.size = v; else sel.w = v; edit(() => {}); };
+  $('eSize').onpointerdown = () => pushUndo();
+  $('eRot').oninput = e => { if (!sel) return; sel.rot = e.target.value * Math.PI / 180; edit(() => {}); };
+  $('eRot').onpointerdown = () => pushUndo();
+  $('eSides').onclick = () => { if (!sel) return; pushUndo(); edit(() => { sel.side = sel.side === undefined ? side : undefined; }); };
+  $('eFront').onclick = () => { if (!sel) return; pushUndo(); edit(d => { const l = itemsOf(d); l.splice(l.indexOf(sel), 1); l.push(sel); }); };
+  $('eDel').onclick = () => { if (!sel) return; pushUndo(); edit(d => { const l = itemsOf(d); l.splice(l.indexOf(sel), 1); }); sel = null; };
+  $('eOutline').onclick = () => { if (!sel) return; pushUndo(); edit(() => { sel.outline = sel.outline ? null : (sel.color === '#ffffff' ? '#111418' : '#ffffff'); }); };
+
+  // ---- words dialog
+  let textFor = null, textAt = null, tFont = 'bold';
+  function openText(item, at) {
+    textFor = item; textAt = at; $('tIn').value = item ? item.text : ''; tFont = item ? item.font || 'bold' : tFont; tCol = item ? item.color || '#111418' : tCol;
+    root.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === tFont)); markSw('tCol', tCol);
+    $('pTextDlg').hidden = false; setTimeout(() => $('tIn').focus(), 50);
+  }
+  root.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { tFont = b.dataset.tf; root.querySelectorAll('[data-tf]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('tCancel').onclick = () => $('pTextDlg').hidden = true;
+  $('tOk').onclick = () => {
+    const txt = $('tIn').value.trim(); $('pTextDlg').hidden = true; if (!txt) return; pushUndo();
+    if (textFor) edit(() => { textFor.text = txt; textFor.font = tFont; textFor.color = tCol; });
+    else { const it = { type: 'text', text: txt, font: tFont, color: tCol, size: 0.14, u: textAt.u, v: textAt.v, side: both ? undefined : side };
+      edit(d => { itemsOf(d).push(it); d.custom = true; }); sel = it; tool = 'move'; }
+  };
+  $('tIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('tOk').click(); });
+  $('eAddText').onclick = () => { const c = viewCentre(); openText(null, c); };
+  $('eEditText').onclick = () => { if (sel && sel.type === 'text') openText(sel); };
+  function viewCentre() { const r = $('eStage').getBoundingClientRect(); const tx = (r.width / 2 - ev.ox) / ev.s, ty = (r.height / 2 - ev.oy) / ev.s, g = P.livInfo, fh = g.fbot - g.ftop;
+    return { u: Math.min(0.9, Math.max(0.08, side ? 1 - tx / W : tx / W)), v: Math.min(g.fbot - 0.2 * fh, Math.max(g.ftop + 0.25 * fh, ty / HH)) }; }
+
+  // ---- picture dialog (optional background removal)
+  let picImg = null, picOut = null, picBg = false;
+  async function openPic(url) {
+    picImg = await loadImg(url); if (!picImg) return toast('That picture would not open', 1500);
+    picBg = false; $('picBg').setAttribute('aria-pressed', false); $('picTolRow').hidden = true; renderPic(); $('pPicDlg').hidden = false;
+  }
+  function renderPic() {
+    picOut = picBg ? removeBackground(picImg, +$('picTol').value) : (() => { const k = Math.min(1, 768 / Math.max(picImg.width, picImg.height)); const c = document.createElement('canvas');
+      c.width = Math.round(picImg.width * k); c.height = Math.round(picImg.height * k); c.getContext('2d').drawImage(picImg, 0, 0, c.width, c.height); return c; })();
+    const pc = $('pPicCan'); pc.width = picOut.width; pc.height = picOut.height; const x = pc.getContext('2d'); x.clearRect(0, 0, pc.width, pc.height); x.drawImage(picOut, 0, 0);
+  }
+  $('picBg').onclick = () => { picBg = !picBg; $('picBg').setAttribute('aria-pressed', picBg); $('picTolRow').hidden = !picBg; renderPic(); };
+  let tolT = 0; $('picTol').oninput = () => { clearTimeout(tolT); tolT = setTimeout(renderPic, 120); };
+  $('picCancel').onclick = () => $('pPicDlg').hidden = true;
+  root.querySelectorAll('[data-as]').forEach(b => b.onclick = () => {
+    const url = picOut.toDataURL('image/png'); $('pPicDlg').hidden = true; pushUndo();
+    if (b.dataset.as === 'full') return edit(d => { d.fullImg = url; d.custom = true; });
+    const g = P.livInfo, aspect = picOut.height / picOut.width;
+    let it;
+    if (b.dataset.as === 'tail') {
+      const fh = (g.ftop - Math.max(0, g.finTop)) * 0.75, fw = (1 - g.finU) * 0.6;
+      const w = Math.min(fw, fh * HH / aspect / W);
+      it = { type: 'img', src: url, u: g.finU + (1 - g.finU) * 0.55, v: Math.max(0, g.finTop) + (g.ftop - Math.max(0, g.finTop)) * 0.5, w, side: undefined };
+    } else { const c = big ? viewCentre() : { u: 0.4, v: g.ftop + 0.4 * (g.fbot - g.ftop) }; it = { type: 'img', src: url, u: c.u, v: c.v, w: Math.min(0.25, 0.3 * (g.fbot - g.ftop) * HH / aspect / W * 2), side: both ? undefined : side }; }
+    edit(d => { itemsOf(d).push(it); d.custom = true; }); sel = it; tool = 'move';
+    if (!big) openBig();
+  });
+  const upload = (inp, fn) => inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; const url = await fileToDataURL(f, 1400); if (!url) return toast('That picture would not open', 1500); fn(url); };
+  upload($('fPic'), url => openPic(url));
+  upload($('fFull'), url => openPic(url));
+
+  // ---- touching the big editor
+  function pushUndo() { undo.push({ paint: pl.getImageData(0, 0, W, 2 * HH), items: JSON.stringify(designs[P.id] ? itemsOf(designs[P.id]) : []) }); if (undo.length > 20) undo.shift(); }
   function stroke(a, b) {
     const seg = (x0, y0, x1, y1) => { pl.beginPath(); pl.moveTo(x0, y0); pl.lineTo(x1, y1); pl.stroke(); };
-    pl.save(); pl.lineCap = pl.lineJoin = 'round'; pl.lineWidth = brushSize; pl.strokeStyle = brushCol;
-    pl.globalCompositeOperation = tool === 'erase' ? 'destination-out' : 'source-over';
-    const o = side * HH; pl.beginPath(); pl.rect(0, o, W, HH); pl.clip();   // keep each side in its own half
-    seg(a[0], a[1] + o, b[0], b[1] + o); pl.restore();
-    if (both) { pl.save(); pl.lineCap = pl.lineJoin = 'round'; pl.lineWidth = brushSize; pl.strokeStyle = brushCol; pl.globalCompositeOperation = tool === 'erase' ? 'destination-out' : 'source-over';
-      const o2 = (1 - side) * HH; pl.beginPath(); pl.rect(0, o2, W, HH); pl.clip(); seg(W - a[0], a[1] + o2, W - b[0], b[1] + o2); pl.restore(); }
+    const one = (off, mirror) => { pl.save(); pl.lineCap = pl.lineJoin = 'round'; pl.lineWidth = brushSize; pl.strokeStyle = brushCol;
+      pl.globalCompositeOperation = tool === 'erase' ? 'destination-out' : 'source-over'; pl.beginPath(); pl.rect(0, off, W, HH); pl.clip();
+      if (mirror) seg(W - a[0], a[1] + off, W - b[0], b[1] + off); else seg(a[0], a[1] + off, b[0], b[1] + off); pl.restore(); };
+    one(side * HH, false); if (both) one((1 - side) * HH, true);
   }
-  can.addEventListener('pointerdown', e => {
-    e.preventDefault(); try { can.setPointerCapture(e.pointerId); } catch (_) {} const p = toTex(e);
-    if (!designs[P.id]) designs[P.id] = PRESETS.lyzal();
-    if (tool === 'sticker') {
-      if (!pendingSticker) return toast('Pick a sticker picture first\n(Pictures > Sticker)', 1800);
-      const u = side ? 1 - p[0] / W : p[0] / W, v = p[1] / HH;
-      edit(d => { (d.stickers = d.stickers || []).push({ src: pendingSticker, u, v, w: stickerW, side: both ? undefined : side }); d.custom = true; }); return;
+  const pts = new Map(); let gesture = null, act = null;
+  const toTex = (x, y) => [(x - ev.ox) / ev.s, (y - ev.oy) / ev.s];
+  const local = e => { const r = eCan.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  eCan.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { eCan.setPointerCapture(e.pointerId); } catch (_) {}
+    pts.set(e.pointerId, local(e));
+    if (pts.size === 2) {   // pinch: zoom and slide; undo a stroke that just started
+      if (act && act.kind === 'draw' && act.snap) { pl.putImageData(act.snap.paint, 0, 0); undo.pop(); refresh(); }
+      const [p1, p2] = [...pts.values()]; gesture = { d: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]), m: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], s: ev.s, ox: ev.ox, oy: ev.oy }; act = null; return;
     }
-    pushUndo(); drawing = p; stroke(p, [p[0] + 0.01, p[1]]); refresh();
+    if (pts.size > 2) return;
+    const [x, y] = local(e), [tx, ty] = toTex(x, y);
+    ensure();
+    if (tool === 'brush' || tool === 'erase') { pushUndo(); act = { kind: 'draw', last: [tx, ty], snap: undo[undo.length - 1] }; stroke([tx, ty], [tx + 0.01, ty]); refresh(); return; }
+    if (tool === 'move') {
+      if (sel && onHandle(sel, tx, ty)) { pushUndo(); const b = boxOf(sel); act = { kind: 'size', c: [b.cx, b.cy], d0: Math.hypot(tx - b.cx, ty - b.cy), v0: sel.type === 'text' ? sel.size : sel.w }; return; }
+      const it = hitItem(tx, ty);
+      if (it) { sel = it; pushUndo(); act = { kind: 'drag', it, du: (side ? 1 - tx / W : tx / W) - it.u, dv: ty / HH - it.v }; syncUI(); drawBig(); return; }
+      sel = null; syncUI(); act = { kind: 'pan', x, y, ox: ev.ox, oy: ev.oy }; drawBig(); return;
+    }
   });
-  can.addEventListener('pointermove', e => { if (!drawing) return; const p = toTex(e); stroke(drawing, p); drawing = p; refresh(); });
-  const end = () => { if (drawing) { drawing = null; if (designs[P.id]) designs[P.id].custom = true; dirty = true; scheduleSave(); } };
-  can.addEventListener('pointerup', end); can.addEventListener('pointercancel', end);
+  eCan.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, local(e));
+    if (gesture && pts.size >= 2) {
+      const [p1, p2] = [...pts.values()]; const d = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]), m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      const r = $('eStage').getBoundingClientRect(); const ns = Math.max(r.width * 0.5 / W, Math.min(12, gesture.s * d / gesture.d));
+      ev.ox = m[0] - (gesture.m[0] - gesture.ox) * ns / gesture.s; ev.oy = m[1] - (gesture.m[1] - gesture.oy) * ns / gesture.s; ev.s = ns; drawBig(); return;
+    }
+    if (!act) return; const [x, y] = local(e), [tx, ty] = toTex(x, y);
+    if (act.kind === 'draw') { stroke(act.last, [tx, ty]); act.last = [tx, ty]; refresh(); }
+    else if (act.kind === 'drag') { act.it.u = (side ? 1 - tx / W : tx / W) - act.du; act.it.v = ty / HH - act.dv; refresh(); }
+    else if (act.kind === 'size') { const k = Math.max(0.1, Math.hypot(tx - act.c[0], ty - act.c[1]) / Math.max(1, act.d0));
+      if (sel.type === 'text') sel.size = Math.min(1.2, Math.max(0.02, act.v0 * k)); else sel.w = Math.min(1.4, Math.max(0.01, act.v0 * k)); refresh(); }
+    else if (act.kind === 'pan') { ev.ox = act.ox + x - act.x; ev.oy = act.oy + y - act.y; drawBig(); }
+  });
+  const up = e => {
+    pts.delete(e.pointerId); if (pts.size < 2) gesture = null;
+    if (act && act.kind !== 'pan') { const d = designs[P.id]; if (d) d.custom = true; dirty = true; scheduleSave(); }
+    if (pts.size === 0) act = null;
+  };
+  eCan.addEventListener('pointerup', up); eCan.addEventListener('pointercancel', up);
+  eCan.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
 
   async function select(p) {
-    P = p; undo.length = 0; pl.clearRect(0, 0, W, 2 * HH);
+    P = p; undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
     const d = designs[P.id]; const im = d && await loadImg(d.paint); if (im) pl.drawImage(im, 0, 0, W, 2 * HH);
     view.dist = P.spec.span * 1.6; view.pitch = 0.22; dirty = false; $('pSaved').textContent = '';
     await redraw();
@@ -411,7 +671,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     await select(planes[id] || planes[Object.keys(planes)[0]]);
   }
   async function close() {
-    if (!open) return; if (dirty) await save(); open = false; root.hidden = true; document.body.classList.remove('painting');
+    if (!open) return; if (big) closeBig(); if (dirty) await save(); open = false; root.hidden = true; document.body.classList.remove('painting');
     ctx.camera.clearViewOffset(); ctx.camera.updateProjectionMatrix(); view.mode = prevMode; view.yaw = 0; view.pitch = prevMode === 'chase' ? 0.15 : 0;
     ctx.onClose && ctx.onClose();
   }
@@ -424,5 +684,5 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
       if (d) await apply(p, d);
     }
   }
-  return { open: openShop, close, camera, restoreAll, get isOpen() { return open; }, get plane() { return P; }, designs };
+  return { open: openShop, close, camera, restoreAll, get isOpen() { return open; }, get plane() { return P; }, designs, openBig, openText, openPic, get sel() { return sel; }, ev };
 }

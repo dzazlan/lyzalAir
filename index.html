@@ -1616,7 +1616,7 @@ const allReady = (async () => {
     fx = initFX({ THREE, scene, camera, renderer, sun, hemi, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND, groundAt, SUN_DIR, extraLights,
       ac: () => ac, flying, st, planes: () => Object.values(planes) });
   } catch (e) { console.error('fx', e); }
-  try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); await PAINT.restoreAll(); }
+  try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
   prog(1);
 })();

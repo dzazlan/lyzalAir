@@ -152,7 +152,7 @@ export function initTraffic(ctx) {
   const wakeTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
     for (let y = 0; y < 256; y++) { const f = 1 - y / 256; for (let x = 0; x < 64; x++) { const e = Math.abs(x - 32) / 32, edge = Math.exp(-Math.pow((e - (0.25 + 0.7 * y / 256)) * 9, 2)), core = Math.exp(-Math.pow(e * 6, 2)) * (1 - y / 120);
       const a = Math.max(0, Math.min(1, (edge * 0.85 + Math.max(0, core)) * f)); g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.fillRect(x, y, 1, 1); } }
-    const t = new THREE.CanvasTexture(c); return t; })();
+    const t = new THREE.CanvasTexture(c); t.flipY = false; return t; })();   // narrow end of the V at the stern, spreading out behind
   const boats = [];
   function waterPoint(X, Y) { const p = W2T(X, Y, 0); return groundAt(p.x, p.z).water; }
   function clearLine(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 80); for (let i = 1; i < n; i++) if (!waterPoint(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }

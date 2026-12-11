@@ -69,6 +69,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <button id="menuBtn" hidden>MENU</button><button id="mapBtn" hidden>MAP</button>
 
 <style>
+#rudder{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));width:300px;height:58px;border-radius:29px;background:var(--glass);border:3px solid rgba(255,255,255,.25);z-index:5;touch-action:none}
+#rudder[hidden]{display:none}
+#rKnob{position:absolute;left:50%;top:50%;width:70px;height:44px;margin:-22px 0 0 -35px;border-radius:22px;background:#f4f6f8;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#rudder span{position:absolute;inset:auto 0 -22px 0;text-align:center;font-size:13px;opacity:.85;pointer-events:none}
 #stick{position:fixed;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:170px;height:170px;border-radius:50%;background:var(--glass);border:3px solid rgba(255,255,255,.25);z-index:5;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:.92}
 #stick span{position:absolute;inset:auto 0 -26px 0;text-align:center;font-size:13px;opacity:.85}
@@ -102,6 +106,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #btns button:disabled{opacity:.35}
 .ctl[hidden]{display:none!important}
 </style>
+<div id="rudder" class="ctl" hidden><div id="rKnob"></div><span>Rudder</span></div>
 <div id="stick" class="ctl" hidden><div id="knob"></div><span id="stickLbl">Pull to climb</span></div>
 <div id="right" class="ctl" hidden>
 <div id="wipers" hidden><i></i><i></i></div>
@@ -795,6 +800,14 @@ const prettyDoor = n => n.replace(/^Door_/, '').replace(/_/g, ' ').replace(/\bL\
 
 // ------------------------------------------------------------------ input
 const input = { x: 0, y: 0, rud: 0, keys: {} };
+{ // rudder bar: slide left or right, springs back to the middle when you let go
+  const bar = $('rudder'), knob = $('rKnob'); let id = null, cx = 0; const R = 115;
+  const move = e => { const dx = Math.max(-R, Math.min(R, e.clientX - cx)); knob.style.transform = `translateX(${dx}px)`; input.rud = -dx / R; };
+  bar.addEventListener('pointerdown', e => { id = e.pointerId; bar.setPointerCapture(id); const r = bar.getBoundingClientRect(); cx = r.left + r.width / 2; move(e); });
+  bar.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; input.rud = 0; knob.style.transform = ''; };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+}
 let assist = store.get('assist', true), invert = store.get('invert', false);
 { // virtual stick
   const base = $('stick'), knob = $('knob'); let id = null, cx = 0, cy = 0;
@@ -839,7 +852,7 @@ function keyAxes() {
   if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1;
   if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1;
   if (k.ShiftLeft) st.thr = Math.min(1, st.thr + 0.01); if (k.ControlLeft) st.thr = Math.max(0, st.thr - 0.01);
-  return { x, y, rud: (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0), brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
+  return { x, y, rud: (k.KeyQ || k.KeyE) ? (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0) : input.rud, brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
 }
 
 // ------------------------------------------------------------------ flight model
@@ -922,8 +935,8 @@ function physics(dt, inp) {
     if (u !== 0 && Math.sign(u + du) !== Math.sign(u) && (inp.brake || Math.abs(thrustN(0)) < 1)) u = 0; else u += du;
     // steering (nose wheel / water rudder) and rudder at speed
     const dmax = (water ? 35 : 60) * D2R * (1 - Math.min(1, Math.abs(u) / 35)) + 4 * D2R;
-    const delta = inp.x * dmax, wb = s.span * 0.42;
-    st.yaw -= (u * Math.tan(delta) / wb) * dt; st.yaw += inp.rud * 0.3 * dt * Math.min(1, Math.abs(u) / 20);
+    const delta = Math.max(-1, Math.min(1, inp.x - inp.rud)) * dmax, wb = s.span * 0.42;
+    st.yaw -= (u * Math.tan(delta) / wb) * dt;
     { const right = tmp.set(-fh.z, 0, fh.x), xw = WIND.dot(right);   // crosswind pushes the tail: the nose weathervanes into the wind
       st.yaw += xw * (water ? 0.006 : 0.0012) * dt * Math.min(1, Math.abs(u) / 8) * (1 - Math.min(1, Math.abs(u) / (s.vr / KT))); }
     if (st.rollout) st.rev = Math.abs(u) > 18;                      // reverse during the roll-out, out again at taxi speed
@@ -1019,7 +1032,8 @@ function physics(dt, inp) {
   const BLIM = 45 * D2R;
   if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
   if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
-  const rRate = beta * 2.4 * Math.min(1, eff) + inp.rud * 0.15;
+  const rRate = beta * 2.4 * Math.min(1, eff) + inp.rud * 0.34 * Math.min(1, eff);
+  if (Math.abs(inp.x) < 0.06 && apBank === null) pRate -= inp.rud * 0.3 * Math.min(1, eff);   // rudder left = a little left bank
   st.w.lerp(new THREE.Vector3(-qRate, rRate, pRate), Math.min(1, dt * 6));
   const wl = st.w.length();
   if (wl > 1e-6) st.q.multiply(new THREE.Quaternion().setFromAxisAngle(st.w.clone().divideScalar(wl), wl * dt)).normalize();
@@ -1257,7 +1271,11 @@ function driveStep(dt, inp) {
   } else c.speed -= Math.sign(v) * Math.min(Math.abs(v), (0.5 + 0.0007 * v * v + (Math.abs(v) > limit ? 3 : 0)) * dt);
   c.rpm = Math.min(1.08, 0.12 + Math.abs(c.speed) / limit * 0.9);
   driveHud(c); engineTone(c, gas);
-  c.yaw -= inp.x * 0.9 * dt * Math.max(-1, Math.min(1, c.speed / 4)) * Math.min(1, 5 / c.len + 0.3) / (1 + Math.abs(c.speed) / 30);
+  { // front wheels steer up to 38 degrees when slow, less at speed; tyre grip caps how hard it can turn
+    const wb = Math.max(2.4, c.len * 0.6), v = c.speed, dmax = (38 - 18 * Math.min(1, Math.abs(v) / 35)) * D2R;
+    let w = v * Math.tan(Math.max(-1, Math.min(1, -c.steer)) * dmax) / wb;
+    const grip = c.len > 8 ? 9 : 18, wMax = grip / Math.max(1, Math.abs(v)); w = Math.max(-wMax, Math.min(wMax, w));   // cars grip hard (game feel), buses and lorries less
+    c.yaw -= w * dt; }
   const dir = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
   const move = dir.clone().multiplyScalar(c.speed * dt);
   if (Math.abs(c.speed) > 0.01 && blocked(c.g.position, move.clone().normalize().multiplyScalar(1), Math.abs(c.speed * dt) + c.len * 0.5 + 0.3, blockMeshes.concat(...nearPlanes(c.g.position).map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40)))) c.speed = 0;
@@ -1439,7 +1457,7 @@ function showControls(mode) {
   if (MAP) MAP.setMini(mode === 'fly');
   const fly = mode === 'fly';
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
-  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP', 'bSw'].forEach(id => $(id).hidden = !fly);
+  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'rudder'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
   ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive'); $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);

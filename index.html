@@ -80,15 +80,36 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #btns{display:grid;grid-template-columns:repeat(2,86px);gap:8px}
 #btns button{height:56px;border-radius:14px;background:var(--glass);font:700 18px "Barlow Condensed";letter-spacing:.02em}
 #btns button.on{background:var(--acc)}
+#swPanel{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 70px);transform:translateX(-50%);z-index:12;background:linear-gradient(#3a4148,#2a3036);border:2px solid #1a1f23;border-radius:18px;padding:12px 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-family:"Barlow Condensed",sans-serif;color:#e9eef1}
+#swPanel[hidden]{display:none}
+#swPanel h3{margin:0 0 8px;font:700 18px "Barlow Condensed";letter-spacing:.08em;color:#ffd23f;display:flex;justify-content:space-between;align-items:center}
+#swPanel h3 button{background:#e2624c;border:0;color:#fff;border-radius:10px;min-height:36px;padding:0 12px;font:700 16px "Barlow Condensed"}
+#swPanel .grid{display:grid;grid-template-columns:repeat(4,92px);gap:10px}
+#swPanel .sw{background:#1f2428;border:1px solid #11161a;border-radius:12px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;color:#e9eef1}
+#swPanel .sw .lever{width:22px;height:46px;border-radius:11px;background:#0d1114;position:relative;box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+#swPanel .sw .lever::after{content:"";position:absolute;left:2px;width:18px;height:22px;border-radius:9px;background:linear-gradient(#f4f6f8,#aab3ba);top:22px;transition:top .15s}
+#swPanel .sw.on .lever::after{top:2px;background:linear-gradient(#fff3b0,#ffd23f)}
+#swPanel .sw .lamp{width:10px;height:10px;border-radius:50%;background:#444}
+#swPanel .sw.on .lamp{background:#5dff6a;box-shadow:0 0 8px #5dff6a}
+#swPanel .sw.busy .lamp{background:#ffb000;box-shadow:0 0 8px #ffb000}
+#swPanel .sw span{font:700 14px "Barlow Condensed";text-align:center;line-height:1.05}
+#wipers{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+#wipers[hidden]{display:none}
+#wipers i{position:absolute;bottom:-4vh;width:6px;height:62vh;background:#111;border-radius:3px;transform-origin:50% 100%;animation:wipe 1.4s ease-in-out infinite alternate}
+#wipers i:nth-child(1){left:30%}#wipers i:nth-child(2){left:68%}
+@keyframes wipe{from{transform:rotate(-62deg)}to{transform:rotate(18deg)}}
+
 #btns button:disabled{opacity:.35}
 .ctl[hidden]{display:none!important}
 </style>
 <div id="stick" class="ctl" hidden><div id="knob"></div><span id="stickLbl">Pull to climb</span></div>
 <div id="right" class="ctl" hidden>
+<div id="wipers" hidden><i></i><i></i></div>
+<div id="swPanel" hidden><h3>COCKPIT SWITCHES <button id="swClose">Close</button></h3><div class="grid" id="swGrid"></div></div>
   <div id="btns">
     <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button>
     <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
-    <button id="bDoors">DOORS</button><button id="bCam">CAMERA</button>
+    <button id="bDoors">DOORS</button><button id="bCam">CAMERA</button><button id="bSw" hidden style="font-size:15px">SWITCHES</button>
     <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button><button id="bGearUp" hidden>&#9650;</button><button id="bAuto" hidden>AUTO</button><button id="bGearDn" hidden>&#9660;</button>
     <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bJump" hidden>JUMP</button>
   </div>
@@ -169,6 +190,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="row"><select id="soundSel"></select></div>
     <h2>Flying help</h2>
     <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
+    <h2>Graphics</h2>
+    <div class="chips" id="gfxChips"><button data-gfx="low">Low (fast)</button><button data-gfx="medium">Medium</button><button data-gfx="high">High (pretty)</button></div>
+    <h2>Traffic</h2>
+    <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy</button></div>
     <h2>Time of day</h2>
     <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
     <div class="row" style="align-items:center;gap:12px"><input type="range" id="todSlider" min="0" max="24" step="0.05" style="flex:1;height:40px"><b id="todLbl" style="min-width:64px">10:30</b></div>
@@ -211,6 +236,7 @@ import { initPaint } from './paint.js';
 import { buildAtolls } from './islands.js';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
+import { initTraffic } from './traffic.js';
 import { engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
@@ -435,7 +461,7 @@ function buildOcean() {
 }
 
 // ------------------------------------------------------------------ Sh. Funadhoo: island, lagoon, town and its domestic airport (VRCF)
-let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null;
+let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
 async function loadWorld() {
@@ -705,14 +731,14 @@ function parkAtStand(P) {
 }
 function setPose(pos, headingDeg, ground = true) {
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
-  st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined;
+  st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
 // hand the controls to plane P, starting from wherever it is standing
 function takeControl(P) {
   ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
-  st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.ground = true; st.water = P.water; st.thr = 0; st.flaps = 0; st.rev = false; st.ap = false; st.crashed = false; st.vsHold = undefined; st.thHold = undefined;
+  st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.ground = true; st.water = P.water; st.thr = 0; st.flaps = 0; st.rev = false; st.ap = false; st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
   st.eng = { n: 0, rev: 0 }; st.app = null; st.rollout = null; st.abActive = false;
   setGear(true, true, P);
 }
@@ -812,7 +838,7 @@ function keyAxes() {
   if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1;
   if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1;
   if (k.ShiftLeft) st.thr = Math.min(1, st.thr + 0.01); if (k.ControlLeft) st.thr = Math.max(0, st.thr - 0.01);
-  return { x, y, rud: (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0), brake: st.brake || !!k.KeyB || !!k.Space };
+  return { x, y, rud: (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0), brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
 }
 
 // ------------------------------------------------------------------ flight model
@@ -1244,7 +1270,8 @@ function driveStep(dt, inp) {
 const view = { mode: 'chase', yaw: 0, pitch: 0.15, dist: 30 };
 let seated = null, lookInvert = store.get('lookInvert', false);     // { P, s, back } while sitting
 const flying = () => view.mode === 'chase' || view.mode === 'cockpit' || view.mode === 'tower';
-const CAMS = ['chase', 'cockpit', 'tower'];
+const CAMS = ['chase', 'cockpit', 'wing', 'tail', 'flyby', 'tower'];
+const flyby = { pos: new THREE.Vector3(), set: false };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const chase = { hd: null, for: null, last: new THREE.Vector3(), floor: -10 };
 function cameraShake() {   // a gentle rumble on the runway and buffet near the stall: cockpit only, slow enough for 60 frames a second
@@ -1284,6 +1311,30 @@ function updateCamera(dt) {
     camera.quaternion.copy(q); camera.fov = 68; camera.near = 0.05; camera.updateProjectionMatrix(); return;
   }
   camera.near = 0.3;
+  if (view.mode === 'wing' || view.mode === 'tail') {   // fixed to the plane
+    if (!ac.wingBox) { const inv = new THREE.Matrix4().copy(r.matrixWorld).invert(), b = new THREE.Box3(), all = new THREE.Box3();
+      r.traverse(o => { if (!o.isMesh || o.userData.fx) return; let n = o, w = false; while (n && n !== r) { if (/^Wing/.test(n.name)) w = true; n = n.parent; }
+        const bb = new THREE.Box3().setFromObject(o).applyMatrix4(inv); all.union(bb); if (w) b.union(bb); });
+      ac.wingBox = b.isEmpty() ? new THREE.Box3(new THREE.Vector3(-ac.spec.span / 2, 0, -2), new THREE.Vector3(ac.spec.span / 2, 1, 2)) : b; ac.allBox = all; }
+    const wb = ac.wingBox, ab = ac.allBox, lp = new THREE.Vector3(), lt = new THREE.Vector3();
+    if (view.mode === 'wing') { const zc = (wb.min.z + wb.max.z) / 2; lp.set(ac.spec.span * 0.07 + 1.2, wb.max.y + 1.1, zc - 3.5); lt.set(ac.spec.span * 0.42, wb.max.y - 0.2, zc + 6); }
+    else { lp.set(0, ab.max.y + 2.5 + ac.spec.span * 0.05, ab.min.z - ac.spec.span * 0.55); lt.set(0, ab.max.y * 0.4, ab.max.z * 0.5); }
+    lt.x += Math.sin(view.yaw) * 10; lt.y += view.pitch * 10;
+    camera.position.copy(lp).applyQuaternion(r.quaternion).add(r.position);
+    camera.up.set(0, 1, 0).applyQuaternion(r.quaternion); camera.lookAt(lt.applyQuaternion(r.quaternion).add(r.position)); camera.up.set(0, 1, 0);
+    camera.fov = view.mode === 'wing' ? 62 : 55; camera.updateProjectionMatrix(); return;
+  }
+  if (view.mode === 'flyby') {   // a camera left beside the flight path; the plane flies past, then it moves ahead again
+    const v = st.vel.length() > 3 ? st.vel.clone().normalize() : new THREE.Vector3(0, 0, 1).applyQuaternion(r.quaternion);
+    const rel = flyby.pos.clone().sub(r.position);
+    if (!flyby.set || rel.length() > 900 || (rel.dot(v) < -120)) {
+      const side = new THREE.Vector3(-v.z, 0, v.x).normalize().multiplyScalar((Math.random() < 0.5 ? -1 : 1) * (25 + ac.spec.span));
+      flyby.pos.copy(r.position).addScaledVector(v, 280 + st.vel.length() * 4).add(side); flyby.pos.y += 6 + Math.random() * 10;
+      flyby.pos.y = Math.max(flyby.pos.y, groundAt(flyby.pos.x, flyby.pos.z).y + 2.5); flyby.set = true;
+    }
+    camera.position.copy(flyby.pos); camera.lookAt(r.position);
+    const d = camera.position.distanceTo(r.position); camera.fov = Math.max(8, Math.min(60, 2 * Math.atan(ac.spec.span * 1.3 / d) / D2R)); camera.updateProjectionMatrix(); return;
+  }
   if (view.mode === 'tower') {
     camera.position.copy(B2T(-470, -640, 45)); camera.lookAt(r.position);
     const d = camera.position.distanceTo(r.position); camera.fov = Math.max(4, Math.min(60, 2 * Math.atan(ac.spec.span * 1.6 / d) / D2R)); camera.updateProjectionMatrix(); return;
@@ -1387,7 +1438,7 @@ function showControls(mode) {
   if (MAP) MAP.setMini(mode === 'fly');
   const fly = mode === 'fly';
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
-  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP'].forEach(id => $(id).hidden = !fly);
+  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP', 'bSw'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
   ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive'); $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
@@ -1422,6 +1473,8 @@ $('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false
 function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
+  document.querySelectorAll('#gfxChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.gfx === gfxLevel));
+  document.querySelectorAll('#trafChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.traf === trafLevel));
   if (fx) { const e = fx.env, hh = Math.floor(e.hour), mm = Math.round((e.hour - hh) * 60) % 60;
     $('todSlider').value = e.hour; $('todLbl').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
     document.querySelectorAll('#todChips button').forEach(b => b.setAttribute('aria-pressed', Math.abs(fx.PRESETS[b.dataset.tod] - e.hour) < 0.05));
@@ -1436,6 +1489,25 @@ $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b &
 $('todSlider').oninput = e => { if (fx) { fx.setHour(+e.target.value); renderMenu(); } };
 $('cloudChips').onclick = e => { const b = e.target.closest('[data-cl]'); if (b && fx) { fx.setClouds(b.dataset.cl); renderMenu(); } };
 $('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b && fx) { fx.setWind(+b.dataset.wind); renderMenu(); } };
+// ---- graphics presets: sharpness, shadows, how far detail is drawn, how much traffic
+const GFX = { low: { pr: 1, shadows: false, map: 1024, isl: [3500, 18000], apt: 6000 }, medium: { pr: TOUCH ? 1.25 : 1.5, shadows: true, map: 1536, isl: [6000, 26000], apt: 9000 },
+              high: { pr: TOUCH ? 1.75 : 2, shadows: true, map: 2048, isl: [9000, 32000], apt: 12000 } };
+const TRAF = [[0, 0], [3, 6], [6, 12]];
+let gfxLevel = store.get('gfx', 'medium'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000;
+function applyGfx() {
+  const g = GFX[gfxLevel] || GFX.medium;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, g.pr)); resize();
+  if (renderer.shadowMap.enabled !== g.shadows || sun.shadow.mapSize.x !== g.map) {
+    renderer.shadowMap.enabled = g.shadows; store.set('shadows', g.shadows);
+    if (sun.shadow.mapSize.x !== g.map) { sun.shadow.mapSize.set(g.map, g.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
+  }
+  if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
+  APT_DETAIL = g.apt;
+  if (TRAFFIC) TRAFFIC.setCounts(...TRAF[trafLevel]);
+}
+$('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; store.set('gfx', gfxLevel); applyGfx(); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
+$('trafChips').onclick = e => { const b = e.target.closest('[data-traf]'); if (!b) return; trafLevel = +b.dataset.traf; store.set('traffic', trafLevel); applyGfx(); renderMenu(); };
 $('lightChips').onclick = e => { const b = e.target.closest('[data-light]'); if (b && fx) { fx.setLight(b.dataset.light, !fx.env.lights[b.dataset.light]); renderMenu(); } };
 $('optAB').onclick = () => { st.autobrake = ((st.autobrake || 0) + 1) % 4; store.set('autobrake', st.autobrake); renderMenu(); };
 $('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };
@@ -1451,7 +1523,26 @@ $('bRev').onclick = () => { if (!st.ground) return toast('Reverse only on the gr
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
 $('bGear').onclick = () => { if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
 $('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = view.mode === 'chase' ? 0.15 : 0;
-  toast({ chase: 'Chase camera', cockpit: 'Cockpit', tower: 'Control tower' }[view.mode], 900); };
+  flyby.set = false; toast({ chase: 'Chase camera', cockpit: 'Cockpit', wing: 'Wing view', tail: 'Tail camera', flyby: 'Fly-by camera', tower: 'Control tower' }[view.mode], 900); };
+
+
+// ---- cockpit switch panel: engines, lights, seatbelt sign, parking brake, wipers
+const SWITCHES = [['eng', 'ENGINES'], ['landing', 'LANDING LIGHTS'], ['nav', 'NAV LIGHTS'], ['beacon', 'BEACON'], ['strobe', 'STROBES'], ['belt', 'SEATBELT SIGN'], ['park', 'PARKING BRAKE'], ['wipers', 'WIPERS']];
+function swState(k) { if (k === 'eng') return !st.engOff; if (k === 'belt') return !!st.belt; if (k === 'park') return !!st.parkBrake; if (k === 'wipers') return !!st.wipers; return !!(fx && fx.env.lights[k]); }
+function chime() { if (!actx) return; const t = actx.currentTime; [[880, 0], [660, 0.42]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d + 1.1); o.connect(g); g.connect(actx.destination); o.start(t + d); o.stop(t + d + 1.2); }); }
+function renderSwitches() {
+  $('swGrid').innerHTML = SWITCHES.map(([k, l]) => `<button class="sw${swState(k) ? ' on' : ''}${k === 'eng' && st.engStart > 0 ? ' busy' : ''}" data-sw="${k}"><i class="lamp"></i><i class="lever"></i><span>${k === 'eng' && st.engStart > 0 ? 'STARTING…' : l}</span></button>`).join('');
+}
+$('swGrid').onclick = e => { const b = e.target.closest('[data-sw]'); if (!b) return; const k = b.dataset.sw;
+  if (k === 'eng') { if (st.engOff) { st.engOff = false; st.engStart = 5; toast('Starting engines…', 1500); } else { st.engOff = true; st.engStart = 0; st.thr = 0; toast('Engines off', 1200); } }
+  else if (k === 'belt') { st.belt = !st.belt; chime(); toast(st.belt ? 'Seatbelt sign ON: please fasten your seatbelts' : 'Seatbelt sign off', 1600); }
+  else if (k === 'park') { st.parkBrake = !st.parkBrake; toast(st.parkBrake ? 'Parking brake set' : 'Parking brake released', 1000); }
+  else if (k === 'wipers') { st.wipers = !st.wipers; }
+  else if (fx) fx.setLight(k, !fx.env.lights[k]);
+  renderSwitches(); };
+$('bSw').onclick = () => { const p = $('swPanel'); p.hidden = !p.hidden; if (!p.hidden) renderSwitches(); };
+$('swClose').onclick = () => { $('swPanel').hidden = true; };
 
 // ---- autopilot
 const round = (v, n) => Math.round(v / n) * n;
@@ -1658,7 +1749,7 @@ function frame(ts) {
       animateSurfaces(flyInp, dt);
     }
     for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down
-      const spin = P.actions[P.spec.spin], target = P === ac && flying() ? 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2 : 0;
+      const spin = P.actions[P.spec.spin], target = P === ac && flying() ? (st.engOff ? 0 : st.engStart > 0 ? 0.7 * (1 - st.engStart / 5) : 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2) : 0;
       P.spinTS += (target - P.spinTS) * Math.min(1, dt * (target > P.spinTS ? 1.5 : 0.6)); if (spin) spin.timeScale = P.spinTS < 0.01 ? 0 : P.spinTS;
       P.mixer.update(dt);
       const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if (P.interior[0] && P.interior[0].visible === far) P.interior.forEach(m => m.visible = !far);
@@ -1675,10 +1766,12 @@ function frame(ts) {
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
-    for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > 9000; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
+    for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
     if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
-    if (MISSIONS) MISSIONS.update(dt); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
+    if (st.engStart > 0) { st.engStart -= dt; if (st.engStart <= 0) { st.engStart = 0; toast('Engines running', 1200); } if (!$('swPanel').hidden) renderSwitches(); }
+    { const w = !!st.wipers && view.mode === 'cockpit' && flying(); if ($('wipers').hidden === w) $('wipers').hidden = !w; }
+    if (MISSIONS) MISSIONS.update(dt); if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.render(scene, camera);
 }
@@ -1710,6 +1803,10 @@ const allReady = (async () => {
       state: () => ({ flying: flying(), ground: st.ground, speed: st.vel.length(), speedKt: st.vel.length() * KT, X: st.pos.x, Y: -st.pos.z, agl: st.agl || 0, water: !!st.surfWater, pos: st.pos }) });
     window.MISSION_MARKS = () => MISSIONS.marks(); window.__MIS = MISSIONS;
   } catch (e) { console.error('missions', e); }
+  try {
+    TRAFFIC = initTraffic({ THREE, scene, planes, FLEET, MIN_RWY, ILS: () => ILS, AIRPORTS, places: () => (ATOLLS ? ATOLLS.places : []), groundAt, WATER_Y, camera, st, flyingPlane: () => flying() });
+    window.__TRAFFIC = TRAFFIC; applyGfx();
+  } catch (e) { console.error('traffic', e); }
   for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads
   // after every plane is in: surfaces, reflections, lights and the ILS
   ILS = buildILS({ LAYOUT, FND: APTS, groundAt, B2T });

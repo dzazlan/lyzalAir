@@ -307,13 +307,13 @@ export function initFX(ctx) {
     const n = L.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), siz = new Float32Array(n);
     L.forEach((l, i) => { pos.set([l.p.x, l.p.y, l.p.z], i * 3); siz[i] = l.s; });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size', new THREE.BufferAttribute(siz, 1));
-    const lights = new THREE.Points(g, glowMat); lights.frustumCulled = false; lights.renderOrder = 6; root.add(lights);
+    const lights = new THREE.Points(g, glowMat); lights.frustumCulled = false; lights.renderOrder = 6; lights.userData.fx = true; root.add(lights);
     // landing light: a real spotlight plus a faint light cone, used at dusk and night
     const coneG = new THREE.CylinderGeometry(0.15, 7, 60, 18, 6, true); coneG.translate(0, -30, 0); coneG.rotateX(-Math.PI / 2 + 0.1);
     { const pa = coneG.attributes.position, cc = new Float32Array(pa.count * 3);   // bright at the lamp, fading to nothing at the far end
       for (let i = 0; i < pa.count; i++) { const f = Math.pow(1 - Math.min(1, pa.getZ(i) / 60), 2); cc.set([f, f * 0.96, f * 0.86], i * 3); } coneG.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }
     const cone = new THREE.Mesh(coneG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true }));
-    cone.position.copy(L[7].p); root.add(cone);
+    cone.position.copy(L[7].p); cone.userData.fx = true; root.add(cone);
     // propeller blur discs, faded in as the props speed up
     const discs = [];
     for (const pr of props) {
@@ -324,7 +324,7 @@ export function initFX(ctx) {
       const d = new THREE.Mesh(new THREE.CircleGeometry(rad, 40), discMat()); d.renderOrder = 7;
       d.position.copy(ctr);
       if (axis === 'x') d.rotation.y = Math.PI / 2; else if (axis === 'y') d.rotation.x = Math.PI / 2;
-      root.add(d); discs.push(d);
+      d.userData.fx = true; root.add(d); discs.push(d);
     }
     const fx = { lights, L, cone, discs, lnd: L[7].p.clone() };
     planeFX.set(P, fx); return fx;

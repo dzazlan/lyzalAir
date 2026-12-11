@@ -75,3 +75,13 @@ If you get too slow, the nose lowers by itself (unless you hold the stick fully 
 
 The Dash 8s, the air ambulance, the Twin Otter and the new planes use a shared window builder (`wintools.py` in the build folder):
 each pane follows the curved skin, the glass is curved, and every pane has an even black frame, matching the ATR and Airbus.
+
+
+## Traffic and polish
+
+- **Traffic:** other planes land, take off and fly over near you (any plane from the fleet, on runways long enough for it), and boats
+  (dhonis, speedboats, ferries, fishing boats) sail between the islands with wakes. MENU > Traffic: None / Some / Busy.
+- **Cameras:** CAMERA cycles chase, cockpit, wing view, tail camera, fly-by (a camera beside the flight path) and control tower.
+- **Cockpit switches:** the SWITCHES button opens a switch panel: engines (with a start-up), landing, nav, beacon and strobe lights,
+  seatbelt sign (with a chime), parking brake and windscreen wipers.
+- **Graphics:** MENU > Graphics: Low (fast), Medium, High (pretty) sets sharpness, shadows and how far island detail is drawn.

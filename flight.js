@@ -13,13 +13,14 @@ export function engineStep(st, spec, dt) {
   const revTarget = st.rev && st.ground ? 1 : 0;
   e.rev += (revTarget - e.rev) * Math.min(1, dt / 0.9);
   // in reverse, the throttle sets reverse power; going in or out of reverse passes through idle first
-  const want = Math.abs(revTarget - e.rev) > 0.15 ? 0 : st.thr;
+  const want = st.engOff || st.engStart > 0 ? 0 : Math.abs(revTarget - e.rev) > 0.15 ? 0 : st.thr;
   const tau = want > e.n ? ENGINE.tauUp(spec) : ENGINE.tauDown(spec);
   e.n += (want - e.n) * Math.min(1, dt / tau);
   return e;
 }
 // effective power for thrust (idle is a little above zero), signed by reverse
 export function enginePower(st, spec) {
+  if (st.engOff || st.engStart > 0) return 0;          // engines switched off (or still starting)
   const e = st.eng || { n: st.thr, rev: 0 }, p = ENGINE.idle(spec) + (1 - ENGINE.idle(spec)) * e.n;
   return p * (1 - e.rev) - p * e.rev * 0.55;
 }

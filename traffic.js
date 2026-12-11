@@ -1,0 +1,204 @@
+// traffic.js - other planes and boats around the player, so the islands feel busy.
+// Planes: arrivals land on the nearest runway that suits them, departures take off and climb away, and overflights cross the sky.
+// Boats: dhonis, speedboats and ferries sail between islands. Everything is spawned near the camera and removed when far away.
+export function initTraffic(ctx) {
+  const { THREE, scene, planes, FLEET, MIN_RWY, ILS, AIRPORTS, places, groundAt, WATER_Y, camera, st, flyingPlane } = ctx;
+  const D2R = Math.PI / 180, KT = 1.9438;
+  const counts = { planes: 4, boats: 8 };
+  const W2T = (X, Y, h) => new THREE.Vector3(X, h, -Y);
+  const yawOf = hdg => Math.PI - hdg * D2R;            // compass heading -> plane yaw (nose is local +Z)
+  const INTERIOR = /^(Cabin_|Cockpit_|Lavatory|Galley|Cargo_Pallet|Boarding_Stairs)/;
+
+  // ------------------------------------------------------------ a copy of a parked plane to fly around
+  const pool = new Map();     // model id -> spare copies
+  function makeCopy(id) {
+    const P = planes[id]; if (!P) return null;
+    const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true; return spare; }
+    const root = P.root.clone(true);
+    const drop = [];
+    root.traverse(o => { if (o.userData.fx || o.isPoints || INTERIOR.test(o.name)) drop.push(o); if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    drop.forEach(o => o.parent && o.parent.remove(o));
+    const mixer = new THREE.AnimationMixer(root); let spin = null, gear = null;
+    const sa = P.actions[P.spec.spin]; if (sa) { spin = mixer.clipAction(sa.getClip()); spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 2.4; }
+    const ga = P.actions.GearRetract; if (ga) { gear = mixer.clipAction(ga.getClip()); gear.setLoop(THREE.LoopOnce); gear.clampWhenFinished = true; gear.play(); gear.paused = true; gear.time = 0; }
+    for (const n in P.actions) if (/_Open$/.test(n)) { /* doors stay shut */ }
+    const lights = beaconLights(root, P);
+    scene.add(root);
+    return { id, root, mixer, spin, gear, P, lights };
+  }
+  function release(c) { c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); pool.get(c.id).push(c); }
+  // small blinking nav / beacon / strobe glows so traffic shows at dusk and night
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  function sprite(color, s) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.setScalar(s); return m; }
+  function beaconLights(root, P) {
+    const half = P.spec.span / 2 - 0.1, out = [];
+    const add = (c, x, y, z, s, kind) => { const sp = sprite(c, s); sp.position.set(x, y, z); root.add(sp); out.push({ sp, kind }); };
+    add('#ff2a2a', half, 0.8, -1, 1.2, 'nav'); add('#2aff4a', -half, 0.8, -1, 1.2, 'nav');
+    add('#ff3030', 0, 2.2, -2, 1.4, 'beacon'); add('#ffffff', half, 0.8, -1.4, 2.2, 'strobe'); add('#ffffff', -half, 0.8, -1.4, 2.2, 'strobe');
+    return out;
+  }
+
+  // ------------------------------------------------------------ runways near the player
+  function runways() {
+    const A = AIRPORTS();
+    return ILS().map(L => { const ap = A.find(a => L.name.startsWith(a.name)); return ap ? { L, len: ap.len, ap } : null; }).filter(Boolean);
+  }
+  const fitting = len => Object.keys(FLEET).filter(id => planes[id] && (MIN_RWY[id] || 0) <= len && id !== 'Dash8-Amb');
+
+  // ------------------------------------------------------------ AI planes
+  const ai = [];
+  function playerPos() { return flyingPlane() ? st.pos : camera.position; }
+  function busyRunway(R) {   // the player is on or right next to this runway
+    const p = playerPos(), X = p.x, Y = -p.z, h = R.L.hdg * D2R, dx = X - R.L.thrX, dy = Y - R.L.thrY;
+    const along = dx * Math.sin(h) + dy * Math.cos(h), cross = dx * Math.cos(h) - dy * Math.sin(h);
+    return along > -4000 && along < R.len + 1500 && Math.abs(cross) < 250 && p.y - groundAt(p.x, p.z).y < 400;
+  }
+  function spawnPlane() {
+    const p = playerPos(), X = p.x, Y = -p.z;
+    const rws = runways().map(R => ({ R, d: Math.hypot(R.L.thrX - X, R.L.thrY - Y) })).filter(o => o.d < 22000).sort((a, b) => a.d - b.d);
+    const r = Math.random();
+    if (rws.length && r < 0.7) {
+      const R = rws[Math.floor(Math.random() * Math.min(3, rws.length))].R;
+      if (busyRunway(R) || ai.some(a => a.R === R && a.mode !== 'cruise')) return;
+      const ids = fitting(R.len); if (!ids.length) return;
+      const id = ids[Math.floor(Math.random() * ids.length)], c = makeCopy(id); if (!c) return;
+      const s = FLEET[id], h = R.L.hdg * D2R, fx = Math.sin(h), fy = Math.cos(h), gy = R.L.aimY3;
+      if (r < 0.38) {   // arrival: 12 km out on the extended centreline, 3 degrees
+        const dist = 12000, ax = R.L.aimX - fx * dist, ay = R.L.aimY - fy * dist;
+        ai.push({ c, mode: 'arrive', R, X: ax, Y: ay, h: gy + c.P.gearH + Math.tan(3 * D2R) * dist, hdg: R.L.hdg, v: s.vs0 * 1.3 / KT, vs: 0, pitch: 0.03, bank: 0, gearDown: true, t: 0 });
+      } else {          // departure: lined up on the runway, rolling
+        const a = { c, mode: 'depart', R, X: R.L.thrX + fx * 40, Y: R.L.thrY + fy * 40, h: gy + c.P.gearH, hdg: R.L.hdg, v: 3, vs: 0, pitch: 0, bank: 0, gearDown: true, t: 0, turn: (Math.random() - 0.5) * 140 };
+        ai.push(a);
+      }
+    } else {            // overflight: cross the sky at a random height
+      const ids = Object.keys(FLEET).filter(id => planes[id] && id !== 'Dash8-Amb'); const id = ids[Math.floor(Math.random() * ids.length)];
+      const c = makeCopy(id); if (!c) return;
+      const a0 = Math.random() * Math.PI * 2, d0 = 9000 + Math.random() * 3000, hdg = (a0 / D2R + 180 + (Math.random() - 0.5) * 60 + 360) % 360;
+      const sea = FLEET[id].sea, alt = sea ? 250 + Math.random() * 300 : FLEET[id].jet ? 2500 + Math.random() * 4000 : 900 + Math.random() * 2000;
+      ai.push({ c, mode: 'cruise', X: X + Math.sin(a0) * d0, Y: Y + Math.cos(a0) * d0, h: WATER_Y + alt, hdg, v: (FLEET[id].jet ? 230 : FLEET[id].sea ? 120 : 190) / KT, vs: 0, pitch: 0.02, bank: 0, gearDown: false, t: 0 });
+    }
+  }
+  function setGear(a, down) { a.gearDown = down; }
+  function gearStep(a, dt) {      // 0 = down, 1 = up; the clip is posed by hand
+    const g = a.c.gear; if (!g) return; a.gp = a.gp === undefined ? (a.gearDown ? 0 : 1) : a.gp;
+    a.gp += ((a.gearDown ? 0 : 1) - a.gp) > 0 ? Math.min(dt / 6, 1 - a.gp) : -Math.min(dt / 6, a.gp);
+    g.paused = true; g.time = a.gp * g.getClip().duration;
+  }
+  function stepPlane(a, dt) {
+    const s = FLEET[a.c.id]; a.t += dt; let want = { hdg: a.hdg, vs: 0, v: a.v, pitch: 0.03 };
+    if (a.mode === 'arrive') {
+      const L = a.R.L, h = L.hdg * D2R, fx = Math.sin(h), fy = Math.cos(h), along = -((a.X - L.aimX) * fx + (a.Y - L.aimY) * fy);
+      const cross = (a.X - L.aimX) * fy - (a.Y - L.aimY) * fx, ground = L.aimY3 + a.c.P.gearH;
+      want.hdg = L.hdg - Math.max(-20, Math.min(20, cross * 0.02));
+      if (!a.onGround) {
+        const gs = ground + Math.max(0, along) * Math.tan(3 * D2R), hAgl = a.h - ground;
+        want.vs = Math.max(-6, Math.min(1, (gs - a.h) * 0.4 - a.v * Math.tan(3 * D2R)));
+        want.v = s.vs0 * (hAgl < 15 ? 1.12 : 1.3) / KT; want.pitch = hAgl < 12 ? 0.08 : 0.03;
+        if (hAgl < 12) want.vs = -0.9;
+        if (a.h <= ground + 0.05) { a.onGround = true; a.h = ground; }
+      } else { want.vs = 0; a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH; a.v = Math.max(0, a.v - 2.4 * dt); want.v = a.v; want.pitch = 0; if (a.v < 7) return false; }
+    } else if (a.mode === 'depart') {
+      const vr = s.vr / KT;
+      if (!a.air) { a.v += (s.jet ? 2.0 : 2.6) * dt; want.v = a.v; want.pitch = a.v > vr * 0.95 ? Math.min(0.14, (a.pitch || 0) + 0.05 * dt) : 0; a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH;
+        if (a.v > vr * 1.05) { a.air = true; a.vs = 1; } }
+      else { want.v = Math.min(vr * 1.6, a.v + 1.2 * dt); want.vs = 8; want.pitch = 0.12; const agl = a.h - a.R.L.aimY3;
+        if (agl > 25) setGear(a, false);
+        if (agl > 180) want.hdg = a.R.L.hdg + a.turn; if (agl > 900) { want.vs = 2; want.pitch = 0.05; } }
+    } else { want.vs = 0; }
+    // follow the wanted heading with a gentle bank
+    let dh = ((want.hdg - a.hdg + 540) % 360) - 180;
+    const rate = Math.max(-3, Math.min(3, dh * 0.4));          // deg / s
+    a.hdg = (a.hdg + rate * dt + 360) % 360; a.bank += ((a.onGround || (a.mode === 'depart' && !a.air) ? 0 : -rate * 0.12) - a.bank) * Math.min(1, dt * 1.5);
+    a.v += (want.v - a.v) * Math.min(1, dt * 0.5); a.vs += (want.vs - a.vs) * Math.min(1, dt * 0.8); a.pitch += (want.pitch - a.pitch) * Math.min(1, dt * 1.2);
+    const hr = a.hdg * D2R; a.X += Math.sin(hr) * a.v * dt; a.Y += Math.cos(hr) * a.v * dt; if (!a.onGround && (a.mode !== 'depart' || a.air)) a.h += a.vs * dt;
+    const r = a.c.root; r.position.copy(W2T(a.X, a.Y, a.h)); r.quaternion.setFromEuler(new THREE.Euler(-a.pitch, yawOf(a.hdg), a.bank, 'YXZ'));
+    gearStep(a, dt); a.c.mixer.update(dt);
+    const p = playerPos(); if (Math.hypot(r.position.x - p.x, r.position.z - p.z) > 26000) return false;
+    return true;
+  }
+
+  // ------------------------------------------------------------ boats
+  const BMAT = { white: new THREE.MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.6 }), wood: new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: 0.8 }),
+    blue: new THREE.MeshStandardMaterial({ color: '#1f6fb8', roughness: 0.5 }), red: new THREE.MeshStandardMaterial({ color: '#c8322b', roughness: 0.6 }),
+    dark: new THREE.MeshStandardMaterial({ color: '#20262c', roughness: 0.4 }), glass: new THREE.MeshStandardMaterial({ color: '#2b4d66', roughness: 0.1, metalness: 0.3 }),
+    yellow: new THREE.MeshStandardMaterial({ color: '#f2c12e', roughness: 0.6 }), canvas: new THREE.MeshStandardMaterial({ color: '#e9e2cf', roughness: 0.9, side: THREE.DoubleSide }) };
+  function hull(L, W, H, bowRise, mat) {      // a simple boat hull: pointed bow, flat transom, rising sheer at the bow
+    const n = 10, pts = [], idx = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, z = (u - 0.5) * L, w = W / 2 * (u < 0.65 ? 1 : Math.cos((u - 0.65) / 0.35 * Math.PI / 2) * 0.96 + 0.04), sheer = H + bowRise * Math.pow(Math.max(0, u - 0.55) / 0.45, 2);
+      pts.push([-w, sheer, z], [w, sheer, z], [-w * 0.55, 0, z], [w * 0.55, 0, z], [0, -H * 0.35, z]);
+    }
+    const v = []; for (const p of pts) v.push(...p);
+    for (let i = 0; i < n; i++) { const a = i * 5, b = a + 5;
+      idx.push(a, b, a + 2, b, b + 2, a + 2, a + 1, a + 3, b + 1, b + 1, a + 3, b + 3, a + 2, b + 2, a + 4, b + 2, b + 4, a + 4, a + 3, a + 4, b + 3, b + 3, a + 4, b + 4); }
+    idx.push(0, 2, 1, 1, 2, 3, 2, 4, 3);     // transom
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; return m;
+  }
+  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
+  const KINDS = {
+    dhoni: () => { const g = new THREE.Group(); g.add(hull(11, 3.0, 1.0, 1.6, BMAT.wood)); g.add(box(2.6, 0.12, 6, BMAT.white, 0, 1.05, -1));
+      const roof = box(2.8, 0.1, 5.5, BMAT.canvas, 0, 2.6, -1.2); g.add(roof); for (const x of [-1.25, 1.25]) for (const z of [-3.6, 1.2]) g.add(box(0.08, 1.5, 0.08, BMAT.wood, x, 1.85, z));
+      g.add(box(0.9, 0.9, 1.1, BMAT.blue, 0, 1.5, -3.6)); return { g, L: 11, v: 4.5, wake: 0.6 }; },
+    speed: () => { const g = new THREE.Group(); g.add(hull(8, 2.4, 0.8, 0.5, BMAT.white)); g.add(box(1.8, 0.7, 1.4, BMAT.glass, 0, 1.15, 0.6)); g.add(box(2.2, 0.08, 4.5, BMAT.blue, 0, 0.84, -0.8));
+      g.add(box(0.5, 0.6, 0.4, BMAT.dark, -0.5, 0.6, -4.1)); g.add(box(0.5, 0.6, 0.4, BMAT.dark, 0.5, 0.6, -4.1)); return { g, L: 8, v: 12, wake: 1.0 }; },
+    ferry: () => { const g = new THREE.Group(); g.add(hull(24, 6.5, 1.6, 1.0, BMAT.white)); g.add(box(5.6, 2.2, 13, BMAT.white, 0, 2.7, -1.5));
+      g.add(box(5.7, 0.7, 12.6, BMAT.glass, 0, 3.0, -1.5)); g.add(box(4.4, 1.6, 4, BMAT.white, 0, 4.6, 1.5)); g.add(box(4.5, 0.5, 3.6, BMAT.glass, 0, 4.9, 1.6)); g.add(box(5.8, 0.25, 24, BMAT.red, 0, 1.2, 0));
+      return { g, L: 24, v: 8, wake: 1.4 }; },
+    fishing: () => { const g = new THREE.Group(); g.add(hull(14, 3.8, 1.2, 1.8, BMAT.yellow)); g.add(box(3.2, 1.8, 3, BMAT.white, 0, 2.0, -2.5)); g.add(box(0.15, 5, 0.15, BMAT.wood, 0, 3.6, 2.5));
+      g.add(box(3.4, 0.2, 7, BMAT.blue, 0, 1.25, 1)); return { g, L: 14, v: 5, wake: 0.8 }; },
+  };
+  const wakeTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+    for (let y = 0; y < 256; y++) { const f = 1 - y / 256; for (let x = 0; x < 64; x++) { const e = Math.abs(x - 32) / 32, edge = Math.exp(-Math.pow((e - (0.25 + 0.7 * y / 256)) * 9, 2)), core = Math.exp(-Math.pow(e * 6, 2)) * (1 - y / 120);
+      const a = Math.max(0, Math.min(1, (edge * 0.85 + Math.max(0, core)) * f)); g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.fillRect(x, y, 1, 1); } }
+    const t = new THREE.CanvasTexture(c); return t; })();
+  const boats = [];
+  function waterPoint(X, Y) { const p = W2T(X, Y, 0); return groundAt(p.x, p.z).water; }
+  function clearLine(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 80); for (let i = 1; i < n; i++) if (!waterPoint(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
+  function spawnBoat() {
+    const p = camera.position, X = p.x, Y = -p.z;
+    const P = places().filter(q => Math.hypot(q.X - X, q.Y - Y) < 6000);
+    const pick = () => { if (P.length > 1 && Math.random() < 0.7) { const q = P[Math.floor(Math.random() * P.length)]; const a = Math.random() * 6.28; return [q.X + Math.cos(a) * 260, q.Y + Math.sin(a) * 260]; }
+      const a = Math.random() * 6.28, d = 800 + Math.random() * 4500; return [X + Math.cos(a) * d, Y + Math.sin(a) * d]; };
+    for (let tries = 0; tries < 12; tries++) {
+      const [x0, y0] = pick(), [x1, y1] = pick(), len = Math.hypot(x1 - x0, y1 - y0);
+      if (len < 700 || len > 7000 || !waterPoint(x0, y0) || !waterPoint(x1, y1) || !clearLine(x0, y0, x1, y1)) continue;
+      const kinds = ['dhoni', 'dhoni', 'speed', 'speed', 'ferry', 'fishing'], k = kinds[Math.floor(Math.random() * kinds.length)], B = KINDS[k]();
+      const wake = new THREE.Mesh(new THREE.PlaneGeometry(B.L * 1.6, B.L * 5), new THREE.MeshBasicMaterial({ map: wakeTex, transparent: true, depthWrite: false, opacity: 0.75 }));
+      wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.06, -B.L * 2.9); wake.renderOrder = 3; B.g.add(wake);
+      B.g.traverse(o => { if (o.isMesh && o !== wake) o.castShadow = true; });
+      scene.add(B.g);
+      boats.push({ B, x0, y0, x1, y1, len, d: Math.random() * len * 0.6, v: B.v * (0.8 + Math.random() * 0.4), t: Math.random() * 10, back: false });
+      return;
+    }
+  }
+  function stepBoat(b, dt) {
+    b.d += b.v * dt; b.t += dt;
+    if (b.d >= b.len) { [b.x0, b.y0, b.x1, b.y1] = [b.x1, b.y1, b.x0, b.y0]; b.d = 0; }   // turn round and head back
+    const u = b.d / b.len, X = b.x0 + (b.x1 - b.x0) * u, Y = b.y0 + (b.y1 - b.y0) * u, hdg = Math.atan2(b.x1 - b.x0, b.y1 - b.y0);
+    const g = b.B.g; g.position.copy(W2T(X, Y, WATER_Y + 0.15 + Math.sin(b.t * 1.7) * 0.08));
+    g.rotation.set(Math.sin(b.t * 1.3) * 0.02 - (b.B.v > 10 ? 0.05 : 0), Math.PI - hdg, Math.sin(b.t * 1.1) * 0.03, 'YXZ');
+    const c = camera.position; return Math.hypot(g.position.x - c.x, g.position.z - c.z) < 8500;
+  }
+
+  // ------------------------------------------------------------ tick
+  let spawnT = 2, boatT = 0.5, env = { night: 0, lights: true };
+  function update(dt, envNow) {
+    if (envNow) env = envNow;
+    spawnT -= dt; boatT -= dt;
+    if (spawnT <= 0) { spawnT = 6 + Math.random() * 8; if (ai.length < counts.planes) spawnPlane(); }
+    if (boatT <= 0) { boatT = 1.5; if (boats.length < counts.boats) spawnBoat(); }
+    const t = performance.now() / 1000, strobe = (t % 1.3) < 0.07, beacon = Math.sin(t * 6.3) > 0.4;
+    for (let i = ai.length - 1; i >= 0; i--) {
+      const a = ai[i];
+      if (!stepPlane(a, dt)) { release(a.c); ai.splice(i, 1); continue; }
+      const k = 0.35 + env.night * 1.2;
+      for (const l of a.c.lights) { const on = l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
+    }
+    for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { scene.remove(boats[i].B.g); boats.splice(i, 1); }
+    if (counts.planes < ai.length) { const a = ai.pop(); release(a.c); }
+    while (counts.boats < boats.length) { scene.remove(boats.pop().B.g); }
+  }
+  return { update, setCounts(p, b) { counts.planes = p; counts.boats = b; }, get planes() { return ai; }, get boats() { return boats; } };
+}

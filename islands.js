@@ -129,13 +129,14 @@ export function buildAtolls(ctx) {
     atolls.push({ A, G, detail, sea, c: W2T(A.cx, A.cy, 0), R: R_, shown: false });
   }
   // only draw palms, houses and villas near the camera; far atolls keep their sand, bush and lagoon
+  const range = { detail: 6000, group: 26000 };
   function update(cam) {
     for (const a of atolls) {
       const d = Math.hypot(cam.x - a.c.x, cam.z - a.c.z) - a.R;
-      const near = d < 6000 && cam.y < 6000;
+      const near = d < range.detail && cam.y < 6000;
       if (near !== a.shown) { a.shown = near; a.detail.forEach(o => o.visible = near); }
-      const vis = d < 26000; if (a.G.visible !== vis) { a.G.visible = vis; a.sea.visible = vis; }
+      const vis = d < range.group; if (a.G.visible !== vis) { a.G.visible = vis; a.sea.visible = vis; }
     }
   }
-  return { atolls, places, update };
+  return { atolls, places, update, range };
 }

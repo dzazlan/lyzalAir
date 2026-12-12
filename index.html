@@ -523,13 +523,14 @@ function buildOcean() {
 
 // ------------------------------------------------------------------ Sh. Funadhoo: island, lagoon, town and its domestic airport (VRCF)
 let farCullT = 0;
+function getVEG() { if (!VEG) { try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); } } return VEG; }
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
 async function loadWorld() {
   WORLD = await fetch('world.json').then(r => r.json()).catch(() => null); if (!WORLD) return;
   for (const F of WORLD.airports) { APTS.push(F); buildAirportIsland(F); F.detail.forEach(o => o.visible = false); F.group.visible = false; await new Promise(r => setTimeout(r, 0)); }
-  try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); }
+  getVEG();
   try { ATOLLS = buildAtolls({ THREE, scene, world: WORLD, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, veg: VEG }); } catch (e) { console.error('atolls', e); }
 }
 function runwayTexture(R) {
@@ -607,7 +608,9 @@ function buildAirportIsland(F) {
   // palms
   const rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
   const pm = F.palms.map(([x, y], i) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.02, -y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i, 1) * 6.28), new THREE.Vector3().setScalar(0.8 + rnd(i, 2) * 0.4)));
-  const palmsG = buildPalms(pm); G.add(palmsG); F.detail = [palmsG, walls, roofs]; if (!F.houses.length) { walls.count = 0; roofs.count = 0; }   // hidden when far away (lost in the haze anyway)
+  const V = getVEG();
+  if (V) { const sh = ring => ring.map(([x, y]) => [x + F.origin_X, y + F.origin_Y]); V.addChunk('apt:' + F.name, [{ shape: sh(F.island.slice(0, -1)), veg: F.veg.map(sh), town: F.town ? sh(F.town) : null, kind: 'airport', airport: true, height: () => 0.03 }], F.origin_X, -F.origin_Y, 1800); }
+  const palmsG = V ? new THREE.Group() : buildPalms(pm); G.add(palmsG); F.detail = [palmsG, walls, roofs]; if (!F.houses.length) { walls.count = 0; roofs.count = 0; }   // hidden when far away (lost in the haze anyway)
   for (const me of ground) { me.geometry.computeBoundsTree(); groundMeshes.push(me); airportWalk.push(me); }
   G.updateMatrixWorld(true);
   // lagoon water: same sea as Velana, with its own map of beach and reef
@@ -627,8 +630,8 @@ async function loadAirport(onp) {
   // old one-object-per-palm trees are swapped for batched low-poly palms
   airport.updateMatrixWorld(true);
   const palms = []; airport.traverse(o => { if (/^Palm_\d+/.test(o.name) && !/^Palm_\d+/.test(o.parent?.name || '')) palms.push(o); });
-  const mats = palms.map(o => o.matrixWorld.clone()); palms.forEach(o => o.parent.remove(o));
-  if (mats.length) airport.add(buildPalms(mats));
+  const palmSpots = palms.map(o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); palms.forEach(o => o.parent.remove(o));
+  setTimeout(() => landscapeVelana(palmSpots), 1500);
   airport.traverse(o => {
     if (!o.isMesh || o.parent?.name === 'Palms_LowPoly') return;
     const n = o.name || o.parent?.name || '';
@@ -643,6 +646,86 @@ async function loadAirport(onp) {
     if (top('Pavement') || top('Island') || top('Causeway') || top('Docks')) { o.geometry.computeBoundsTree(); groundMeshes.push(o); airportWalk.push(o); }
     if (top('Buildings') || top('Terminal_1') || top('Control_Tower')) { o.geometry.computeBoundsTree(); airportWalk.push(o); blockMeshes.push(o); }
   });
+}
+// ---- Velana landscaping: the airport's palms, plus palms, trees and hedges on the landside grass (never near runways, taxiways or aprons)
+function surfaceAt(x, z) { ray.set(new THREE.Vector3(x, 400, z), DOWN); ray.far = 450; const h = ray.intersectObjects(groundMeshes, false)[0]; return h ? (h.object.material && h.object.material.name) || '' : 'water'; }
+function landscapeVelana(spots) {
+  const V = getVEG(); if (!V) return;
+  let seed = 4242; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const out = [];
+  for (const p of spots) out.push(Math.floor(R() * 5), p.x, p.y - 0.05, -p.z, R() * 6.28, 0.85 + R() * 0.35, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
+  const grass = []; airport.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Grass') grass.push(o); });
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const m of grass) {
+    const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count;
+    for (let t = 0; t < n; t += 3) {
+      const ia = I ? I.getX(t) : t, ib = I ? I.getX(t + 1) : t + 1, ic = I ? I.getX(t + 2) : t + 2;
+      a.fromBufferAttribute(P, ia).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, ib).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ic).applyMatrix4(m.matrixWorld);
+      const area = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).length() / 2;
+      let k = Math.floor(area / 180 + R());
+      while (k-- > 0) {
+        let u = R(), v = R(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+        const x = a.x + (b.x - a.x) * u + (c.x - a.x) * v, z = a.z + (b.z - a.z) * u + (c.z - a.z) * v, X = x, Y = -z;
+        if (X > -268 && X < 215) continue;                                   // runway and taxiway strip stays clear
+        if (Math.abs(Y) > 1600 && Math.abs(X) < 420) continue;               // and the approach paths
+        let ok = true; for (const [dx, dz] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) if (surfaceAt(x + dx, z + dz) !== 'Grass') { ok = false; break; }
+        if (!ok) continue;
+        const r = R(), kind = r < 0.45 ? Math.floor(R() * 5) : r < 0.78 ? 11 : 8 + Math.floor(R() * 3);
+        out.push(kind, X, groundAt(x, z).y - 0.06, Y, R() * 6.28, kind === 11 ? 0.8 + R() * 0.5 : 0.85 + R() * 0.3, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
+      }
+    }
+  }
+  V.addPoints('velana', out, 0, 0, 2600);
+  roofUnits(); perimeterFence();
+}
+function perimeterFence() {   // chain-link fence with posts along the airside edge of the island (east shore), 2.4 m high
+  const pts = [];
+  for (let y = -1640; y <= 1640; y += 6) {
+    let edge = null; for (let x = 700; x > 60; x -= 3) { const sf = surfaceAt(x, -y); if (sf === 'Grass' || sf === 'Sand') { edge = x; break; } }
+    if (edge === null) { if (pts.length && pts[pts.length - 1]) pts.push(null); continue; }
+    const fx = edge - 9, sf = surfaceAt(fx, -y); pts.push(sf === 'Grass' || sf === 'Sand' ? [fx, y] : null);
+  }
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g = cv.getContext('2d'); g.strokeStyle = 'rgba(190,198,205,0.95)'; g.lineWidth = 2;
+  for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); }
+  g.fillStyle = 'rgba(200,205,210,1)'; g.fillRect(0, 0, 64, 3);
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const fm = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide, metalness: 0.5, roughness: 0.5 });
+  const pos = [], uv = [], posts = [];
+  for (let i = 1; i < pts.length; i++) { const A = pts[i - 1], B = pts[i]; if (!A || !B) continue;
+    const ya = groundAt(A[0], -A[1]).y, yb = groundAt(B[0], -B[1]).y, L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    pos.push(A[0], ya, -A[1], B[0], yb, -B[1], B[0], yb + 2.4, -B[1], A[0], ya, -A[1], B[0], yb + 2.4, -B[1], A[0], ya + 2.4, -A[1]);
+    uv.push(0, 0, L / 1.2, 0, L / 1.2, 2, 0, 0, L / 1.2, 2, 0, 2); if (i % 1 === 0) posts.push([A[0], ya, A[1]]); }
+  if (!pos.length) return;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, fm); mesh.receiveShadow = true; scene.add(mesh);
+  const pg = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6); pg.translate(0, 1.3, 0);
+  const pim = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: '#9aa2a8', metalness: 0.7, roughness: 0.4 }), posts.length); const m4 = new THREE.Matrix4();
+  posts.forEach(([x, y, z], i) => pim.setMatrixAt(i, m4.makeTranslation(x, y, -z))); pim.computeBoundingSphere(); scene.add(pim);
+}
+function roofUnits() {   // air-conditioning units and vents on the flat roofs
+  const spots = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nrm = new THREE.Vector3();
+  let seed = 99; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  airport.traverse(o => {
+    if (!o.isMesh || !o.material || !/^(Roof_White|Roof_Grey|T1_Roof)$/.test(o.material.name)) return;
+    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+    for (let t = 0; t < n; t += 3) {
+      a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
+      nrm.subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)); const area = nrm.length() / 2; nrm.normalize();
+      if (Math.abs(nrm.y) < 0.97 || area < 60) continue;
+      let k = Math.min(8, Math.floor(area / 260 + R()));
+      while (k-- > 0) { let u = 0.15 + R() * 0.7, v = R() * (0.85 - u); spots.push(new THREE.Vector3(a.x + (b.x - a.x) * u + (c.x - a.x) * v, Math.max(a.y, b.y, c.y), a.z + (b.z - a.z) * u + (c.z - a.z) * v)); }
+    }
+  });
+  if (!spots.length) return;
+  const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0);
+  const fan = new THREE.CylinderGeometry(0.5, 0.5, 0.25, 12); fan.translate(0, 0.12, 0);
+  const um = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: '#c3c8cc', roughness: 0.5, metalness: 0.4 }), spots.length);
+  const fm = new THREE.InstancedMesh(fan, new THREE.MeshStandardMaterial({ color: '#4a5056', roughness: 0.4, metalness: 0.6 }), spots.length * 2);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  spots.forEach((p, i) => { const w = 2 + R() * 2.5, d = 1.6 + R() * 1.5, h = 1 + R() * 0.8, yaw = Math.round(R() * 2) * Math.PI / 2; q.setFromAxisAngle(Y, yaw);
+    um.setMatrixAt(i, m4.compose(p, q, new THREE.Vector3(w, h, d)));
+    for (const k of [0, 1]) { const off = new THREE.Vector3((k ? 0.25 : -0.25) * w, h, 0).applyQuaternion(q).add(p); fm.setMatrixAt(i * 2 + k, m4.compose(off, q, new THREE.Vector3(d * 0.75, 1, d * 0.75))); } });
+  for (const im of [um, fm]) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); }
 }
 const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
 const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);

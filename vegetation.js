@@ -289,8 +289,10 @@ export function initVegetation(ctx) {
   const chunks = new Map();   // key -> { islands, data: Float32Array (16 matrix + 3 colour + kind, x, z per plant), n, cx, cz, R, live }
   const STRIDE = 22;
   function addChunk(key, islands, cx, cz, R) { chunks.set(key, { islands, cx, cz, R, data: null, n: 0, queue: null, live: false }); }
+  // plants at given spots: [kind, x, height, y, yaw, scale, r, g, b] each (x, y are map metres; y north)
+  function addPoints(key, pts, cx, cz, R) { chunks.set(key, { islands: [], pre: pts, cx, cz, R, data: null, n: 0, queue: null }); dirty = true; }
   function build(c) {   // plant one island per call (spread over frames)
-    if (!c.queue) { c.queue = c.islands.slice(); c.parts = []; }
+    if (!c.queue) { c.queue = c.islands.slice(); c.parts = c.pre ? [c.pre] : []; }
     const I = c.queue.shift(); if (I) c.parts.push(plantIsland(I, (c.cx * 0.001) % 7));
     if (c.queue.length) return false;
     const n = c.parts.reduce((a, p) => a + p.length / 9, 0), data = new Float32Array(n * STRIDE); let k = 0;
@@ -340,5 +342,5 @@ export function initVegetation(ctx) {
   function setQuality(level) { Q = level === 'low' ? 0.6 : level === 'high' ? 1.35 : 1; groundOn = level !== 'low'; dirty = true; }
   function stats() { return pools.reduce((a, p) => { a.instances += p.n; a.tris += p.n * (p.im.geometry.index ? p.im.geometry.index.count / 3 : 0); return a; }, { instances: 0, tris: 0, pools: pools.length }); }
   function detail() { return pools.map((p, i) => p.n ? `${i}:${p.n}x${p.im.geometry.index.count / 3}` : '').filter(Boolean).join(' '); }
-  return { addChunk, update, setQuality, stats, detail, chunks, PALMS, palmGeo, leafMat };
+  return { addChunk, addPoints, update, setQuality, stats, detail, chunks, PALMS, palmGeo, leafMat };
 }

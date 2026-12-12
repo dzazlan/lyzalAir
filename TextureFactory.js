@@ -124,12 +124,13 @@ export function createTextureFactory(THREE, renderer) {
     const scale = 1 / metresPerTile, tri = opts.mode === 'tri';
     m.onBeforeCompile = sh => {
       sh.uniforms.uWScale = { value: scale };
-      sh.vertexShader = 'uniform float uWScale;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      sh.vertexShader = 'uniform float uWScale;\nvarying vec3 vWP_; varying vec3 vWN_;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
         vec4 wp_ = modelMatrix * vec4(position, 1.0);
         #ifdef USE_INSTANCING
           wp_ = modelMatrix * instanceMatrix * vec4(position, 1.0);
         #endif
         vec3 wn_ = normalize(mat3(modelMatrix) * normal);
+        vWP_ = wp_.xyz; vWN_ = wn_;
         vec2 wuv_ = ${tri ? 'abs(wn_.y) > 0.6 ? wp_.xz : (abs(wn_.x) > abs(wn_.z) ? vec2(wp_.z, -wp_.y) : vec2(wp_.x, -wp_.y))' : 'wp_.xz'};
         wuv_ *= uWScale;
         #ifdef USE_MAP
@@ -142,13 +143,20 @@ export function createTextureFactory(THREE, renderer) {
           vRoughnessMapUv = wuv_;
         #endif`);
       // a second, much larger sample breaks up the repeat seen from the air
-      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = `varying vec3 vWP_; varying vec3 vWN_;
+float wh1_(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wn_(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh1_(i), wh1_(i + vec2(1, 0)), f.x), mix(wh1_(i + vec2(0, 1)), wh1_(i + vec2(1, 1)), f.x), f.y); }
+float winMask_ = 0.0;
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         #ifdef USE_MAP
           vec3 macro_ = texture2D(map, vMapUv * 0.0713 + vec2(0.37, 0.11)).rgb;
           diffuseColor.rgb *= 0.86 + 0.28 * dot(macro_, vec3(0.333));
-        #endif`);
+        #endif
+        ${opts.extra || ''}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.08, winMask_);`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        metalnessFactor = mix(metalnessFactor, 0.6, winMask_);`);
     };
-    m.customProgramCacheKey = () => 'wmap-' + (tri ? 't' : 'g');
+    m.customProgramCacheKey = () => 'wmap-' + (tri ? 't' : 'g') + (opts.key || '');
     return m;
   }
 

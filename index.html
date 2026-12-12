@@ -263,18 +263,18 @@ const WATER_Y = -1.78;
 
 // ------------------------------------------------------------------ fleet (real-world figures, simplified)
 const FLEET = {
-  'A330-200':  { label: 'Airbus A330-200', note: 'Wide-body jet, 246 seats', m: 175000, S: 361.6, span: 60.3, jet: true, T: 600e3, vs1: 148, vs0: 112, vr: 145, cd0: 0.022, eye: [0.52, 0.66, 2.5], stand: 'T2-9', stairs: 'Door_1L', sound: 'turboprop-hum', spin: 'FanSpin', roll: 30, cam: 62 },
-  'A320':      { label: 'Airbus A320', note: 'Jet, 152 seats', m: 64000, S: 122.6, span: 35.8, jet: true, T: 236e3, vs1: 138, vs0: 106, vr: 138, cd0: 0.022, eye: [0.45, 0.74, 2.55], stand: 'T2-7', stairs: 'Door_1L', sound: 'cute', spin: 'FanSpin', roll: 38, cam: 42 },
-  'ATR72-600': { label: 'ATR 72-600', note: 'Turboprop, 70 seats', m: 21000, S: 61, span: 27.05, P: 2 * 2050e3, vs1: 110, vs0: 86, vr: 105, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-1', sound: 'turboprop-hum', spin: 'PropSpin', roll: 45, cam: 34 },
-  'ATR42-600': { label: 'ATR 42-600', note: 'Turboprop, 48 seats', m: 16700, S: 54.5, span: 24.57, P: 2 * 1611e3, vs1: 104, vs0: 80, vr: 100, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-2', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
-  'Dash8-300': { label: 'Dash 8-300', note: 'Turboprop, 50 seats', m: 18000, S: 56.2, span: 27.43, P: 2 * 1775e3, vs1: 100, vs0: 78, vr: 98, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-3', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 32 },
-  'Dash8-200': { label: 'Dash 8-200', note: 'Turboprop, 37 seats', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-4', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
-  'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'turboprop-hum', spin: 'PropSpin', roll: 50, cam: 30 },
-  'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'turboprop-hum', spin: 'PropSpin', roll: 60, cam: 22 },
-  'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'turboprop-hum', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
-  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.62, 0.95, 3.497], stand: 'E-1', sound: 'turboprop-hum', spin: 'PropSpin', roll: 40, cam: 50 },
-  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.5, 0.69, 2.869], stand: 'E-2', sound: 'turboprop-hum', spin: 'PropSpin', roll: 48, cam: 34 },
-  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.36, 0.47, 3.181], stand: 'E-3', sound: 'turboprop-hum', spin: 'PropSpin', roll: 58, cam: 22 },
+  'A330-200':  { label: 'Airbus A330-200', note: 'Wide-body jet, 246 seats', m: 175000, S: 361.6, span: 60.3, jet: true, T: 600e3, vs1: 148, vs0: 112, vr: 145, cd0: 0.022, eye: [0.52, 0.66, 2.5], stand: 'T2-9', stairs: 'Door_1L', sound: 'a330', spin: 'FanSpin', roll: 30, cam: 62 },
+  'A320':      { label: 'Airbus A320', note: 'Jet, 152 seats', m: 64000, S: 122.6, span: 35.8, jet: true, T: 236e3, vs1: 138, vs0: 106, vr: 138, cd0: 0.022, eye: [0.45, 0.74, 2.55], stand: 'T2-7', stairs: 'Door_1L', sound: 'a320', spin: 'FanSpin', roll: 38, cam: 42 },
+  'ATR72-600': { label: 'ATR 72-600', note: 'Turboprop, 70 seats', m: 21000, S: 61, span: 27.05, P: 2 * 2050e3, vs1: 110, vs0: 86, vr: 105, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-1', sound: 'atr', spin: 'PropSpin', roll: 45, cam: 34 },
+  'ATR42-600': { label: 'ATR 42-600', note: 'Turboprop, 48 seats', m: 16700, S: 54.5, span: 24.57, P: 2 * 1611e3, vs1: 104, vs0: 80, vr: 100, cd0: 0.03, eye: [0.45, 0.42, 2.6], stand: 'T2-2', sound: 'atr', spin: 'PropSpin', roll: 48, cam: 32 },
+  'Dash8-300': { label: 'Dash 8-300', note: 'Turboprop, 50 seats', m: 18000, S: 56.2, span: 27.43, P: 2 * 1775e3, vs1: 100, vs0: 78, vr: 98, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-3', sound: 'dash8', spin: 'PropSpin', roll: 48, cam: 32 },
+  'Dash8-200': { label: 'Dash 8-200', note: 'Turboprop, 37 seats', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-4', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
+  'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
+  'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'kingair', spin: 'PropSpin', roll: 60, cam: 22 },
+  'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'twinotter', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
+  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.62, 0.95, 3.497], stand: 'E-1', sound: 'c130', spin: 'PropSpin', roll: 40, cam: 50 },
+  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.5, 0.69, 2.869], stand: 'E-2', sound: 'c295', spin: 'PropSpin', roll: 48, cam: 34 },
+  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.36, 0.47, 3.181], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
 };
 const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to go'], ['rwy18', 'Runway 18, ready to go'], ['approach', 'In the air, landing on 36'], ['dock', 'Seaplane dock'], ['water', 'Water runway']];
 
@@ -1544,7 +1544,10 @@ function startAudio() {
   if (!actx) {
     try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     muffle = actx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 18000;
-    master = actx.createGain(); master.gain.value = muted ? 0 : 0.7; muffle.connect(master); master.connect(actx.destination);
+    master = actx.createGain(); master.gain.value = muted ? 0 : 0.7; muffle.connect(master);
+    // last safety net for every sound in the game: a soft limiter so nothing can clip on tablet speakers or headphones
+    const lim = actx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.2;
+    master.connect(lim); lim.connect(actx.destination);
   }
   if (actx.state === 'suspended') actx.resume();
   if (ac && flying() && started && !engine) { engine = new EngineSound(actx, soundFor(ac.id), muffle); engine.start(1.2); }
@@ -1557,9 +1560,11 @@ function setMute(m) { muted = m; store.set('muted', m); $('mute').setAttribute('
 $('mute').onclick = e => { e.stopPropagation(); startAudio(); setMute(!muted); }; setMute(muted);
 function updateSound() {
   if (!engine || !ac) return;
-  engine.setThrottle(0.12 + (st.eng ? Math.max(st.eng.n, st.eng.rev * 0.7) : st.thr) * 0.88);
+  const spool = st.engOff ? 0 : st.engStart > 0 ? 1 - st.engStart / 5 : 1;   // switch panel: engines off / starting
+  engine.setThrottle((0.12 + (st.eng ? Math.max(st.eng.n, st.eng.rev * 0.7) : st.thr) * 0.88) * (0.4 + 0.6 * spool));
+  engine.setSpool(spool);
   const inside = view.mode === 'cockpit' || (view.mode === 'walk' && ac.root.position.distanceTo(walker.pos) < ac.spec.span * 0.4);
-  muffle.frequency.setTargetAtTime(inside ? 700 : 18000, actx.currentTime, 0.15);
+  muffle.frequency.setTargetAtTime(inside ? 750 : 12000, actx.currentTime, 0.25);
   const d = view.mode === 'tower' ? camera.position.distanceTo(ac.root.position) : view.mode === 'walk' ? walker.pos.distanceTo(ac.root.position) : view.mode === 'drive' ? car.g.position.distanceTo(ac.root.position) : 0;
   engine.out.gain.setTargetAtTime(1 / (1 + Math.max(0, d - 15) / 40), actx.currentTime, 0.2);
 }
@@ -1921,6 +1926,7 @@ function sceneryView(name) {
 }
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
+window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
 window.__sim = { scene, st, view, planes, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * 120 && !st.crashed; k++) physics(1 / 120, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);

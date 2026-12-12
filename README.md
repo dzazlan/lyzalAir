@@ -12,7 +12,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 - Touch flight controls, flaps, gear, brakes, reverse, autopilot (heading, altitude, speed).
 - Chase, cockpit and tower cameras; a police car to drive (spinning, steering wheels, flashing light bar and a SIREN button).
 - A car park north of stand T2-1 with 21 more vehicles at real length and width (cars, police cars, taxi, SUV, pickup, van, limousine, ambulance, monster truck, lorries, fire engine, bus): walk up to any of them and press DRIVE (gears: ▲/▼ or E/Q, reverse below 1st, AUTO for automatic; speedometer and engine sound); DOORS opens and shuts its doors. Police cars, the ambulance and the fire engine flash and have a siren.
-- Engine sound made live with Web Audio (no sound files).
+- Engine sound made live with Web Audio (no sound files), with its own comfortable sound for each plane (see Engine sound below).
 - Lyzal Air livery (MENU → "Plane paint" switches to plain white).
 - Paint shop (MENU → Paint shop): pick a plane and paint it while the camera circles it. Colours for the body, belly, stripes, tail fin, tail stabiliser, wings and engines; a name and registration; a whole-side photo. The big editor (full screen, pinch to zoom) has a brush and rubber for either side or both, words in four styles drawn on top of the drawing, and pictures from the iPad with an optional background remover, placed as stickers or a tail logo. Every word and picture can be moved, resized, turned, kept to one side, brought to the front or deleted. Designs are saved on that iPad.
 
@@ -26,7 +26,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 | `velana_layout.json` | runway, stands and buildings |
 | `funadhoo.json` | Funadhoo island, lagoon, town, houses, palms and airport |
 | `shore.json` | Velana shoreline and reef edge for the water |
-| `engine_audio.js` | engine sound presets |
+| `engine_audio.js` | engine sounds: one profile per plane, mixing chain, loudness trims |
 | `fx.js` | sky, time of day, clouds, lights, particles (Phase 1 visuals) |
 | `TextureFactory.js` | procedural PBR textures (asphalt, concrete, grass, sand, rock, walls, corrugated metal, planks, paint, skid marks), projected in world space |
 | `visuals.js` | applies the textures and PBR values to the airports and the fleet; skid marks; tower mast and obstruction light |
@@ -115,3 +115,19 @@ each pane follows the curved skin, the glass is curved, and every pane has an ev
 - **Lighting**: thinner haze when looking down from high up, softer midday exposure, adaptive resolution when frames get slow.
 - **Scenery test**: MENU > Scenery test jumps to Ground, Low, Medium, High, Cockpit, Outside and Airport views; Stats shows frames per
   second, draw calls, triangles and plants. Parked planes and vehicles more than a few km away are not drawn.
+
+## Engine sound (comfortable to listen to)
+
+Rule: realistic does not mean loud or shrill.
+
+- Each plane has its own profile: A320 (smooth roar, soft fan hum), A330 (deeper, fuller), ATR 72/42, Dash 8 (all three), King Air, Twin Otter, C-130J (four engines), C-295 and Dornier 228. The older choices in the menu (Turboprop Hum, Turbine Whine, PT6 Growl, Jet Roar, Fan Buzz, Inside the Cabin, Soft & Cute) are retuned the same way.
+- Layers: a mellow propeller or fan tone (harmonics fall away steeply), low rumble, airflow noise, and a quiet turbine layer. The turbine layer is a narrow band of filtered noise, not a bare sine whistle. It sits about 30 to 40 dB under the rest and follows engine RPM slowly.
+- Mixing chain: −8 dB high shelf above 4.5 kHz, −5 dB dip at 3 kHz (where ears are most sensitive), 9 kHz low-pass, gentle compressor, peak limiter, then a loudness trim per profile. A soft limiter on the game's master output protects every sound.
+- Pitch and level glide (about 0.7 s), so throttle changes never jump. Engines spool up at start and spool down slowly when switched off on the switch panel.
+- Checked offline by rendering each profile through idle → full power → cruise → shutdown:
+
+  | Check | Old sounds | New sounds |
+  |---|---|---|
+  | Loudest peak | −1 dBFS | −5 dBFS or lower |
+  | Loudness at take-off power | 5 dB apart between sounds | all within 0.3 dB |
+  | Strongest whistle tone | −8 to −14 dB under the total (4–6 kHz) | −33 to −52 dB under the total |

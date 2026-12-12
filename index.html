@@ -334,7 +334,7 @@ const ON_CLAUDE = /claude/.test(location.hostname);
 const modelUrl = id => ON_CLAUDE ? '/_blob/' + ASSET[id] : 'models/' + id + '.glb';
 
 // ------------------------------------------------------------------ ocean: low-poly animated facets, lagoon shallows, beach foam and reef surf
-const SEA = { uTime: { value: 0 } };
+const SEA = { uTime: { value: 0 }, uReal: { value: 1 } };   // uReal: 1 = smooth realistic sea, 0 = low-poly facets (Low graphics)
 // a map of the water: red = close to the beach, green = on the reef edge, blue = inside the lagoon (drawn with soft strokes; works on every Safari)
 function seaMap(shore) {
   const all = [...shore.shore, ...shore.reef].flat();
@@ -356,12 +356,19 @@ const VELANA_WATER = { value: new THREE.Vector4(1e7, 1e7, 1, 1) };   // the airp
 function seaMaterial(base, map) {
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32, metalness: 0.0 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, SEA, { uMap: { value: map.tex }, uBox: { value: new THREE.Vector4(map.x0, map.y1, map.W, map.H) },
+    Object.assign(sh.uniforms, SEA, { uReal: SEA.uReal, uMap: { value: map.tex }, uBox: { value: new THREE.Vector4(map.x0, map.y1, map.W, map.H) },
       uDeep: { value: new THREE.Color('#0a5cab') }, uLagoon: { value: new THREE.Color('#2cc8c4') }, uShallow: { value: new THREE.Color('#8fe9d8') }, uOverlay: { value: map.overlay ? 1 : 0 }, uClip: VELANA_WATER });
     sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = `varying vec3 vW; uniform float uTime; uniform sampler2D uMap; uniform vec4 uBox; uniform vec3 uDeep, uLagoon, uShallow; uniform float uOverlay; uniform vec4 uClip;
+    sh.fragmentShader = `varying vec3 vW; uniform float uTime; uniform sampler2D uMap; uniform vec4 uBox; uniform vec3 uDeep, uLagoon, uShallow; uniform float uOverlay; uniform vec4 uClip; uniform float uReal;
 float sh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh1(i), sh1(i + vec2(1, 0)), f.x), mix(sh1(i + vec2(0, 1)), sh1(i + vec2(1, 1)), f.x), f.y); }
+// realistic sea: swell, wind waves and ripples as directional sines; returns the slope (dh/dx, dh/dz); short waves fade with distance
+vec2 waveGrad(vec2 p, float dist, float calm) {
+  vec2 g = vec2(0.0);
+  #define WV(dx, dy, L, A, S) { vec2 d = normalize(vec2(dx, dy)); float k = 6.2832 / L; float w = A * (1.0 - smoothstep(L * 22.0, L * 70.0, dist)); g += w * k * cos(dot(d, p) * k + uTime * S) * d; }
+  WV(1.0, 0.3, 52.0, 0.42, 0.85) WV(-0.45, 1.0, 29.0, 0.2, 1.2) WV(0.75, -0.8, 14.0, 0.075, 1.75) WV(-0.9, -0.25, 7.5, 0.035, 2.45) WV(0.25, 0.95, 3.7, 0.013, 3.4) WV(0.95, 0.45, 2.1, 0.006, 4.5)
+  return g * calm;
+}
 float wh(vec2 p) { return 0.45 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) + 0.3 * sin(dot(p, vec2(-0.028, 0.066)) + uTime * 1.25) + 0.18 * sin(dot(p, vec2(0.10, -0.047)) + uTime * 1.8); }
 ` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -377,6 +384,11 @@ float wh(vec2 p) { return 0.45 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) +
   float dist = length(vW - cameraPosition), fade = 1.0 - smoothstep(350.0, 2200.0, dist);
   vec3 nW = normalize(mix(vec3(0.0, 1.0, 0.0), nF, fade));
   float tone = 0.93 + 0.14 * sh1(c * 1.7 + (lo ? 0.0 : 5.3)) * fade;
+  if (uReal > 0.5) {   // smooth waves instead of facets; calm patches (wind slicks) break up the colour
+    vec2 gr = waveGrad(vW.xz, dist, mix(1.0, 0.45, lagoon));
+    nW = normalize(vec3(-gr.x, 1.0, -gr.y));
+    tone = 0.95 + 0.09 * sn(vW.xz * 0.0035 + 3.1) + 0.03 * sn(vW.xz * 0.02);
+  }
   vec3 col = mix(uDeep, uLagoon, lagoon);
   col = mix(col, uShallow, smoothstep(0.25, 0.95, shore) * 0.85);
   // foam: a breathing white edge on the beach, and broken surf along the reef
@@ -388,9 +400,11 @@ float wh(vec2 p) { return 0.45 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) +
     vec2 cuv = vec2((vW.x - uClip.x) / uClip.z, (uClip.y + vW.z) / uClip.w); float cin = min(min(cuv.x, 1.0 - cuv.x), min(cuv.y, 1.0 - cuv.y)) * uClip.z;
     diffuseColor.a *= 1.0 - smoothstep(-150.0, 50.0, cin); if (diffuseColor.a < 0.01) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);`);
+  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  if (uReal > 0.5) roughnessFactor = mix(0.07, 0.22, smoothstep(300.0, 4000.0, length(vW - cameraPosition)));   // sharp sun glints near, softer far away`);
   };
-  m.customProgramCacheKey = () => 'sea-lowpoly';
+  m.customProgramCacheKey = () => 'sea-v2';
   if (map.overlay) { m.transparent = true; m.depthWrite = false; }
   return m;
 }
@@ -830,18 +844,18 @@ let assist = store.get('assist', true), invert = store.get('invert', false);
   t.addEventListener('pointerup', () => id = null);
 }
 { // look-around drag and pinch on the 3D view
-  const pts = new Map(); let pinch0 = 0, dist0 = 0;
+  const pts = new Map(); let pinch0 = 0, dist0 = 0, zoom0 = 1;
   canvas.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = view.dist; } });
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = view.dist; zoom0 = view.zoom; } });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return;
     if (pts.size === 1) { view.yaw -= (e.clientX - p.x) * 0.006; view.pitch = Math.max(-1.2, Math.min(1.3, view.pitch + (e.clientY - p.y) * 0.004 * ((view.mode === 'walk' || view.mode === 'seat') && lookInvert ? -1 : 1))); }
     p.x = e.clientX; p.y = e.clientY;
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) view.dist = Math.max(4, Math.min(400, dist0 * pinch0 / d)); }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) { if (ZOOMS(view.mode)) view.zoom = Math.max(1, Math.min(8, zoom0 * d / pinch0)); else view.dist = Math.max(4, Math.min(400, dist0 * pinch0 / d)); } }
   });
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { view.dist = Math.max(4, Math.min(400, view.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
+  canvas.addEventListener('wheel', e => { if (ZOOMS(view.mode)) view.zoom = Math.max(1, Math.min(8, view.zoom * (1 - Math.sign(e.deltaY) * 0.12))); else view.dist = Math.max(4, Math.min(400, view.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
   canvas.addEventListener('dblclick', () => { view.yaw = 0; view.pitch = 0.15; });
 }
 addEventListener('keydown', e => { input.keys[e.code] = true; if (e.code === 'Space' && !e.repeat) jump();
@@ -1237,9 +1251,9 @@ function floorBelow(p, maxUp = 0.5) {
   return h ? h.point.y : null;
 }
 // stick: a small push walks slowly, most of the way walks, all the way runs (Shift runs on a keyboard)
-function walkSpeed(mag) { mag = Math.min(1, mag); return mag < 0.85 ? 1.6 * mag / 0.85 : 1.6 + (mag - 0.85) / 0.15 * 3.6; }
+function walkSpeed(mag) { mag = Math.min(1, mag); return mag < 0.6 ? 1.9 * mag / 0.6 : 1.9 + (mag - 0.6) / 0.4 * 5.6; }   // walk up to 1.9 m/s, then run up to 7.5 m/s
 function walkStep(dt, inp) {
-  const mag = Math.hypot(inp.x, inp.y), sp = (input.keys.ShiftLeft || input.keys.ShiftRight) && mag > 0.05 ? 5.2 : walkSpeed(mag);
+  const mag = Math.hypot(inp.x, inp.y), sp = (input.keys.ShiftLeft || input.keys.ShiftRight) && mag > 0.05 ? 7.5 : walkSpeed(mag);
   walker.speed = sp;
   if (sp > 0.05) {
     const ang = Math.atan2(-inp.x, -inp.y);
@@ -1290,7 +1304,8 @@ function driveStep(dt, inp) {
 }
 
 // ------------------------------------------------------------------ cameras
-const view = { mode: 'chase', yaw: 0, pitch: 0.15, dist: 30 };
+const view = { mode: 'chase', yaw: 0, pitch: 0.15, dist: 30, zoom: 1 };
+const ZOOMS = m => m !== 'chase' && m !== 'paint';   // chase pinches the distance instead
 let seated = null, lookInvert = store.get('lookInvert', false);     // { P, s, back } while sitting
 const flying = () => view.mode === 'chase' || view.mode === 'cockpit' || view.mode === 'tower';
 const CAMS = ['chase', 'cockpit', 'wing', 'tail', 'flyby', 'tower'];
@@ -1303,7 +1318,17 @@ function cameraShake() {   // a gentle rumble on the runway and buffet near the 
   if (amp < 1e-4) return; const t = st.t || 0;
   camera.rotateX(Math.sin(t * 11.3) * amp + Math.sin(t * 7.1) * amp * 0.5); camera.rotateZ(Math.sin(t * 9.4) * amp * 0.6);
 }
+let lastMode = 'chase';
 function updateCamera(dt) {
+  if (view.mode !== lastMode) { view.zoom = 1; lastMode = view.mode; }
+  updateCamera0(dt);
+  if (!window.__camHook && ZOOMS(view.mode) && view.zoom > 1.01) { camera.fov = Math.max(3, camera.fov / view.zoom); camera.updateProjectionMatrix(); }
+  if (zoomTag) { const z = view.zoom > 1.05 && ZOOMS(view.mode); zoomTag.hidden = !z; if (z) zoomTag.textContent = view.zoom.toFixed(1) + '× zoom'; }
+}
+const zoomTag = (() => { const d = document.createElement('div'); d.id = 'zoomTag'; d.hidden = true;
+  d.style.cssText = 'position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 118px);transform:translateX(-50%);background:rgba(8,26,40,.7);color:#fff;font:700 16px "Barlow Condensed",sans-serif;padding:4px 12px;border-radius:10px;z-index:6;pointer-events:none';
+  document.body.appendChild(d); return d; })();
+function updateCamera0(dt) {
   if (window.__camHook) { window.__camHook(camera); return; }
   if (view.mode === 'paint' && PAINT) { PAINT.camera(camera, dt); headLamp.intensity = 0; return; }
   if (view.mode === 'walk') {
@@ -1527,7 +1552,7 @@ function applyGfx() {
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
-  APT_DETAIL = g.apt;
+  APT_DETAIL = g.apt; SEA.uReal.value = gfxLevel === 'low' ? 0 : 1;
   if (TRAFFIC) { const [np, nb] = TRAF[trafLevel]; TRAFFIC.setCounts(aiPlanes ? np : 0, aiBoats ? nb : 0); }
 }
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; store.set('gfx', gfxLevel); applyGfx(); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
@@ -1830,7 +1855,7 @@ const allReady = (async () => {
     window.MISSION_MARKS = () => MISSIONS.marks(); window.__MIS = MISSIONS;
   } catch (e) { console.error('missions', e); }
   try {
-    TRAFFIC = initTraffic({ THREE, scene, planes, FLEET, MIN_RWY, ILS: () => ILS, AIRPORTS, places: () => (ATOLLS ? ATOLLS.places : []), groundAt, WATER_Y, camera, st, flyingPlane: () => flying() });
+    TRAFFIC = initTraffic({ THREE, scene, planes, FLEET, MIN_RWY, LAYOUT, ILS: () => ILS, AIRPORTS, places: () => (ATOLLS ? ATOLLS.places : []), groundAt, WATER_Y, camera, st, flyingPlane: () => flying() });
     window.__TRAFFIC = TRAFFIC; applyGfx();
   } catch (e) { console.error('traffic', e); }
   for (const id of IDS) { const P = await loadPlane(id, v => { part[id] = v; tick(); }); part[id] = 1; tick(); parkAtStand(P); }   // one at a time keeps memory low on older iPads

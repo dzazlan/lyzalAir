@@ -2,7 +2,7 @@
 // Planes: arrivals land on the nearest runway that suits them, departures take off and climb away, and overflights cross the sky.
 // Boats: dhonis, speedboats and ferries sail between islands. Everything is spawned near the camera and removed when far away.
 export function initTraffic(ctx) {
-  const { THREE, scene, planes, FLEET, MIN_RWY, ILS, AIRPORTS, places, groundAt, WATER_Y, camera, st, flyingPlane } = ctx;
+  const { THREE, scene, planes, FLEET, MIN_RWY, ILS, AIRPORTS, places, groundAt, WATER_Y, camera, st, flyingPlane, LAYOUT } = ctx;
   const D2R = Math.PI / 180, KT = 1.9438;
   const counts = { planes: 4, boats: 8 };
   const W2T = (X, Y, h) => new THREE.Vector3(X, h, -Y);
@@ -26,7 +26,7 @@ export function initTraffic(ctx) {
     scene.add(root);
     return { id, root, mixer, spin, gear, P, lights };
   }
-  function release(c) { c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); pool.get(c.id).push(c); }
+  function release(c, a) { if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); pool.get(c.id).push(c); }
   // small blinking nav / beacon / strobe glows so traffic shows at dusk and night
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -42,7 +42,7 @@ export function initTraffic(ctx) {
   // ------------------------------------------------------------ runways near the player
   function runways() {
     const A = AIRPORTS();
-    return ILS().map(L => { const ap = A.find(a => L.name.startsWith(a.name)); return ap ? { L, len: ap.len, ap } : null; }).filter(Boolean);
+    return ILS().map(L => { const ap = A.find(a => L.name.startsWith(a.name)); return ap ? { L, len: ap.len, ap } : null; }).filter(Boolean);   // ap.F has the apron for the small airports
   }
   const fitting = len => Object.keys(FLEET).filter(id => planes[id] && (MIN_RWY[id] || 0) <= len && id !== 'Dash8-Amb');
 
@@ -60,7 +60,7 @@ export function initTraffic(ctx) {
     const r = Math.random();
     if (rws.length && r < 0.7) {
       const R = rws[Math.floor(Math.random() * Math.min(3, rws.length))].R;
-      if (busyRunway(R) || ai.some(a => a.R === R && a.mode !== 'cruise')) return;
+      if (busyRunway(R) || ai.some(a => a.R === R && (a.mode === 'arrive' || a.mode === 'depart'))) return;
       const ids = fitting(R.len); if (!ids.length) return;
       const id = ids[Math.floor(Math.random() * ids.length)], c = makeCopy(id); if (!c) return;
       const s = FLEET[id], h = R.L.hdg * D2R, fx = Math.sin(h), fy = Math.cos(h), gy = R.L.aimY3;
@@ -78,6 +78,33 @@ export function initTraffic(ctx) {
       const sea = FLEET[id].sea, alt = sea ? 250 + Math.random() * 300 : FLEET[id].jet ? 2500 + Math.random() * 4000 : 900 + Math.random() * 2000;
       ai.push({ c, mode: 'cruise', X: X + Math.sin(a0) * d0, Y: Y + Math.cos(a0) * d0, h: WATER_Y + alt, hdg, v: (FLEET[id].jet ? 230 : FLEET[id].sea ? 120 : 190) / KT, vs: 0, pitch: 0.02, bank: 0, gearDown: false, t: 0 });
     }
+  }
+  // ---- after landing: off the runway at the next exit, along the taxiway, into a free stand (Velana) or onto the apron
+  const taken = new Set();
+  function planTaxi(a) {
+    const L = a.R.L, h = L.hdg * D2R, dirY = Math.cos(h), dirX = Math.sin(h), along = (x, y) => x * dirX + y * dirY, here = along(a.X, a.Y);
+    const noseZ = a.c.P.noseZ;
+    if (/^Velana/.test(a.R.ap.name) && LAYOUT && LAYOUT.taxi_nodes) {
+      const exits = Object.values(LAYOUT.taxi_nodes).map(p => Math.abs(p[0][0]) < 30 ? p : p.slice().reverse())
+        .filter(p => along(...p[0]) > here + 40 && (p[1][0] - p[0][0]) * dirX + (p[1][1] - p[0][1]) * dirY >= -5)
+        .sort((p, q) => along(...p[0]) - along(...q[0]));
+      const ex = exits[0]; if (!ex) return;
+      const used = new Set(Object.values(FLEET).map(f => f.stand));
+      const twY = ex[ex.length - 1][1];
+      const stands = LAYOUT.stands.filter(s => !used.has(s.id) && !taken.has(s.id) && s.x < 0 && (s.class !== 'C' || a.c.P.spec.span < 36))
+        .sort((p, q) => Math.abs(p.y - twY) - Math.abs(q.y - twY));
+      const S = stands[0]; if (!S) return;
+      const sh = S.heading_deg * D2R, ox = S.x - Math.sin(sh) * noseZ, oy = S.y - Math.cos(sh) * noseZ;   // the plane's centre, one nose length behind the stand mark
+      a.path = [[ex[0][0], ex[0][1]], ...ex.slice(1), [-188, twY], [-188, oy], [ox - Math.sin(sh) * 45, oy - Math.cos(sh) * 45], [ox, oy]];
+      a.stand = S.id; taken.add(S.id); a.parkHdg = S.heading_deg;
+    } else {   // smaller airports: off the runway towards the apron, then into a free slot
+      const ap = a.R.ap.F && a.R.ap.F.apron; if (!ap) return;
+      const k = ai.filter(o => o !== a && o.R && o.R.ap === a.R.ap && (o.mode === 'taxi' || o.mode === 'parked')).length; if (k >= 3) return;
+      const F = a.R.ap.F, sx = F.origin_X + ap.c[0] + dirX * (k - 1) * 38, sy = F.origin_Y + ap.c[1] + dirY * (k - 1) * 38;   // apron is stored relative to the airport
+      const ahead = [a.X + dirX * 60, a.Y + dirY * 60];
+      a.path = [ahead, [sx, sy]]; a.parkHdg = (Math.atan2(sx - ahead[0], sy - ahead[1]) / D2R + 360) % 360;
+    }
+    a.wp = 0;
   }
   function setGear(a, down) { a.gearDown = down; }
   function gearStep(a, dt) {      // 0 = down, 1 = up; the clip is posed by hand
@@ -97,7 +124,8 @@ export function initTraffic(ctx) {
         want.v = s.vs0 * (hAgl < 15 ? 1.12 : 1.3) / KT; want.pitch = hAgl < 12 ? 0.08 : 0.03;
         if (hAgl < 12) want.vs = -0.9;
         if (a.h <= ground + 0.05) { a.onGround = true; a.h = ground; }
-      } else { want.vs = 0; a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH; a.v = Math.max(0, a.v - 2.4 * dt); want.v = a.v; want.pitch = 0; if (a.v < 7) return false; }
+      } else { want.vs = 0; a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH; a.v = Math.max(0, a.v - 2.2 * dt); want.v = a.v; want.pitch = 0;
+        if (a.v < 13) { planTaxi(a); if (!a.path) return false; a.mode = 'taxi'; } }
     } else if (a.mode === 'depart') {
       const vr = s.vr / KT;
       if (!a.air) { a.v += (s.jet ? 2.0 : 2.6) * dt; want.v = a.v; want.pitch = a.v > vr * 0.95 ? Math.min(0.14, (a.pitch || 0) + 0.05 * dt) : 0; a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH;
@@ -105,15 +133,27 @@ export function initTraffic(ctx) {
       else { want.v = Math.min(vr * 1.6, a.v + 1.2 * dt); want.vs = 8; want.pitch = 0.12; const agl = a.h - a.R.L.aimY3;
         if (agl > 25) setGear(a, false);
         if (agl > 180) want.hdg = a.R.L.hdg + a.turn; if (agl > 900) { want.vs = 2; want.pitch = 0.05; } }
+    } else if (a.mode === 'taxi' || a.mode === 'parked') {
+      a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH; want.pitch = 0; want.vs = 0; a.vs = 0;
+      if (a.mode === 'taxi') {
+        const P = a.path, T = P[a.wp], d = Math.hypot(T[0] - a.X, T[1] - a.Y), last = a.wp === P.length - 1;
+        if (!last && d < Math.max(8, a.v * 1.6)) a.wp++;
+        const T2 = P[a.wp]; want.hdg = (Math.atan2(T2[0] - a.X, T2[1] - a.Y) / D2R + 360) % 360;
+        const nx = P[a.wp + 1], turn = nx ? Math.abs((((Math.atan2(nx[0] - T2[0], nx[1] - T2[1]) / D2R - want.hdg) + 540) % 360) - 180) : 0;
+        const dd = Math.hypot(T2[0] - a.X, T2[1] - a.Y);
+        a.v = Math.max(0, Math.min(a.v + 1.2 * dt, last ? Math.min(8, dd * 0.35) : turn > 35 && dd < 45 ? 5 : 12)); want.v = a.v;
+        if (last && (dd < 1.0 || a.v < 0.15)) { a.mode = 'parked'; a.v = 0; a.hdg = a.parkHdg; a.parkT = 0; }
+      } else { a.v = 0; want.v = 0; want.hdg = a.hdg; a.parkT += dt; }
     } else { want.vs = 0; }
     // follow the wanted heading with a gentle bank
     let dh = ((want.hdg - a.hdg + 540) % 360) - 180;
-    const rate = Math.max(-3, Math.min(3, dh * 0.4));          // deg / s
-    a.hdg = (a.hdg + rate * dt + 360) % 360; a.bank += ((a.onGround || (a.mode === 'depart' && !a.air) ? 0 : -rate * 0.12) - a.bank) * Math.min(1, dt * 1.5);
-    a.v += (want.v - a.v) * Math.min(1, dt * 0.5); a.vs += (want.vs - a.vs) * Math.min(1, dt * 0.8); a.pitch += (want.pitch - a.pitch) * Math.min(1, dt * 1.2);
+    const taxiing = a.mode === 'taxi' || a.mode === 'parked';
+    const rate = taxiing ? Math.max(-28, Math.min(28, dh * 2.2)) * Math.min(1, a.v / 2) : Math.max(-3, Math.min(3, dh * 0.4));          // deg / s
+    a.hdg = (a.hdg + rate * dt + 360) % 360; a.bank += ((a.onGround || taxiing || (a.mode === 'depart' && !a.air) ? 0 : -rate * 0.12) - a.bank) * Math.min(1, dt * 1.5);
+    if (!taxiing) a.v += (want.v - a.v) * Math.min(1, dt * 0.5); a.vs += (want.vs - a.vs) * Math.min(1, dt * 0.8); a.pitch += (want.pitch - a.pitch) * Math.min(1, dt * 1.2);
     const hr = a.hdg * D2R; a.X += Math.sin(hr) * a.v * dt; a.Y += Math.cos(hr) * a.v * dt; if (!a.onGround && (a.mode !== 'depart' || a.air)) a.h += a.vs * dt;
     const r = a.c.root; r.position.copy(W2T(a.X, a.Y, a.h)); r.quaternion.setFromEuler(new THREE.Euler(-a.pitch, yawOf(a.hdg), a.bank, 'YXZ'));
-    gearStep(a, dt); a.c.mixer.update(dt);
+    gearStep(a, dt); if (a.c.spin) a.c.spin.timeScale = a.mode === 'parked' ? Math.max(0, a.c.spin.timeScale - dt * 0.4) : a.mode === 'taxi' ? 1.2 : 2.4; a.c.mixer.update(dt);
     const p = playerPos(); if (Math.hypot(r.position.x - p.x, r.position.z - p.z) > 26000) return false;
     return true;
   }
@@ -187,17 +227,20 @@ export function initTraffic(ctx) {
   function update(dt, envNow) {
     if (envNow) env = envNow;
     spawnT -= dt; boatT -= dt;
-    if (spawnT <= 0) { spawnT = 6 + Math.random() * 8; if (ai.length < counts.planes) spawnPlane(); }
+    const moving = ai.filter(a => a.mode !== 'parked');
+    if (spawnT <= 0) { spawnT = 6 + Math.random() * 8; if (moving.length < counts.planes) spawnPlane(); }
     if (boatT <= 0) { boatT = 1.5; if (boats.length < counts.boats) spawnBoat(); }
     const t = performance.now() / 1000, strobe = (t % 1.3) < 0.07, beacon = Math.sin(t * 6.3) > 0.4;
     for (let i = ai.length - 1; i >= 0; i--) {
       const a = ai[i];
-      if (!stepPlane(a, dt)) { release(a.c); ai.splice(i, 1); continue; }
-      const k = 0.35 + env.night * 1.2;
-      for (const l of a.c.lights) { const on = l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
+      if (!stepPlane(a, dt)) { release(a.c, a); ai.splice(i, 1); continue; }
+      const k = 0.35 + env.night * 1.2, parked = a.mode === 'parked' && a.c.spin && a.c.spin.timeScale === 0;
+      for (const l of a.c.lights) { const on = !parked && (l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround && a.mode !== 'taxi')); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
     }
     for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { scene.remove(boats[i].B.g); boats.splice(i, 1); }
-    while (counts.planes < ai.length) { const a = ai.pop(); release(a.c); }
+    if (counts.planes === 0) while (ai.length) { const a = ai.pop(); release(a.c, a); }
+    else { let m = ai.filter(a => a.mode !== 'parked'); while (m.length > counts.planes) { const a = m.pop(); ai.splice(ai.indexOf(a), 1); release(a.c, a); }
+      const pk = ai.filter(a => a.mode === 'parked').sort((p, q) => q.parkT - p.parkT); while (pk.length > 6) { const a = pk.shift(); ai.splice(ai.indexOf(a), 1); release(a.c, a); } }
     while (counts.boats < boats.length) { scene.remove(boats.pop().B.g); }
   }
   return { update, setCounts(p, b) { counts.planes = p; counts.boats = b; }, get planes() { return ai; }, get boats() { return boats; } };

@@ -86,3 +86,14 @@ each pane follows the curved skin, the glass is curved, and every pane has an ev
 - **Cockpit switches:** the SWITCHES button opens a switch panel: engines (with a start-up), landing, nav, beacon and strobe lights,
   seatbelt sign (with a chime), parking brake and windscreen wipers.
 - **Graphics:** MENU > Graphics: Low (fast), Medium, High (pretty) sets sharpness, shadows and how far island detail is drawn.
+
+
+## Latest changes
+
+- **Running:** walking up to about 2 m/s, running up to about 7.5 m/s (push the stick further).
+- **Zoom:** pinch (or mouse wheel) to zoom while looking around in the cockpit, wing, tail, fly-by, tower, walking and driving views.
+  In the chase view pinching still moves the camera closer or further. Zoom resets when you change camera.
+- **Sea:** on Medium and High graphics the sea has smooth rolling swell and ripples, sun glints and sky reflections; Low keeps the
+  lighter low-poly sea.
+- **AI planes park:** after landing they leave the runway at the next exit, taxi along the taxiway and park at a free stand at
+  Velana (or on the apron at other airports), then their engines spin down. Up to 6 stay parked.

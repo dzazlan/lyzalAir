@@ -244,6 +244,7 @@ import { buildAtolls } from './islands.js';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js';
+import { initVegetation } from './vegetation.js';
 import { engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
@@ -521,13 +522,15 @@ function buildOcean() {
 }
 
 // ------------------------------------------------------------------ Sh. Funadhoo: island, lagoon, town and its domestic airport (VRCF)
-let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null;
+let farCullT = 0;
+let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
 async function loadWorld() {
   WORLD = await fetch('world.json').then(r => r.json()).catch(() => null); if (!WORLD) return;
   for (const F of WORLD.airports) { APTS.push(F); buildAirportIsland(F); F.detail.forEach(o => o.visible = false); F.group.visible = false; await new Promise(r => setTimeout(r, 0)); }
-  try { ATOLLS = buildAtolls({ THREE, scene, world: WORLD, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T }); } catch (e) { console.error('atolls', e); }
+  try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); }
+  try { ATOLLS = buildAtolls({ THREE, scene, world: WORLD, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, veg: VEG }); } catch (e) { console.error('atolls', e); }
 }
 function runwayTexture(R) {
   const W = 128, H = 4096, mpx = R.length / H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -1591,7 +1594,7 @@ function applyGfx() {
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
-  APT_DETAIL = g.apt; SEA.uReal.value = gfxLevel === 'low' ? 0 : 1;
+  APT_DETAIL = g.apt; if (VEG) VEG.setQuality(gfxLevel); SEA.uReal.value = gfxLevel === 'low' ? 0 : 1;
   if (TRAFFIC) { const [np, nb] = TRAF[trafLevel]; TRAFFIC.setCounts(aiPlanes ? np : 0, aiBoats ? nb : 0); }
 }
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; store.set('gfx', gfxLevel); applyGfx(); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
@@ -1889,6 +1892,12 @@ function frame(ts) {
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
     for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
+    if (VEG) VEG.update(camera.position, performance.now() / 1000);
+    if (performance.now() - farCullT > 500) {   // parked planes and vehicles are specks beyond a few km: skip drawing them (each is dozens of parts)
+      farCullT = performance.now(); const cp = camera.position;
+      for (const id in planes) { const P = planes[id]; if (!P || P === ac) continue; const v = P.root.position.distanceTo(cp) < 4500; if (P.root.visible !== v) P.root.visible = v; }
+      for (const c of cars) { if (c === car) continue; const v = c.g.position.distanceTo(cp) < 2500; if (c.g.visible !== v) c.g.visible = v; }
+    }
     if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
     if (st.engStart > 0) { st.engStart -= dt; if (st.engStart <= 0) { st.engStart = 0; toast('Engines running', 1200); } if (!$('swPanel').hidden) renderSwitches(); }
     { const w = !!st.wipers && view.mode === 'cockpit' && flying(); if ($('wipers').hidden === w) $('wipers').hidden = !w; }

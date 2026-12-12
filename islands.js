@@ -4,7 +4,7 @@
 import { mergeGeometries } from './lib/jsm/utils/BufferGeometryUtils.js';
 
 export function buildAtolls(ctx) {
-  const { THREE, scene, world, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T } = ctx;
+  const { THREE, scene, world, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, veg: VEGS } = ctx;
   const W2T = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
   const mats = {
     sand: Object.assign(new THREE.MeshStandardMaterial({ color: '#eadfbd', roughness: 0.92 }), { name: 'FND_Sand' }),
@@ -24,7 +24,80 @@ export function buildAtolls(ctx) {
     for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
-  const strip = (g) => { const k = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(k.attributes)) if (n !== 'position' && n !== 'normal') k.deleteAttribute(n); return k; };
+  const strip = (g) => { const k = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(k.attributes)) if (n !== 'position' && n !== 'normal' && n !== 'color') k.deleteAttribute(n); return k; };
+  // ---- island terrain: rings stepping in from the shore; beach, wet sand, a gentle rise, forest floor, clearings, village ground
+  const hsh = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    return (hsh(ix, iy) * (1 - sx) + hsh(ix + 1, iy) * sx) * (1 - sy) + (hsh(ix, iy + 1) * (1 - sx) + hsh(ix + 1, iy + 1) * sx) * sy; };
+  const fbm = (x, y) => vn(x, y) * 0.55 + vn(x * 2.1 + 5.2, y * 2.1 + 1.3) * 0.3 + vn(x * 4.3 + 9.1, y * 4.3 + 7.7) * 0.15;
+  const inPoly = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const LEVELS = [0, 1.5, 4, 7, 11, 16, 23, 32, 44, 60, 80, 105, 140, 190];
+  function terrainH(d, x, y, town) {   // height above the island base (m): beach rises gently, interior bumps; villages stay flatter
+    const rise = Math.min(1, d / 18); const bump = town ? 0.12 : 0.55 * fbm(x * 0.02, y * 0.02);
+    return 0.05 + rise * rise * (3 - 2 * rise) * (town ? 0.35 : 0.75) + rise * bump;
+  }
+  function islandShape(I) {   // a slightly wobbly shoreline (no straight edges)
+    const r = I.island.slice(0, -1);
+    return r.map(([x, y], i) => { const [xp, yp] = r[(i - 1 + r.length) % r.length], [xn, yn] = r[(i + 1) % r.length]; let nx = yn - yp, ny = -(xn - xp); const l = Math.hypot(nx, ny) || 1;
+      const w = (fbm(x * 0.03, y * 0.03) - 0.5) * 7; return [x + nx / l * w, y + ny / l * w]; });
+  }
+  function terrainGeo(I, ring) {
+    const n = ring.length, cx = ring.reduce((s_, p) => s_ + p[0], 0) / n, cy = ring.reduce((s_, p) => s_ + p[1], 0) / n;
+    const pos = [], colr = [], idx = []; const vegR = I.veg || [], townR = I.town;
+    const L_ = c => c.map(v => Math.pow(v, 2.2));   // colours below are screen colours; the renderer wants linear light
+    const sandC = L_([0.93, 0.89, 0.79]), floorA = L_([0.24, 0.33, 0.13]), floorB = L_([0.33, 0.43, 0.17]), grassC = L_([0.5, 0.62, 0.26]), soilC = L_([0.38, 0.31, 0.2]), townC = L_([0.82, 0.78, 0.66]);
+    let rows = 0;
+    for (const d of LEVELS) {
+      for (let i = 0; i < n; i++) {
+        const [x, y] = ring[i], ux = cx - x, uy = cy - y, L = Math.hypot(ux, uy) || 1, f = Math.min(d / L, 0.96);
+        const px = x + ux * f, py = y + uy * f, dd = Math.min(d, L * 0.96);
+        const town = !!townR && inPoly(px, py, townR), veg = !town && vegR.some(r => inPoly(px, py, r));
+        pos.push(px, terrainH(dd, px, py, town), -py);
+        let c = sandC;
+        if (town) c = townC.map(v => v * (0.92 + 0.12 * fbm(px * 0.05, py * 0.05)));
+        else if (veg && dd > 6) { const k = fbm(px * 0.012 + 3, py * 0.012 + 8), t = Math.min(1, (dd - 6) / 8);
+          const base = k < 0.38 ? grassC : floorA.map((v, j) => v + (floorB[j] - v) * fbm(px * 0.05, py * 0.05));
+          const mixd = base.map((v, j) => v * 0.85 + soilC[j] * 0.15 * fbm(px * 0.2, py * 0.2));
+          c = sandC.map((v, j) => v + (mixd[j] - v) * t); }
+        colr.push(...c);
+      }
+      rows++;
+      if (LEVELS.indexOf(d) > 0 && Math.min(...ring.map(([x, y]) => Math.hypot(cx - x, cy - y))) < d) break;
+    }
+    for (let r = 0; r < rows - 1; r++) for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + (i + 1) % n, c2 = a + n, d2 = b + n; idx.push(a, c2, b, b, c2, d2); }
+    // centre cap
+    const last = (rows - 1) * n, cen = pos.length / 3, lc = [0, 0, 0]; let lh = 0;
+    for (let i = 0; i < n; i++) { lh += pos[(last + i) * 3 + 1]; for (let j = 0; j < 3; j++) lc[j] += colr[(last + i) * 3 + j]; }
+    pos.push(cx, lh / n, -cy); colr.push(...lc.map(v => v / n));
+    for (let i = 0; i < n; i++) idx.push(last + i, cen, last + (i + 1) % n);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx);
+    // make sure the faces point up
+    g.computeVertexNormals(); const nrm = g.attributes.normal; let up = 0; for (let i = 0; i < nrm.count; i++) up += nrm.getY(i);
+    if (up < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); }
+    return g;
+  }
+  const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, name: 'Island_Terrain' });
+  terrainMat.onBeforeCompile = sh => {   // fine grain on the sand and leaf litter, fading with distance (no tiling texture)
+    sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = `varying vec3 vTW;
+float th1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  float tdist = length(vTW - cameraPosition), tdet = 1.0 - smoothstep(80.0, 900.0, tdist);
+  float green = smoothstep(0.012, 0.05, diffuseColor.g - diffuseColor.b);
+  float grain = tn(vTW.xz * 2.3) * 0.6 + tn(vTW.xz * 7.0) * 0.4;
+  diffuseColor.rgb *= mix(1.0, 0.86 + 0.24 * grain, tdet * mix(0.5, 1.0, green));
+  diffuseColor.rgb *= 0.92 + 0.12 * tn(vTW.xz * 0.15);
+  float lit = smoothstep(0.45, 0.75, tn(vTW.xz * 0.22) * 0.7 + tn(vTW.xz * 1.1) * 0.3) * green * mix(0.35, 1.0, tdet);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.1, 0.06) * (0.8 + 0.4 * grain), lit * 0.55);
+  diffuseColor.rgb *= 1.0 - 0.18 * green * smoothstep(0.5, 0.8, tn(vTW.xz * 0.05 + 7.0));`);
+  };
+  terrainMat.customProgramCacheKey = () => 'island-terrain-v2';
+  function beachGeoC(ring, width, drop) {   // the beach below the island edge: dry sand to wet sand at the waterline, then under water
+    const g = beachGeo(ring.concat([ring[0]]), width, drop), n = g.attributes.position.count, c = [];
+    for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.42, 0.37, 0.26] : [0.85, 0.77, 0.6])); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+  }
   function mesh(geos, mat, group, ground = true) {
     if (!geos.length) return null;
     const g = mergeGeometries(geos.map(strip)); g.computeVertexNormals(); g.computeBoundingSphere();
@@ -72,9 +145,8 @@ export function buildAtolls(ctx) {
     const palms = [], houses = [], villas = [];
     let pi = 0;
     for (const I of A.islands) {
-      sand.push(flatGeo(I.island, 0)); beach.push(beachGeo(I.island, I.kind === 'sandbank' ? 10 : 16));
-      for (const r of I.veg || []) veg.push(flatGeo(r, 0.03));
-      if (I.town) town.push(flatGeo(I.town, 0.02));
+      const shape = islandShape(I); I.shape = shape;
+      sand.push(terrainGeo(I, shape)); sand.push(beachGeoC(shape, I.kind === 'sandbank' ? 10 : 16, 2.6));
       for (const [x, y] of I.palms || []) palms.push(new THREE.Matrix4().compose(W2T(x, y, 0.02), q.clone().setFromAxisAngle(Yax, rnd(pi, 1) * 6.28), new THREE.Vector3().setScalar(0.8 + rnd(pi++, 2) * 0.4)));
       for (const h of I.houses || []) houses.push(h);
       if (I.jetty) {   // harbour: a stone breakwater and a wooden jetty
@@ -95,11 +167,11 @@ export function buildAtolls(ctx) {
       if (I.kind === 'village') places.push({ type: 'village', name: A.name + ' island', atoll: A.name, X: c[0], Y: c[1], dock: I.jetty ? I.jetty[1] : null });
       if (I.kind === 'palm' || I.kind === 'sandbank') places.push({ type: I.kind, name: I.kind === 'sandbank' ? 'sandbank' : 'palm island', atoll: A.name, X: c[0], Y: c[1] });
     }
-    mesh(sand, mats.sand, G); mesh(beach, mats.beach, G); mesh(veg, mats.veg, G); mesh(town, mats.town, G);
+    mesh(sand, terrainMat, G);
     const detail = [];
     const w = mesh(wood, mats.wood, G, true); if (w) detail.push(w);
     const r = mesh(rock, mats.rock, G, true); if (r) detail.push(r);
-    if (palms.length) { const pg = buildPalms(palms); G.add(pg); detail.push(pg); }
+    if (palms.length && !VEGS) { const pg = buildPalms(palms); G.add(pg); detail.push(pg); }
     if (houses.length) {
       const n = houses.length, wl = new THREE.InstancedMesh(wallG, matWall, n), rf = new THREE.InstancedMesh(roofG, matRoof, n);
       houses.forEach(([x, y, w_, d, hgt, k], i) => {
@@ -125,6 +197,7 @@ export function buildAtolls(ctx) {
     const lg = new THREE.PlaneGeometry(map.W, map.H); lg.rotateX(-Math.PI / 2);
     const sea = new THREE.Mesh(lg, seaMaterial(null, map)); sea.position.copy(W2T(map.x0 + map.W / 2, map.y1 - map.H / 2, WATER_Y)); sea.receiveShadow = false; sea.renderOrder = -6; scene.add(sea);
     const R_ = Math.max(...A.rim.map(([x, y]) => Math.hypot(x - A.cx, y - A.cy)));
+    if (VEGS) VEGS.addChunk('atoll:' + A.name, A.islands.filter(I => I.kind !== 'sandbank').map(I => ({ shape: I.shape, veg: I.veg, town: I.town, kind: I.kind, height: (d, x, y, town) => terrainH(Math.min(d, 190), x, y, town) })), A.cx, -A.cy, R_);
     detail.forEach(o => o.visible = false); G.visible = false; sea.visible = false;   // shown by update() when the camera comes near
     atolls.push({ A, G, detail, sea, c: W2T(A.cx, A.cy, 0), R: R_, shown: false });
   }

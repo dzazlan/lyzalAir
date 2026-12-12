@@ -45,7 +45,7 @@ export function buildAtolls(ctx) {
     const n = ring.length, cx = ring.reduce((s_, p) => s_ + p[0], 0) / n, cy = ring.reduce((s_, p) => s_ + p[1], 0) / n;
     const pos = [], colr = [], idx = []; const vegR = I.veg || [], townR = I.town;
     const L_ = c => c.map(v => Math.pow(v, 2.2));   // colours below are screen colours; the renderer wants linear light
-    const sandC = L_([0.93, 0.89, 0.79]), floorA = L_([0.24, 0.33, 0.13]), floorB = L_([0.33, 0.43, 0.17]), grassC = L_([0.5, 0.62, 0.26]), soilC = L_([0.38, 0.31, 0.2]), townC = L_([0.82, 0.78, 0.66]);
+    const sandC = L_([0.88, 0.84, 0.74]), floorA = L_([0.24, 0.33, 0.13]), floorB = L_([0.33, 0.43, 0.17]), grassC = L_([0.5, 0.62, 0.26]), soilC = L_([0.38, 0.31, 0.2]), townC = L_([0.82, 0.78, 0.66]);
     let rows = 0;
     for (const d of LEVELS) {
       for (let i = 0; i < n; i++) {
@@ -95,7 +95,7 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   terrainMat.customProgramCacheKey = () => 'island-terrain-v2';
   function beachGeoC(ring, width, drop) {   // the beach below the island edge: dry sand to wet sand at the waterline, then under water
     const g = beachGeo(ring.concat([ring[0]]), width, drop), n = g.attributes.position.count, c = [];
-    for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.42, 0.37, 0.26] : [0.85, 0.77, 0.6])); }
+    for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.36, 0.32, 0.23] : [0.75, 0.68, 0.53])); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
   }
   function mesh(geos, mat, group, ground = true) {

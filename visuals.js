@@ -99,6 +99,7 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
         else if (/Rubber|Tire|Tyre/.test(n)) { m.roughness = 0.9; m.metalness = 0; }
         else if (/Window_Glass|Cockpit_Glass|Glass/.test(n)) { m.roughness = 0.08; m.metalness = 0.9; m.envMapIntensity = 1.5; if (m.color.getHSL({}).l > 0.4) m.color.set('#22343f'); }
         else if (/Prop_Black/.test(n)) { m.roughness = 0.45; m.metalness = 0.35; }
+        else if (/Headset/.test(n)) { m.color.set('#2b2f34'); m.roughness = 0.6; }   // pilots' headsets: dark, like the real ones
       }
       if (!P.interior.includes(o)) { o.castShadow = true; o.receiveShadow = true; }
     });

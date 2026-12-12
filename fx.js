@@ -57,8 +57,8 @@ export function initFX(ctx) {
     [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.15 }],
     [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
     [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
-    [25, { z: '#3f8bd4', h: '#cde8f2', s: '#fff0d8', si: 2.4, hs: '#dff1ff', hg: '#a39d8f', hi: 1.0, ex: 1.15 }],
-    [70, { z: '#3a86d4', h: '#bfe3ee', s: '#fff4e0', si: 2.6, hs: '#dff4ff', hg: '#a39d8f', hi: 1.1, ex: 1.15 }],
+    [25, { z: '#3f8bd4', h: '#cde8f2', s: '#fff0d8', si: 2.3, hs: '#dff1ff', hg: '#a6b4a2', hi: 1.0, ex: 1.06 }],
+    [70, { z: '#3a86d4', h: '#bfe3ee', s: '#fff4e0', si: 2.4, hs: '#dff4ff', hg: '#a6b4a2', hi: 1.05, ex: 1.04 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -275,7 +275,8 @@ export function initFX(ctx) {
     let inside = 0; const cp = tmp2.copy(camera.position).sub(cloudMat.uniforms.uDrift.value);
     for (let i = 0; i < (env.activeClusters || 0); i++) { const c = clusters[i]; const dx = (cp.x - c.p.x) / c.R, dy = (cp.y - c.p.y) / c.H, dz = (cp.z - c.p.z) / c.R; const d = dx * dx + dy * dy + dz * dz; if (d < 1) inside = Math.max(inside, 1 - d); }
     inCloud += (Math.min(1, inside * 3) - inCloud) * Math.min(1, dt * 3);
-    scene.fog.density = baseDensity * (1 - inCloud) + 0.025 * inCloud;
+    const hy = Math.max(0, camera.position.y), alt = Math.min(1, Math.max(0, (hy - 300) / 4500)), altF = 1 - 0.6 * alt * alt * (3 - 2 * alt);   // thinner haze when looking down from high up
+    scene.fog.density = baseDensity * altF * (1 - inCloud) + 0.025 * inCloud;
     if (inCloud > 0.01) scene.fog.color.lerp(new THREE.Color(0.86, 0.88, 0.9).multiplyScalar(0.35 + 0.65 * (1 - env.night)), inCloud);
   }
 

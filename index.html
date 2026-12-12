@@ -573,6 +573,26 @@ function runwayTexture(R) {
 async function loadFunadhoo() {
   const F = await fetch('funadhoo.json').then(r => r.json()); FND = F; APTS.unshift(F); buildAirportIsland(F);
 }
+// where nothing may grow on an airport island: the runway strip (runway plus wide grass shoulders and overrun),
+// taxiways, the apron and the buildings. Takes map metres (x east, y north), like the planting.
+function airportKeepOut(F) {
+  const h = F.runway.heading * D2R, sh = Math.sin(h), ch = Math.cos(h), ox = F.origin_X, oy = F.origin_Y;
+  const halfL = F.runway.length / 2 + 90, halfW = F.runway.width / 2 + 45;
+  const along = (x, y) => x * sh + y * ch, across = (x, y) => x * ch - y * sh;
+  const taxi = (typeof F.taxi[0][0] === 'number' ? [F.taxi] : F.taxi).map(r => { const xs = r.map(p => p[0]), ys = r.map(p => p[1]); return { r, x0: Math.min(...xs) - 18, x1: Math.max(...xs) + 18, y0: Math.min(...ys) - 18, y1: Math.max(...ys) + 18 }; });
+  const inPoly = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const nearEdge = (x, y, r, d) => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [ax, ay] = r[j], [bx, by] = r[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)); if (Math.hypot(ax + dx * t - x, ay + dy * t - y) < d) return true; } return false; };
+  const ap = F.apron, blds = [F.terminal, F.tower, F.hangar].filter(Boolean).map(([x, y, w, d]) => [x, y, Math.hypot(w, d) / 2 + 14]);
+  return (X, Y) => {
+    const x = X - ox, y = Y - oy;
+    if (Math.abs(along(x, y)) < halfL && Math.abs(across(x, y)) < halfW) return true;
+    if (ap) { const dx = x - ap.c[0], dy = y - ap.c[1]; if (Math.abs(along(dx, dy)) < ap.L / 2 + 30 && Math.abs(across(dx, dy)) < ap.W / 2 + 30) return true; }
+    for (const [bx, by, r] of blds) if (Math.hypot(x - bx, y - by) < r) return true;
+    for (const t of taxi) if (x > t.x0 && x < t.x1 && y > t.y0 && y < t.y1 && (inPoly(x, y, t.r) || nearEdge(x, y, t.r, 18))) return true;
+    return false;
+  };
+}
 function buildAirportIsland(F) {
   const G = new THREE.Group(); G.name = 'Airport_' + F.name; F.group = G; G.position.copy(B2T(F.origin_X, F.origin_Y, 0)); scene.add(G);
   const mat = (c, r = 0.9, name = '') => Object.assign(new THREE.MeshStandardMaterial({ color: c, roughness: r }), { name });
@@ -622,7 +642,7 @@ function buildAirportIsland(F) {
   const rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
   const pm = F.palms.map(([x, y], i) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.02, -y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i, 1) * 6.28), new THREE.Vector3().setScalar(0.8 + rnd(i, 2) * 0.4)));
   const V = getVEG();
-  if (V) { const sh = ring => ring.map(([x, y]) => [x + F.origin_X, y + F.origin_Y]); V.addChunk('apt:' + F.name, [{ shape: sh(F.island.slice(0, -1)), veg: F.veg.map(sh), town: F.town ? sh(F.town) : null, kind: 'airport', airport: true, height: () => 0.03 }], F.origin_X, -F.origin_Y, 1800); }
+  if (V) { const sh = ring => ring.map(([x, y]) => [x + F.origin_X, y + F.origin_Y]); V.addChunk('apt:' + F.name, [{ shape: sh(F.island.slice(0, -1)), veg: F.veg.map(sh), town: F.town ? sh(F.town) : null, kind: 'airport', airport: true, keepOut: airportKeepOut(F), height: () => 0.03 }], F.origin_X, -F.origin_Y, 1800); }
   const palmsG = V ? new THREE.Group() : buildPalms(pm); G.add(palmsG); F.detail = [palmsG, walls, roofs]; if (!F.houses.length) { walls.count = 0; roofs.count = 0; }   // hidden when far away (lost in the haze anyway)
   for (const me of ground) { me.geometry.computeBoundsTree(); groundMeshes.push(me); airportWalk.push(me); }
   G.updateMatrixWorld(true);

@@ -264,7 +264,7 @@ export function initVegetation(ctx) {
     const step = 3.4, palmBias = I.kind === 'resort' ? 1.5 : I.kind === 'village' ? 0.8 : 1;
     for (let gy = y0; gy <= y1; gy += step) for (let gx = x0; gx <= x1; gx += step) {
       const x = gx + (R() - 0.5) * step, y = gy + (R() - 0.5) * step;
-      if (!inPoly(x, y, ring)) continue;
+      if (!inPoly(x, y, ring) || (I.keepOut && I.keepOut(x, y))) continue;
       const d = shoreDist(x, y, ring), town = I.town && inPoly(x, y, I.town), veg = !town && (I.veg || []).some(r => inPoly(x, y, r));
       const r = R(), n1 = fb(x * 0.012 + base, y * 0.012), n2 = fb(x * 0.05, y * 0.05 + base);
       let kind = -1;

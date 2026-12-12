@@ -97,3 +97,21 @@ each pane follows the curved skin, the glass is curved, and every pane has an ev
   lighter low-poly sea.
 - **AI planes park:** after landing they leave the runway at the next exit, taxi along the taxiway and park at a free stand at
   Velana (or on the apron at other airports), then their engines spin down. Up to 6 stay parked.
+
+
+## Scenery (all procedural)
+
+- **Ocean** (`seaMaterial` in index.html): colour from water depth (open ocean, atoll lagoon, island shelf, reef crest), a visible seabed
+  with sand ripples, coral heads and seagrass, moving caustics, a reef drop-off, lacy shore foam, uneven waves and sun glints.
+  Graphics: Low keeps the lighter low-poly sea.
+- **Islands** (`islands.js`): one terrain mesh per island with a wobbly coastline, white beach down to wet sand, a gentle rise inland,
+  forest floor with leaf litter, grass clearings and packed-sand village ground.
+- **Vegetation** (`vegetation.js`): 8 coconut palm designs (curved ringed trunks, 14-20 arched fronds with leaflets, coconuts, dead fronds,
+  leaning beach palms), 3 broadleaf trees with leafy canopies, coastal bushes, ferns and grass. Placed by density maps (forest, mixed,
+  clearings, a beach fringe). Drawn with a fixed set of instanced meshes and 3 levels of detail; islands are planted only when you come
+  near. Wind in the shader.
+- **Airport**: mown grass with stripes and patches, building windows and floor bands, rooftop units, palms and trees on the landside,
+  a perimeter fence. The other airport islands use the same plants.
+- **Lighting**: thinner haze when looking down from high up, softer midday exposure, adaptive resolution when frames get slow.
+- **Scenery test**: MENU > Scenery test jumps to Ground, Low, Medium, High, Cockpit, Outside and Airport views; Stats shows frames per
+  second, draw calls, triangles and plants. Parked planes and vehicles more than a few km away are not drawn.

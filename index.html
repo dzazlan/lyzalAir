@@ -44,6 +44,22 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #hud small{display:block;font-size:12px;opacity:.8;line-height:1.1}
 #hud b{font:700 24px/1.05 "Barlow Condensed",sans-serif}
 #hud .on{background:var(--acc)}
+#hud div{border:1px solid rgba(255,255,255,.08)}
+#hud b{font-variant-numeric:tabular-nums}
+#hud .flight-emphasis{background:rgba(10,113,125,.58);border-color:rgba(137,241,232,.35)}
+#hud .flight-emphasis b{color:#e9fffd}
+@media(max-width:720px){
+  #hud{top:calc(max(8px,env(safe-area-inset-top)) + 56px);width:calc(100vw - 16px);max-width:none;gap:3px;padding:4px}
+  #hud div{min-width:59px;padding:2px 5px;flex:1 1 auto}
+  #hud small{font-size:10px}
+  #hud b{font-size:19px}
+  #warn{top:148px}
+}
+@media(max-height:550px){
+  #hud{padding:3px;gap:3px}
+  #hud div{padding:1px 4px}
+  #hud b{font-size:18px}
+}
 #warn{position:fixed;top:86px;left:50%;transform:translateX(-50%);background:var(--acc);padding:6px 16px;border-radius:12px;font:700 22px "Barlow Condensed";display:none;z-index:6}
 #toast{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);background:var(--glass2);padding:14px 22px;border-radius:16px;font:700 28px "Barlow Condensed";opacity:0;transition:opacity .3s;z-index:7;pointer-events:none;text-align:center}
 #mute{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:8;width:52px;height:52px;border-radius:14px;background:var(--glass);font:700 15px "Barlow Condensed"}
@@ -52,8 +68,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #menuBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:8;height:52px;padding:0 16px;border-radius:14px;background:var(--glass);font:700 18px "Barlow Condensed"}
 </style>
 <div id="hud" hidden>
-  <div><small>Airspeed kt</small><b id="hSpd">0</b></div>
-  <div><small>Alt above ground ft</small><b id="hAgl">0</b></div>
+  <div class="flight-emphasis"><small>Airspeed kt</small><b id="hSpd">0</b></div>
+  <div class="flight-emphasis"><small>Height AGL ft</small><b id="hAgl">0</b></div>
   <div><small>Climb ft/min</small><b id="hVs">0</b></div>
   <div><small>Heading</small><b id="hHdg">000</b></div>
   <div><small>Throttle</small><b id="hThr">0%</b></div>
@@ -195,6 +211,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2>Engine sound for this plane</h2>
     <div class="row"><select id="soundSel"></select></div>
     <h2>Flying help</h2>
+    <p>Choose how quickly the controls respond. Smooth is easiest for new pilots.</p>
+    <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
     <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Graphics</h2>
     <div class="chips" id="gfxChips"><button data-gfx="low">Low (fast)</button><button data-gfx="medium">Medium</button><button data-gfx="high">High (pretty)</button></div>
@@ -290,6 +308,8 @@ const scene = new THREE.Scene();
 window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+// Filmic output with a subtle contrast lift and restrained exposure works across bright
+// Maldivian water, white aircraft and darker cockpits without clipping the whites.
 const HORIZON = new THREE.Color('#bfe3ee');
 scene.fog = new THREE.FogExp2(HORIZON, 0.000105);   // distance haze, thicker toward the horizon
 let SKY = null;
@@ -982,6 +1002,19 @@ const input = { x: 0, y: 0, rud: 0, keys: {} };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
 }
 let assist = store.get('assist', true), invert = store.get('invert', false);
+let controlFeel = store.get('controlFeel', 'smooth');
+const flightInputFiltered = { x: 0, y: 0, rud: 0 };
+// Smooth touch/keyboard commands without adding latency to braking.
+function smoothFlightInput(raw, dt) {
+  const tau = controlFeel === 'direct' ? 0 : controlFeel === 'smooth' ? 0.11 : 0.2;
+  const t = tau ? 1 - Math.exp(-dt / tau) : 1;
+  for (const axis of ['x', 'y', 'rud']) {
+    const v = Math.max(-1, Math.min(1, raw[axis] || 0));
+    flightInputFiltered[axis] += (v - flightInputFiltered[axis]) * t;
+    if (Math.abs(flightInputFiltered[axis]) < 0.002) flightInputFiltered[axis] = 0;
+  }
+  return { x: flightInputFiltered.x, y: flightInputFiltered.y, rud: flightInputFiltered.rud, brake: raw.brake };
+}
 { // virtual stick
   const base = $('stick'), knob = $('knob'); let id = null, cx = 0, cy = 0;
   const R = 70;
@@ -1020,11 +1053,15 @@ addEventListener('keydown', e => { input.keys[e.code] = true; if (e.code === 'Sp
   if (e.code === 'KeyG') $('bGear').click(); if (e.code === 'KeyF') $('bFlaps').click(); if (e.code === 'KeyR') $('bRev').click();
   if (e.code === 'KeyC') $('bCam').click(); if (e.code === 'KeyM') $('mute').click(); });
 addEventListener('keyup', e => { input.keys[e.code] = false; });
-function keyAxes() {
+addEventListener('blur', () => { input.keys = {}; input.x = input.y = input.rud = 0; Object.assign(flightInputFiltered, {x: 0, y: 0, rud: 0}); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { input.keys = {}; Object.assign(flightInputFiltered, {x: 0, y: 0, rud: 0}); } });
+function keyAxes(dt) {
   const k = input.keys; let x = input.x, y = input.y;
   if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1;
   if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1;
-  if (k.ShiftLeft) st.thr = Math.min(1, st.thr + 0.01); if (k.ControlLeft) st.thr = Math.max(0, st.thr - 0.01);
+  // Throttle must respond identically on 30, 60 and 120 Hz displays.
+  if (k.ShiftLeft) st.thr = Math.min(1, st.thr + dt * 0.55);
+  if (k.ControlLeft) st.thr = Math.max(0, st.thr - dt * 0.55);
   return { x, y, rud: (k.KeyQ || k.KeyE) ? (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0) : input.rud, brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
 }
 
@@ -1694,6 +1731,7 @@ function renderMenu() {
     document.querySelectorAll('#windChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.wind === e.windKt));
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   $('optAB').textContent = 'Autobrake: ' + ['OFF', 'LOW', 'MEDIUM', 'MAX'][st.autobrake || 0]; $('optAB').setAttribute('aria-pressed', !!st.autobrake);
+  document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
   $('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').setAttribute('aria-pressed', renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
@@ -1736,6 +1774,10 @@ $('lightChips').onclick = e => { const b = e.target.closest('[data-light]'); if 
 $('optAB').onclick = () => { st.autobrake = ((st.autobrake || 0) + 1) % 4; store.set('autobrake', st.autobrake); renderMenu(); };
 $('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };
 $('optLivery').onclick = () => { liveryOn = !liveryOn; store.set('livery', liveryOn); Object.values(planes).forEach(P => setLivery(P, liveryOn)); renderMenu(); };
+$('feelChips').onclick = e => {
+  const b = e.target.closest('[data-feel]'); if (!b) return;
+  controlFeel = b.dataset.feel; store.set('controlFeel', controlFeel); renderMenu();
+};
 $('optAssist').onclick = () => { assist = !assist; store.set('assist', assist); renderMenu(); };
 $('optInvert').onclick = () => { invert = !invert; store.set('invert', invert); renderMenu(); if (flying()) showControls('fly'); };
 $('optShadows').onclick = () => { renderer.shadowMap.enabled = !renderer.shadowMap.enabled; store.set('shadows', renderer.shadowMap.enabled);
@@ -1993,10 +2035,11 @@ function frame(ts) {
   requestAnimationFrame(frame);
   const dt = frameDt(ts || performance.now());
   if (started) {
-    const k = keyAxes();
+    const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
     if (ac) {
-      const flyInp = flying() ? inp : { x: 0, y: 0, rud: 0, brake: true };
+      const flyInp = flying() ? smoothFlightInput(inp, dt) : { x: 0, y: 0, rud: 0, brake: true };
+      if (!flying()) Object.assign(flightInputFiltered, { x: 0, y: 0, rud: 0 });
       if (!flying()) st.thr = 0;
       if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
       if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); acc -= STEP; if (st.crashed) break; } }

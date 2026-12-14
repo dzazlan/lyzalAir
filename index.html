@@ -239,7 +239,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
     <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Graphics</h2>
-    <div class="chips" id="gfxChips"><button data-gfx="low">Low (fast)</button><button data-gfx="medium">Medium</button><button data-gfx="high">High (pretty)</button></div>
+    <div class="chips" id="gfxChips"><button data-gfx="low">Low (fast)</button><button data-gfx="medium">Medium</button><button data-gfx="high">High (pretty)</button><button data-gfx="ultra">Ultra (powerful devices)</button></div>
     <h2>Traffic</h2>
     <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy</button></div>
     <div class="chips"><button id="optAIPlanes" aria-pressed="true">AI planes</button><button id="optBoats" aria-pressed="true">Boats</button></div>
@@ -952,12 +952,12 @@ function parkAtStand(P) {
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) {
+function setPose(pos, headingDeg, ground = true) { clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
 // hand the controls to plane P, starting from wherever it is standing
-function takeControl(P) {
+function takeControl(P) { clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
@@ -1101,7 +1101,77 @@ function clAt(a) {
   const cmax = s.clMax1 + (s.clMax0 - s.clMax1) * f, c0 = cmax - s.clA * s.aS;
   return a < s.aS ? Math.max(-0.8, c0 + s.clA * a) : Math.max(0.3, cmax - (a - s.aS) * 2.8);
 }
-function crash(msg) { if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
+let impactFX = null;
+let impactMotion = null, landingCompression = 0, wakeClock = 0;
+const wakeRings = [];
+let wakeGeometry, wakeMaterial;
+function clearWake(){for(const w of wakeRings){scene.remove(w.mesh);w.mesh.material.dispose();}wakeRings.length=0;wakeClock=0;}
+function updateWake(dt){
+  if(flying() && !st.crashed && st.ground && st.surfWater && ac.spec.sea && st.vel.length()>2){
+    wakeClock+=dt;
+    if(wakeClock>.18 && wakeRings.length<24){
+      wakeClock=0;
+      wakeGeometry ||= new THREE.RingGeometry(.82,1,32);
+      wakeMaterial ||= new THREE.MeshBasicMaterial({color:0xe0ffff,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+      const mesh=new THREE.Mesh(wakeGeometry,wakeMaterial.clone());
+      mesh.rotation.x=-Math.PI/2;mesh.position.copy(st.pos);mesh.position.y=WATER_Y+.08;scene.add(mesh);wakeRings.push({mesh,age:0});
+    }
+  }
+  for(let i=wakeRings.length-1;i>=0;i--){const w=wakeRings[i];w.age+=dt;w.mesh.scale.setScalar(1+w.age*4);w.mesh.material.opacity=.42*Math.max(0,1-w.age/3);if(w.age>=3){scene.remove(w.mesh);w.mesh.material.dispose();wakeRings.splice(i,1);}}
+}
+function updateImpactMotion(dt){
+  if(!st.crashed || !impactMotion)return;
+  const v=impactMotion;const drag=Math.exp(-dt*(v.water?3:1.8));
+  st.pos.addScaledVector(v.vel,dt);v.vel.multiplyScalar(drag);
+  const g=groundAt(st.pos.x,st.pos.z,Math.max(400,st.pos.y+10));
+  if(v.water)st.pos.y=Math.max(WATER_Y-ac.gearH*.3,st.pos.y-dt*.8);
+  else st.pos.y=Math.max(g.y+Math.max(.5,ac.gearH*.65),st.pos.y-dt*2);
+  st.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),v.roll*dt)).normalize();v.roll*=drag;
+}
+
+function clearImpact() {
+  if (!impactFX) return;
+  scene.remove(impactFX.group);
+  for (const p of impactFX.parts) p.sprite.material.dispose();
+  impactFX.tex.dispose(); impactFX = null;
+}
+function startImpact(water, speed) {
+  clearImpact();
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const ctx = cv.getContext('2d'), gr = ctx.createRadialGradient(32,32,1,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.35,'rgba(255,255,255,.65)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=gr; ctx.fillRect(0,0,64,64);
+  const tex = new THREE.CanvasTexture(cv), group = new THREE.Group(), parts = [];
+  group.position.copy(st.pos); if(water) group.position.y = WATER_Y + .4;
+  scene.add(group);
+  const count = gfxLevel === 'low' ? 20 : gfxLevel === 'ultra' ? 84 : 48;
+  for(let i=0;i<count;i++){
+    const smoke = !water && i%3===0, fire = !water && !smoke && speed>12;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:water?0xc8f4ff:smoke?0x45464a:fire?0xff8a29:0xbba58c,transparent:true,depthWrite:false,blending:fire?THREE.AdditiveBlending:THREE.NormalBlending}));
+    const angle=Math.random()*Math.PI*2, spread=2+Math.random()*Math.min(20,3+speed*.25);
+    const vel=new THREE.Vector3(Math.cos(angle)*spread,smoke?2+Math.random()*3:4+Math.random()*10,Math.sin(angle)*spread);
+    sprite.position.set((Math.random()-.5)*2,0,(Math.random()-.5)*2);
+    const size=smoke?3:water?1.2:2; sprite.scale.setScalar(size); group.add(sprite);
+    parts.push({sprite,vel,size,smoke,life:smoke?3:1+Math.random()*1.6});
+  }
+  impactFX={group,tex,parts,age:0,water};
+}
+function updateImpact(dt) {
+  if(!impactFX)return;
+  const f=impactFX; f.age+=dt;
+  for(const p of f.parts){
+    const t=f.age/p.life;
+    p.sprite.visible=t<1;
+    if(t>=1)continue;
+    p.vel.y+=(p.smoke ? .5 : -9.81)*dt;
+    p.sprite.position.addScaledVector(p.vel,dt);
+    if(f.water && p.sprite.position.y<0){p.sprite.visible=false;continue;}
+    p.sprite.scale.setScalar(p.size*(1+t*(p.smoke?4:1.5)));
+    p.sprite.material.opacity=Math.min(1,(1-t)*1.5);
+  }
+  if(f.age>3.1)clearImpact();
+}
+function crash(msg) { if(st.crashed)return; startImpact(st.surfWater && /splash/i.test(msg),st.vel.length()); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; impactMotion={vel:st.vel.clone().multiplyScalar(.28),water:st.surfWater,roll:Math.max(-.5,Math.min(.5,st.w.z))}; impactMotion.vel.y=0; if(/collision/i.test(msg))impactMotion.vel.set(0,0,0); st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
 const WIND = new THREE.Vector3();
 let ILS = [];
 // APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
@@ -1133,6 +1203,24 @@ function apApproach(dt) {
       if (!A.retardSaid) { A.retardSaid = true; toast('Retard', 900); } }
   }
   return out;
+}
+// Sweep the aircraft centre and wing probes through solid airport meshes.
+const impactRay = new THREE.Raycaster();
+function checkAircraftCollision(before) {
+  const delta=st.pos.clone().sub(before), distance=delta.length();
+  if(distance<.001 || st.crashed)return false;
+  const dir=delta.divideScalar(distance), span=ac.spec.span;
+  const offsets=[new THREE.Vector3(0,0,Math.max(1,ac.noseZ*.8)),new THREE.Vector3(span*.44,0,0),new THREE.Vector3(-span*.44,0,0),new THREE.Vector3()];
+  if(st.agl>150)return false;
+  const targets=blockMeshes.concat(Object.values(planes).filter(p=>p!==ac && p.root.visible && p.root.position.distanceToSquared(before)<(span+p.spec.span+distance+10)**2).map(p=>p.root));
+  impactRay.firstHitOnly=true;
+  for(const off of offsets){
+    const origin=off.applyQuaternion(st.q).add(before);
+    impactRay.set(origin,dir); impactRay.far=distance;
+    const hits=impactRay.intersectObjects(targets,true);
+    if(hits.length){st.pos.copy(before); crash('Collision! Watch for obstacles'); return true;}
+  }
+  return false;
 }
 function physics(dt, inp) {
   const s = ac.spec, m = s.m + (st.load || 0), W = m * G;   // passengers, cargo and fuel add weight
@@ -1199,7 +1287,7 @@ function physics(dt, inp) {
   const qd = 0.5 * RHO * V * V, CL = clAt(alpha) * ge.lift;
   const vdir = VA.clone().normalize();
   const liftDir = new THREE.Vector3().crossVectors(VA, left).normalize();
-  const CD = s.cd0 + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0);
+  const CD = s.cd0 + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0) + Math.min(.65,Math.max(0,Math.abs(alpha)-s.aS)*1.4);
   const F = new THREE.Vector3(0, -W, 0)
     .addScaledVector(liftDir, qd * s.S * CL)
     .addScaledVector(vdir, -qd * s.S * CD)
@@ -1263,7 +1351,7 @@ function physics(dt, inp) {
   if (Math.abs(inp.x) < 0.06) pRate = assist ? -bank * 0.6 : 0;
   if (apBank !== null) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
   if (alpha > s.aS) { st.drop = st.drop || (Math.random() < 0.5 ? -1 : 1); pRate += st.drop * 0.45; } else st.drop = 0;   // stalled: a wing drops
-  const BLIM = 45 * D2R;
+  const BLIM = (assist ? 45 : 75) * D2R;
   if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
   if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
   const rRate = beta * 2.4 * Math.min(1, eff);
@@ -1285,6 +1373,7 @@ function physics(dt, inp) {
     if (vy < -5.5 || up.y < 0.85 || pitchNow < -10 * D2R) return crash('Crash! Too hard or too steep');
     if (st.app && st.app.gs) { st.rollout = st.app.ils; st.thr = 0; }
     st.abActive = !water && (!!st.autobrake || !!st.rollout);
+    if(water) startImpact(true,st.vel.length()); else landingCompression=Math.min(.22,Math.abs(vy)*.035);
     st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
     toast(vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
@@ -1775,7 +1864,7 @@ $('cloudChips').onclick = e => { const b = e.target.closest('[data-cl]'); if (b 
 $('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b && fx) { fx.setWind(+b.dataset.wind); renderMenu(); } };
 // ---- graphics presets: sharpness, shadows, how far detail is drawn, how much traffic
 const GFX = { low: { pr: 1, shadows: false, map: 1024, isl: [3500, 18000], apt: 6000 }, medium: { pr: TOUCH ? 1.25 : 1.5, shadows: true, map: 1536, isl: [6000, 26000], apt: 9000 },
-              high: { pr: TOUCH ? 1.75 : 2, shadows: true, map: 2048, isl: [9000, 32000], apt: 12000 } };
+              high: { pr: TOUCH ? 1.75 : 2, shadows: true, map: 2048, isl: [9000, 32000], apt: 12000 }, ultra: { pr: TOUCH ? 2 : 2.5, shadows: true, map: 4096, isl: [12000, 40000], apt: 16000 } };
 const TRAF = [[0, 0], [3, 6], [6, 12]];
 let gfxLevel = store.get('gfx', 'medium'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000, aiPlanes = store.get('aiPlanes', true), aiBoats = store.get('aiBoats', true);
 function applyGfx() {
@@ -1787,7 +1876,9 @@ function applyGfx() {
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
-  APT_DETAIL = g.apt; if (VEG) VEG.setQuality(gfxLevel); SEA.uReal.value = gfxLevel === 'low' ? 0 : 1;
+  const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), gfxLevel==='ultra'?16:gfxLevel==='high'?8:gfxLevel==='medium'?4:1);
+  scene.traverse(o=>{if(!o.material)return; for(const m of [].concat(o.material)){for(const key of ['map','normalMap','roughnessMap']){const t=m[key];if(t && t.anisotropy!==aniso){t.anisotropy=aniso;t.needsUpdate=true;}}}});
+  APT_DETAIL = g.apt; if (VEG) VEG.setQuality(gfxLevel === 'ultra' ? 'high' : gfxLevel); SEA.uReal.value = gfxLevel === 'low' ? 0 : 1;
   if (TRAFFIC) { const [np, nb] = TRAF[trafLevel]; TRAFFIC.setCounts(aiPlanes ? np : 0, aiBoats ? nb : 0); }
 }
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; store.set('gfx', gfxLevel); applyGfx(); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
@@ -2076,13 +2167,15 @@ function frame(ts) {
       if (!flying()) Object.assign(flightInputFiltered, { x: 0, y: 0, rud: 0 });
       if (!flying()) st.thr = 0;
       if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
-      if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); acc -= STEP; if (st.crashed) break; } }
-      const a = Math.min(1, acc / STEP);
+      if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if(!st.crashed) checkAircraftCollision(prevPos); acc -= STEP; if (st.crashed) break; } }
+      if(st.crashed){prevPos.copy(st.pos);prevQ.copy(st.q);updateImpactMotion(dt);}
+      const a = st.crashed ? 1 : Math.min(1, acc / STEP);
       ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
-      animateSurfaces(flyInp, dt);
+      landingCompression *= Math.exp(-dt*7); if(!st.crashed && st.ground && !st.surfWater)ac.root.position.y-=landingCompression;
+      animateSurfaces(st.crashed?{x:0,y:0,rud:0}:flyInp, dt);
     }
     for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down
-      const spin = P.actions[P.spec.spin], target = P === ac && flying() ? (st.engOff ? 0 : st.engStart > 0 ? 0.7 * (1 - st.engStart / 5) : 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2) : 0;
+      const spin = P.actions[P.spec.spin], target = P === ac && flying() && !st.crashed ? (st.engOff ? 0 : st.engStart > 0 ? 0.7 * (1 - st.engStart / 5) : 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2) : 0;
       P.spinTS += (target - P.spinTS) * Math.min(1, dt * (target > P.spinTS ? 1.5 : 0.6)); if (spin) spin.timeScale = P.spinTS < 0.01 ? 0 : P.spinTS;
       P.mixer.update(dt);
       const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if (P.interior[0] && P.interior[0].visible === far) P.interior.forEach(m => m.visible = !far);
@@ -2095,7 +2188,7 @@ function frame(ts) {
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
     carVisuals(dt);
-    updateCamera(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
+    updateCamera(dt); updateImpact(dt); updateWake(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
@@ -2159,7 +2252,7 @@ const allReady = (async () => {
   } catch (e) { console.error('fx', e); }
   try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
-  loadReady = true; prog(1);
+  applyGfx(); loadReady = true; prog(1);
 })();
 allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
 </script>

@@ -93,11 +93,15 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
       const mats = [o.material, o.userData.livMat, o.userData.plainMat].filter(Boolean);
       for (const m of mats) {
         const n = m.name || '';
-        if (/Livery_White|DefaultWhite/.test(n)) { m.roughness = 0.35; m.metalness = 0.15; m.envMapIntensity = 1.0; }
+        if (/Livery_White|DefaultWhite/.test(n)) {
+          // Aircraft paint is glossy dielectric, not bare metal: keep reflections
+          // readable while avoiding plastic-looking or blown-out white fuselages.
+          m.roughness = 0.28; m.metalness = 0.08; m.envMapIntensity = 1.15;
+        }
         else if (/Wing_Gray/.test(n)) { m.roughness = 0.42; m.metalness = 0.2; }
         else if (/^Metal|Metal_Dark|Spinner|Chrome|Steel/.test(n)) { m.roughness = 0.22; m.metalness = 0.85; }
         else if (/Rubber|Tire|Tyre/.test(n)) { m.roughness = 0.9; m.metalness = 0; }
-        else if (/Window_Glass|Cockpit_Glass|Glass/.test(n)) { m.roughness = 0.08; m.metalness = 0.9; m.envMapIntensity = 1.5; if (m.color.getHSL({}).l > 0.4) m.color.set('#22343f'); }
+        else if (/Window_Glass|Cockpit_Glass|Glass/.test(n)) { m.roughness = 0.12; m.metalness = 0.22; m.envMapIntensity = 1.35; if (m.color.getHSL({}).l > 0.4) m.color.set('#22343f'); }
         else if (/Prop_Black/.test(n)) { m.roughness = 0.45; m.metalness = 0.35; }
         else if (/Headset/.test(n)) { m.color.set('#2b2f34'); m.roughness = 0.6; }   // pilots' headsets: dark, like the real ones
       }

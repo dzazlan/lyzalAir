@@ -45,7 +45,9 @@ export function groundEffect(agl, span) {
   const r = Math.max(0, agl) / span;
   if (r > 1) return { drag: 1, lift: 1 };
   const k = (16 * r) ** 2;
-  return { drag: k / (1 + k), lift: 1 + 0.06 * Math.max(0, 1 - r * 2) };
+  // A wing close to the surface still has profile drag and nonzero induced drag.
+  // Preserve a moderate reduction instead of allowing induced drag to disappear.
+  return { drag: 0.55 + 0.45 * k / (1 + k), lift: 1 + 0.06 * Math.max(0, 1 - r * 2) };
 }
 
 // ILS: one per runway end. Glide slope aims 300 m past the threshold at 3 degrees.

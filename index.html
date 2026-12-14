@@ -1124,8 +1124,8 @@ function updateImpactMotion(dt){
   const v=impactMotion;const drag=Math.exp(-dt*(v.water?3:1.8));
   st.pos.addScaledVector(v.vel,dt);v.vel.multiplyScalar(drag);
   const g=groundAt(st.pos.x,st.pos.z,Math.max(400,st.pos.y+10));
-  st.pos.y=Math.max(g.y+Math.max(.5,ac.gearH*.65),st.pos.y);
   if(v.water)st.pos.y=Math.max(WATER_Y-ac.gearH*.3,st.pos.y-dt*.8);
+  else st.pos.y=Math.max(g.y+Math.max(.5,ac.gearH*.65),st.pos.y-dt*2);
   st.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),v.roll*dt)).normalize();v.roll*=drag;
 }
 
@@ -1213,6 +1213,7 @@ function checkAircraftCollision(before) {
   const offsets=[new THREE.Vector3(0,0,Math.max(1,ac.noseZ*.8)),new THREE.Vector3(span*.44,0,0),new THREE.Vector3(-span*.44,0,0),new THREE.Vector3()];
   if(st.agl>150)return false;
   const targets=blockMeshes.concat(Object.values(planes).filter(p=>p!==ac && p.root.visible && p.root.position.distanceToSquared(before)<(span+p.spec.span+distance+10)**2).map(p=>p.root));
+  impactRay.firstHitOnly=true;
   for(const off of offsets){
     const origin=off.applyQuaternion(st.q).add(before);
     impactRay.set(origin,dir); impactRay.far=distance;

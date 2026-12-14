@@ -1177,6 +1177,22 @@ function apApproach(dt) {
   }
   return out;
 }
+// Sweep the aircraft centre and wing probes through solid airport meshes.
+const impactRay = new THREE.Raycaster();
+function checkAircraftCollision(before) {
+  const delta=st.pos.clone().sub(before), distance=delta.length();
+  if(distance<.001 || st.crashed)return false;
+  const dir=delta.divideScalar(distance), span=ac.spec.span;
+  const offsets=[new THREE.Vector3(0,0,Math.max(1,ac.noseZ*.8)),new THREE.Vector3(span*.44,0,0),new THREE.Vector3(-span*.44,0,0),new THREE.Vector3()];
+  const targets=blockMeshes.concat(Object.values(planes).filter(p=>p!==ac && p.root.visible).map(p=>p.root));
+  for(const off of offsets){
+    const origin=off.applyQuaternion(st.q).add(before);
+    impactRay.set(origin,dir); impactRay.far=distance;
+    const hits=impactRay.intersectObjects(targets,true);
+    if(hits.length){st.pos.copy(before); crash('Collision! Watch for obstacles'); return true;}
+  }
+  return false;
+}
 function physics(dt, inp) {
   const s = ac.spec, m = s.m + (st.load || 0), W = m * G;   // passengers, cargo and fuel add weight
   fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q); left.set(1, 0, 0).applyQuaternion(st.q);
@@ -2122,7 +2138,7 @@ function frame(ts) {
       if (!flying()) Object.assign(flightInputFiltered, { x: 0, y: 0, rud: 0 });
       if (!flying()) st.thr = 0;
       if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
-      if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); acc -= STEP; if (st.crashed) break; } }
+      if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if(!st.crashed) checkAircraftCollision(prevPos); acc -= STEP; if (st.crashed) break; } }
       const a = Math.min(1, acc / STEP);
       ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
       animateSurfaces(flyInp, dt);

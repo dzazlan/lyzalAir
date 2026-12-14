@@ -187,21 +187,45 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="apApp" style="width:auto;padding:0 12px;font-size:18px">APP: LAND</button>
   <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">HDG ALT SPD</span>
 </div>
+<style>
+#start{background:linear-gradient(115deg,rgba(4,20,37,.96),rgba(4,30,48,.65) 60%,rgba(4,30,48,.25));padding:max(16px,env(safe-area-inset-top)) 16px}
+#start .panel{max-width:1180px;background:#091e30ee;border:1px solid #ffffff24;border-radius:22px;padding:clamp(16px,3vw,32px);touch-action:pan-y;overscroll-behavior:contain}
+.launch-grid{display:grid;grid-template-columns:minmax(230px, .85fr) minmax(0,1.5fr);gap:24px}
+.launch-hero{position:relative;overflow:hidden;border-radius:16px;padding:24px;background:radial-gradient(ellipse at 80% 20%,#318ca6 0,transparent 55%),linear-gradient(150deg,#153a58,#087e88);min-height:300px;display:flex;flex-direction:column;justify-content:space-between}
+.launch-kicker{font-size:12px;letter-spacing:3px;color:#a8f6ef;font-weight:700}
+#start h1{font-size:clamp(44px,7vw,76px);line-height:.9;letter-spacing:-1px;margin:16px 0}
+.launch-art{width:100%;height:125px;filter:drop-shadow(0 12px 12px #001b3555)}
+.launch-hero p{color:#d7f5f7}
+.launch-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#start .go{background:#17425a!important;border:1px solid #ffffff22;border-radius:12px;margin:0;min-height:54px}
+#start #go{background:#53e2c4!important;color:#052c35;font-weight:700;width:100%;margin-top:16px;font-size:24px}
+#start .planes{grid-template-columns:repeat(2,minmax(0,1fr));max-height:34vh;overflow:auto;touch-action:pan-y;padding:2px}
+#start .planes button,#start .chips button{background:#142e43;border:1px solid #ffffff20;border-radius:10px}
+#start .planes button[aria-pressed=true],#start .chips button[aria-pressed=true]{background:#164c56;border-color:#53e2c4;box-shadow:inset 0 0 0 1px #53e2c4}
+#start h2{font-size:22px;margin:14px 0 8px}
+#start button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#loadCard{margin:16px 0 0;padding:14px;background:#061726;border:1px solid #ffffff22;border-radius:12px}
+.load-line{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:#b8f9ef}
+#start #prog{height:7px;margin:10px 0;background:#284154}
+#start #prog div{background:linear-gradient(90deg,#21a9cc,#70f4cb);transition:width .25s ease}
+#loadTip{font-size:13px;color:#c0d6e4;margin:10px 0 0}
+#menu .panel{background:#0b2033;border:1px solid #ffffff22;touch-action:pan-y}
+#menu .chips button{background:#17374d}
+#menu .chips button[aria-pressed=true]{background:#126a70}
+@media(max-width:760px){.launch-grid{grid-template-columns:1fr;gap:14px}.launch-hero{min-height:0;padding:16px}.launch-art{height:76px}#start h1{font-size:48px}#start .planes{max-height:38vh}}
+@media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
+</style>
 <div class="sheet" id="start">
   <div class="panel">
-    <h1>Lyzal Air Flight Sim</h1>
-    <p>Home base: Velana International Airport, built to real size. All 9 planes are parked in a row on the Terminal 2 apron.</p>
-    <div id="prog"><div></div></div>
-    <p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p>
-    <button class="go" id="explore">Explore the airport</button>
-    <p style="margin-top:8px">Walk around every plane, open the doors, climb the stairs and sit in any seat. Sit in a pilot seat to fly that plane.</p>
-    <h2>Or jump straight into flying</h2>
-    <div class="planes" id="planeList"></div>
-    <h2>Start at</h2>
-    <div class="chips" id="aptList"></div>
-    <div class="chips" id="spawnList" style="margin-top:8px"></div>
-    <button class="go" id="go" style="background:#0d7880">Fly</button>
-    <button class="go" id="missionsBtn" style="background:#c8572f">Missions</button>
+    <div class="launch-grid">
+      <section class="launch-hero">
+        <div><div class="launch-kicker">MALDIVES · FLIGHT SIMULATOR</div><h1>LYZAL<br>AIR</h1><p>One island. A thousand adventures. Your cockpit awaits.</p></div>
+        <svg class="launch-art" viewBox="0 0 320 130" aria-hidden="true"><path d="M0 105 Q75 65 140 108 T320 98 V130 H0Z" fill="#39c5b5" opacity=".55"/><path d="M12 117 Q110 91 190 118 T320 110" fill="none" stroke="#b6fff0" stroke-width="2" stroke-dasharray="5 8"/><g transform="translate(160 62) rotate(-12)" fill="#f2fbff"><path d="M-118 0 Q-112 -10 -90 -10 H96 Q118 -9 125 0 Q116 10 96 10 H-90 Q-112 10 -118 0Z"/><path d="M-20 -5 L-56 -49 H-35 L45 -5 M-20 5 L-56 49 H-35 L45 5 M-90 -5 L-110 -32 H-95 L-62 -5 M-90 5 L-110 32 H-95 L-62 5"/><rect x="-17" y="-30" width="35" height="12" rx="6"/><rect x="-17" y="18" width="35" height="12" rx="6"/><path d="M105 -5 L115 0 L105 5Z" fill="#183b50"/><g stroke="#183b50" stroke-width="3"><path d="M18 -37V-11 M18 11V37"/></g></g></svg>
+        <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button></div>
+        <div id="loadCard"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p></div>
+      </section>
+      <section><div class="launch-kicker">FREE FLIGHT / FLIGHT PLANNER</div><h2>01 · Choose your aircraft</h2><div class="planes" id="planeList"></div><h2>02 · Choose your airport</h2><div class="chips" id="aptList"></div><h2>03 · Choose your starting position</h2><div class="chips" id="spawnList"></div><button class="go" id="go">Fly</button></section>
+    </div>
   </div>
 </div>
 <div class="sheet" id="menu" hidden>
@@ -1649,7 +1673,17 @@ function renderStart() {
 $('aptList').onclick = e => { const b = e.target.closest('[data-apt]'); if (!b || b.disabled) return; startApt = b.dataset.apt; lastSpawn = ''; renderStart(); };
 $('planeList').onclick = e => { const b = e.target.closest('[data-plane]'); if (!b) return; chosen = b.dataset.plane; renderStart(); };
 $('spawnList').onclick = e => { const b = e.target.closest('[data-spawn]'); if (!b) return; lastSpawn = b.dataset.spawn; renderStart(); };
-const prog = v => $('prog').firstElementChild.style.width = Math.round(v * 100) + '%';
+const loadingTips = ['Use the rudder to stay straight on the runway.', 'Explore the cabin and sit in a pilot seat to fly.', 'Flaps help you fly more slowly during landing.', 'Try Gentle controls in the game menu.', 'Fly between the islands of the Maldives.'];
+let loadReady = false;
+const prog = v => {
+  const pct = Math.max(0, Math.min(99, Math.round(v * 100)));
+  const n = loadReady ? 100 : pct;
+  $('prog').firstElementChild.style.width = n + '%';
+  $('prog').setAttribute('aria-valuenow', n);
+  $('loadPercent').textContent = n + '%';
+  $('loadStage').textContent = loadReady ? 'Ready for departure' : n < 15 ? 'Building the islands' : n < 90 ? 'Preparing aircraft' : 'Final cockpit checks';
+  $('loadTip').textContent = loadReady ? 'Choose a plane and take to the skies!' : 'Pilot tip: ' + loadingTips[Math.min(4, Math.floor(n / 20))];
+};
 let started = false, flightStart = 'gate'; st.autobrake = store.get('autobrake', 0);
 
 function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; }
@@ -2125,9 +2159,9 @@ const allReady = (async () => {
   } catch (e) { console.error('fx', e); }
   try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
-  prog(1);
+  loadReady = true; prog(1);
 })();
-allReady.catch(e => { console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
+allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
 </script>
 </body>
 </html>

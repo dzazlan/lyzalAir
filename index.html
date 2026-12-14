@@ -952,12 +952,12 @@ function parkAtStand(P) {
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) { clearImpact();
+function setPose(pos, headingDeg, ground = true) { clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
 // hand the controls to plane P, starting from wherever it is standing
-function takeControl(P) { clearImpact();
+function takeControl(P) { clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
@@ -1102,6 +1102,33 @@ function clAt(a) {
   return a < s.aS ? Math.max(-0.8, c0 + s.clA * a) : Math.max(0.3, cmax - (a - s.aS) * 2.8);
 }
 let impactFX = null;
+let impactMotion = null, landingCompression = 0, wakeClock = 0;
+const wakeRings = [];
+let wakeGeometry, wakeMaterial;
+function clearWake(){for(const w of wakeRings){scene.remove(w.mesh);w.mesh.material.dispose();}wakeRings.length=0;wakeClock=0;}
+function updateWake(dt){
+  if(flying() && !st.crashed && st.ground && st.surfWater && ac.spec.sea && st.vel.length()>2){
+    wakeClock+=dt;
+    if(wakeClock>.18 && wakeRings.length<24){
+      wakeClock=0;
+      wakeGeometry ||= new THREE.RingGeometry(.82,1,32);
+      wakeMaterial ||= new THREE.MeshBasicMaterial({color:0xe0ffff,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+      const mesh=new THREE.Mesh(wakeGeometry,wakeMaterial.clone());
+      mesh.rotation.x=-Math.PI/2;mesh.position.copy(st.pos);mesh.position.y=WATER_Y+.08;scene.add(mesh);wakeRings.push({mesh,age:0});
+    }
+  }
+  for(let i=wakeRings.length-1;i>=0;i--){const w=wakeRings[i];w.age+=dt;w.mesh.scale.setScalar(1+w.age*4);w.mesh.material.opacity=.42*Math.max(0,1-w.age/3);if(w.age>=3){scene.remove(w.mesh);w.mesh.material.dispose();wakeRings.splice(i,1);}}
+}
+function updateImpactMotion(dt){
+  if(!st.crashed || !impactMotion)return;
+  const v=impactMotion;const drag=Math.exp(-dt*(v.water?3:1.8));
+  st.pos.addScaledVector(v.vel,dt);v.vel.multiplyScalar(drag);
+  const g=groundAt(st.pos.x,st.pos.z,Math.max(400,st.pos.y+10));
+  st.pos.y=Math.max(g.y+Math.max(.5,ac.gearH*.65),st.pos.y);
+  if(v.water)st.pos.y=Math.max(WATER_Y-ac.gearH*.3,st.pos.y-dt*.8);
+  st.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),v.roll*dt)).normalize();v.roll*=drag;
+}
+
 function clearImpact() {
   if (!impactFX) return;
   scene.remove(impactFX.group);
@@ -1144,7 +1171,7 @@ function updateImpact(dt) {
   }
   if(f.age>3.1)clearImpact();
 }
-function crash(msg) { if(st.crashed)return; startImpact(st.surfWater && /splash/i.test(msg),st.vel.length()); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
+function crash(msg) { if(st.crashed)return; startImpact(st.surfWater && /splash/i.test(msg),st.vel.length()); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; impactMotion={vel:st.vel.clone().multiplyScalar(.28),water:st.surfWater,roll:Math.max(-.5,Math.min(.5,st.w.z))}; impactMotion.vel.y=0; if(/collision/i.test(msg))impactMotion.vel.set(0,0,0); st.vel.set(0, 0, 0); toast(msg + '\nTap MENU or wait to try again', 3000); setTimeout(() => { if (st.crashed) { spawn(flightStart); if (flightStart === 'gate') setGear(true, true); } }, 3200); }
 const WIND = new THREE.Vector3();
 let ILS = [];
 // APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
@@ -1184,7 +1211,8 @@ function checkAircraftCollision(before) {
   if(distance<.001 || st.crashed)return false;
   const dir=delta.divideScalar(distance), span=ac.spec.span;
   const offsets=[new THREE.Vector3(0,0,Math.max(1,ac.noseZ*.8)),new THREE.Vector3(span*.44,0,0),new THREE.Vector3(-span*.44,0,0),new THREE.Vector3()];
-  const targets=blockMeshes.concat(Object.values(planes).filter(p=>p!==ac && p.root.visible).map(p=>p.root));
+  if(st.agl>150)return false;
+  const targets=blockMeshes.concat(Object.values(planes).filter(p=>p!==ac && p.root.visible && p.root.position.distanceToSquared(before)<(span+p.spec.span+distance+10)**2).map(p=>p.root));
   for(const off of offsets){
     const origin=off.applyQuaternion(st.q).add(before);
     impactRay.set(origin,dir); impactRay.far=distance;
@@ -1258,7 +1286,7 @@ function physics(dt, inp) {
   const qd = 0.5 * RHO * V * V, CL = clAt(alpha) * ge.lift;
   const vdir = VA.clone().normalize();
   const liftDir = new THREE.Vector3().crossVectors(VA, left).normalize();
-  const CD = s.cd0 + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0);
+  const CD = s.cd0 + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0) + Math.min(.65,Math.max(0,Math.abs(alpha)-s.aS)*1.4);
   const F = new THREE.Vector3(0, -W, 0)
     .addScaledVector(liftDir, qd * s.S * CL)
     .addScaledVector(vdir, -qd * s.S * CD)
@@ -1322,7 +1350,7 @@ function physics(dt, inp) {
   if (Math.abs(inp.x) < 0.06) pRate = assist ? -bank * 0.6 : 0;
   if (apBank !== null) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
   if (alpha > s.aS) { st.drop = st.drop || (Math.random() < 0.5 ? -1 : 1); pRate += st.drop * 0.45; } else st.drop = 0;   // stalled: a wing drops
-  const BLIM = 45 * D2R;
+  const BLIM = (assist ? 45 : 75) * D2R;
   if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
   if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
   const rRate = beta * 2.4 * Math.min(1, eff);
@@ -1344,7 +1372,7 @@ function physics(dt, inp) {
     if (vy < -5.5 || up.y < 0.85 || pitchNow < -10 * D2R) return crash('Crash! Too hard or too steep');
     if (st.app && st.app.gs) { st.rollout = st.app.ils; st.thr = 0; }
     st.abActive = !water && (!!st.autobrake || !!st.rollout);
-    if(water) startImpact(true,st.vel.length());
+    if(water) startImpact(true,st.vel.length()); else landingCompression=Math.min(.22,Math.abs(vy)*.035);
     st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
     toast(vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
@@ -2139,9 +2167,11 @@ function frame(ts) {
       if (!flying()) st.thr = 0;
       if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
       if (!st.crashed) { acc += dt; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if(!st.crashed) checkAircraftCollision(prevPos); acc -= STEP; if (st.crashed) break; } }
-      const a = Math.min(1, acc / STEP);
+      if(st.crashed){prevPos.copy(st.pos);prevQ.copy(st.q);updateImpactMotion(dt);}
+      const a = st.crashed ? 1 : Math.min(1, acc / STEP);
       ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
-      animateSurfaces(flyInp, dt);
+      landingCompression *= Math.exp(-dt*7); if(!st.crashed && st.ground && !st.surfWater)ac.root.position.y-=landingCompression;
+      animateSurfaces(st.crashed?{x:0,y:0,rud:0}:flyInp, dt);
     }
     for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down
       const spin = P.actions[P.spec.spin], target = P === ac && flying() && !st.crashed ? (st.engOff ? 0 : st.engStart > 0 ? 0.7 * (1 - st.engStart / 5) : 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2) : 0;
@@ -2157,7 +2187,7 @@ function frame(ts) {
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
     carVisuals(dt);
-    updateCamera(dt); updateImpact(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
+    updateCamera(dt); updateImpact(dt); updateWake(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying()) hud();
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     sun.position.copy(focus).addScaledVector(SUN_DIR, 300); sun.target.position.copy(focus);
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);

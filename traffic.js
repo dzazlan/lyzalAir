@@ -15,8 +15,9 @@ export function initTraffic(ctx) {
     const P = planes[id]; if (!P) return null;
     const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true; return spare; }
     const root = P.root.clone(true);
+    root.traverse(o=>{if(o.userData.damageOriginal){o.visible=true;delete o.userData.damageOriginal}});
     const drop = [];
-    root.traverse(o => { if (o.userData.fx || o.isPoints || INTERIOR.test(o.name)) drop.push(o); if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    root.traverse(o => { if (o.userData.scar || o.userData.fx || o.isPoints || INTERIOR.test(o.name)) drop.push(o); if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
     drop.forEach(o => o.parent && o.parent.remove(o));
     const mixer = new THREE.AnimationMixer(root); let spin = null, gear = null;
     const sa = P.actions[P.spec.spin]; if (sa) { spin = mixer.clipAction(sa.getClip()); spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 2.4; }
@@ -24,9 +25,17 @@ export function initTraffic(ctx) {
     for (const n in P.actions) if (/_Open$/.test(n)) { /* doors stay shut */ }
     const lights = beaconLights(root, P);
     scene.add(root);
-    return { id, root, mixer, spin, gear, P, lights };
+    const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    return {id,root,mixer,spin,gear,P,lights,meshes,spec:P.spec,gearH:P.gearH,noseZ:P.noseZ,
+      traffic:true,velocity:new THREE.Vector3(),react(v,amount){
+        this.velocity.copy(v);
+        const d=this.damage;
+        if(d&&(this.wrecked||d.wingL>=1||d.wingR>=1||d.tail>=1||d.engineL+d.engineR>=2||(this.grounded&&amount>.005))){
+          this.impacted=true;
+        }
+      }};
   }
-  function release(c, a) { if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); pool.get(c.id).push(c); }
+  function release(c, a) { ctx.repairAircraft(c);c.impacted=false;c.velocity.set(0,0,0);c.grounded=false; if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); pool.get(c.id).push(c); }
   // small blinking nav / beacon / strobe glows so traffic shows at dusk and night
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -233,7 +242,26 @@ export function initTraffic(ctx) {
     const t = performance.now() / 1000, strobe = (t % 1.3) < 0.07, beacon = Math.sin(t * 6.3) > 0.4;
     for (let i = ai.length - 1; i >= 0; i--) {
       const a = ai[i];
+      const c=a.c;
+      if(c.impacted){
+        const p=c.root.position,v=c.velocity;
+        v.y-=9.81*dt;p.addScaledVector(v,dt);
+        const ground=groundAt(p.x,p.z,Math.max(400,p.y+10));
+        if(p.y<=ground.y+c.gearH){
+          if(v.y<-9||ground.water){
+            ctx.damagePart(c,'body',1,v);ctx.damagePart(c,'gear',1,v);
+            c.wrecked=true;
+          }
+          c.grounded=true;p.y=ground.y+c.gearH*(c.damage.gear>=1?.55:1);
+          v.y=0;v.multiplyScalar(Math.exp(-dt*1.9));
+        }else c.root.rotateZ(dt*(c.damage.wingR-c.damage.wingL)*.65);
+        c.root.updateMatrixWorld(true);
+        if(p.distanceToSquared(playerPos())>3000**2){release(c,a);ai.splice(i,1)}
+        continue;
+      }
       if (!stepPlane(a, dt)) { release(a.c, a); ai.splice(i, 1); continue; }
+      c.grounded=!!a.onGround||a.mode==='parked'||a.mode==='taxi';
+      c.velocity.set(Math.sin(a.hdg*D2R)*(a.v||0),c.grounded?0:(a.vs||0),-Math.cos(a.hdg*D2R)*(a.v||0));
       const k = 0.35 + env.night * 1.2, parked = a.mode === 'parked' && a.c.spin && a.c.spin.timeScale === 0;
       for (const l of a.c.lights) { const on = !parked && (l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround && a.mode !== 'taxi')); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
     }

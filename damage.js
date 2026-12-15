@@ -82,3 +82,36 @@ export function landingLoads(sink,up,pitch,belly){
     body:Math.min(1,(belly?.24:0)+(Math.max(0,sink-(belly?3:7))/6)**2+Math.max(0,.8-up)*2)
   };
 }
+
+// Local structure takes a load even when the other aircraft hardly moves.
+// Momentum response still uses the two actual masses.
+export function contactLoads(a,b,m1,m2,closing){
+ const reduced=1/(1/m1+1/m2);
+ const local=(part,m)=>impactDamage(part,.5*m*closing**2*(.55+.45*reduced/m),m);
+ return {first:local(a,m1),second:local(b,m2),impulse:1.12*reduced*closing};
+}
+
+// Sample the outer surfaces once in aircraft coordinates, including high
+// wings and outboard engines. Keep only the leading point of each station.
+export function airframeProbes(P){
+ if(P.probes)return P.probes;
+ const stations=new Map(),v=new THREE.Vector3();
+ P.root.updateMatrixWorld(true);
+ const inv=P.root.matrixWorld.clone().invert();
+ for(const m of P.meshes){
+  if(m.userData.trim||!m.geometry||m===P.stairs)continue;
+  const key=meshComponent(P,m);
+  if(!key||key==='body'||key==='gear')continue;
+  const g=m.geometry,mat=inv.clone().multiply(m.matrixWorld);
+  for(let i=0;i<(g.index?.count??g.attributes.position.count);i++){
+   v.fromBufferAttribute(g.attributes.position,g.index?g.index.getX(i):i).applyMatrix4(mat);
+   const bin=key+Math.round(v.x*24/P.spec.span);
+   const prev=stations.get(bin);
+   if(!prev||prev[3]<v.z)stations.set(bin,[key,v.x,v.y,v.z]);
+  }
+ }
+ const r=Math.min(P.spec.span*.035,P.gearH*.55);
+ P.probes=[['nose',0,0,P.noseZ*.98],['nose',0,-r*.5,P.noseZ*.9],['nose',0,r*.5,P.noseZ*.9],
+  ['body',0,0,0],['tail',0,0,-P.noseZ*.82],...stations.values()];
+ return P.probes;
+}

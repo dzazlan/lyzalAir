@@ -50,3 +50,12 @@ for(let i=0;i<3600;i++){
 }
 console.log('Wake, float motion and contact checks passed');
 
+import {contactLoads} from './damage.js';
+const pair=contactLoads('nose','wingR',5200,175000,15);
+const swapped=contactLoads('wingR','nose',175000,5200,15);
+close(pair.first,swapped.second);
+close(pair.second,swapped.first);
+close(pair.impulse,swapped.impulse);
+assert.ok(pair.second>0);
+assert.equal(contactLoads('gear','wingL',5200,175000,2).second,0);
+console.log('Reciprocal damage and bump checks passed');

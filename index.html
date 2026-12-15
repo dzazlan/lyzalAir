@@ -2352,9 +2352,9 @@ const clock = new THREE.Clock(); let acc = 0, bgFrame = 0;
 // physics runs in fixed 1/120 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
 const STEP = 1 / 120, prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
 function hud() {
-  const spd = (st.ias ?? st.vel.length()) * KT;
+  const spd = st.crashed ? 0 : (st.ias ?? st.vel.length()) * KT, vs = st.crashed ? 0 : st.vs;   // after a crash the gauges drop to zero instead of freezing
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
-  $('hVs').textContent = (st.vs >= 0 ? '+' : '') + Math.round(st.vs * FT * 60 / 10) * 10;
+  $('hVs').textContent = (vs >= 0 ? '+' : '') + Math.round(vs * FT * 60 / 10) * 10;
   fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
   ac.refreshPanel(st,h,performance.now());
   $('hHdg').textContent = String(Math.round(h) % 360).padStart(3, '0'); $('hThr').textContent = Math.round(st.thr * 100) + '%';

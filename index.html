@@ -2272,5 +2272,6 @@ const allReady = (async () => {
 })();
 allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
 </script>
+<div id="buildVersion" style="position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:1000;pointer-events:none;font:600 10px system-ui,sans-serif;color:#fff;background:rgba(0,20,30,.65);padding:3px 7px;border-radius:5px;white-space:nowrap">Lyzal Air v2.0.1 · Impact physics</div>
 </body>
 </html>

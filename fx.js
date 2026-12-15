@@ -376,17 +376,17 @@ export function initFX(ctx) {
     const ac = ctx.ac(), st = ctx.st;
     if (ac && ctx.flying()) {
       const fwd = v3().set(0, 0, 1).applyQuaternion(ac.root.quaternion), side = v3().set(1, 0, 0).applyQuaternion(ac.root.quaternion), spd = st.vel.length();
-      if (st.ground && !wasGround && !st.water && (lastVy < -0.6 || spd > 25)) {        // touchdown: a puff from each main wheel
+      if (st.ground && !wasGround && !st.surfWater && (lastVy < -0.6 || spd > 25)) {        // touchdown: a puff from each main wheel
         for (const sgn of [-1, 1]) for (let k = 0; k < 8; k++) {
           const p = ac.root.position.clone().addScaledVector(side, sgn * ac.spec.span * 0.11).addScaledVector(fwd, -ac.noseZ * 0.15); p.y = ctx.groundAt(p.x, p.z).y + 0.3;
           emit(p, v3().copy(st.vel).multiplyScalar(0.25).add(v3().set((Math.random() - 0.5) * 2, 0.6 + Math.random(), (Math.random() - 0.5) * 2)), 1.2, 4.5, 1.6 + Math.random(), 0.55, SMOKE);
         }
       }
-      if (st.water && spd > 6) {                                                         // spray off the floats
+      if (ac.spec.sea && st.surfWater && st.ground && !st.crashed && spd > 4) {                                                         // spray off the floats
         sprayAcc += dt * Math.min(40, spd * 1.2);
         while (sprayAcc > 1) { sprayAcc--; const sgn = Math.random() < 0.5 ? -1 : 1;
-          const p = ac.root.position.clone().addScaledVector(side, sgn * 1.9).addScaledVector(fwd, (Math.random() - 0.3) * 3); p.y = WATER_Y + 0.2;
-          emit(p, v3().copy(side).multiplyScalar(sgn * (1 + Math.random() * 2)).add(v3().set(0, 1.5 + Math.random() * 2, 0)).addScaledVector(st.vel, 0.3), 0.6, 2.2, 0.9, 0.7, SPRAY); }
+          const p = ac.root.position.clone().addScaledVector(side, sgn * 2.32).addScaledVector(fwd, Math.random()*2-.45); p.y = WATER_Y + .045;
+          emit(p, v3().copy(side).multiplyScalar(sgn * (1 + Math.random() * 2)).add(v3().set(0, 1.5 + Math.random() * 2, 0)).addScaledVector(st.vel, 0.3), 0.32, 1.55, 0.68, Math.min(.68,spd*.027), SPRAY); }
       }
       wasGround = st.ground; lastVy = st.vel.y;
     }

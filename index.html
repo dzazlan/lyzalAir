@@ -217,7 +217,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
 </style>
 <div class="sheet" id="start">
-  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v3.0.0-alpha.3</div>
+  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v3.0.0-alpha.4</div>
   <div class="panel">
     <div class="launch-grid">
       <section class="launch-hero">
@@ -283,7 +283,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </script>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { initFX } from './fx.js';
+import { initFX } from './fx.js?v=4';
 import { applySurfaces } from './visuals.js';
 import { initPaint } from './paint.js';
 import { buildAtolls } from './islands.js';
@@ -291,6 +291,7 @@ import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js';
 import { initVegetation } from './vegetation.js';
+import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
 import { refit } from './fleet.js';
 import { prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js';
@@ -427,7 +428,7 @@ float caustic(vec2 p, float t) {   // two drifting interference patterns, sharpe
   float d = sin((p.x + p.y) * 1.2 + t * 0.8 + sin(p.x * 0.7) * 2.0);
   return pow(clamp(1.0 - abs(c + d * 0.5), 0.0, 1.0), 6.0);
 }
-float wh(vec2 p) { return 0.45 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) + 0.3 * sin(dot(p, vec2(-0.028, 0.066)) + uTime * 1.25) + 0.18 * sin(dot(p, vec2(0.10, -0.047)) + uTime * 1.8); }
+float wh(vec2 p) { return 0.105 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) + 0.064 * sin(dot(p, vec2(-0.028, 0.066)) + uTime * 1.25) + 0.031 * sin(dot(p, vec2(0.10, -0.047)) + uTime * 1.8); }
 ` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
   vec2 suv = vec2((vW.x - uBox.x) / uBox.z, (uBox.y + vW.z) / uBox.w);
@@ -443,7 +444,10 @@ float wh(vec2 p) { return 0.45 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) +
   vec3 nW = normalize(mix(vec3(0.0, 1.0, 0.0), nF, fade));
   float tone = 0.93 + 0.14 * sh1(c * 1.7 + (lo ? 0.0 : 5.3)) * fade;
   if (uReal > 0.5) {   // smooth waves instead of facets; calm patches (wind slicks) break up the colour
-    vec2 gr = waveGrad(vW.xz, dist, mix(1.0, 0.45, lagoon));
+    vec2 gr = waveGrad(vW.xz, dist, mix(0.86, 0.38, lagoon));
+    gr += fade * (vec2(.005775,.002205)*cos(dot(vW.xz,vec2(.055,.021))+uTime*.9)
+      + vec2(-.001792,.004224)*cos(dot(vW.xz,vec2(-.028,.066))+uTime*1.25)
+      + vec2(.0031,-.001457)*cos(dot(vW.xz,vec2(.1,-.047))+uTime*1.8));
     nW = normalize(vec3(-gr.x, 1.0, -gr.y));
     tone = 0.95 + 0.09 * sn(vW.xz * 0.0035 + 3.1) + 0.03 * sn(vW.xz * 0.02);
   }
@@ -976,7 +980,7 @@ function spawn(where) {
   if (where === 'dock' || where === 'water') {
     if (where === 'dock') { hdg = 180; p = noseBack(ac, 503, -557, hdg); }
     else { hdg = 0; p = B2T(330, -100); }
-    p.y = WATER_Y + ac.waterH; setPose(p, hdg); st.water = ac.water = true; st.thr = 0; st.ap = false; setGear(true, true); return;
+    p.y = WATER_Y + ac.waterH; setPose(p, hdg); st.water = ac.water = true; st.thr = 0; st.ap = false; setGear(false, true); return;
   }
   st.water = ac.water = false; st.ap = false;
   if (where.startsWith('fnd')) where = where === 'fnd19' ? 'apt:VRCF:1' : where === 'fndApp' ? 'apt:VRCF:app0' : 'apt:VRCF:0';
@@ -1108,7 +1112,7 @@ function clAt(a) {
   return a < s.aS ? Math.max(-0.8, c0 + s.clA * a) : Math.max(0.3, cmax - (a - s.aS) * 2.8);
 }
 const debris=[];
-const waterHeight=(x,z,t)=>.42*Math.sin(x*.055+z*.021+t*.9)+.2*Math.sin(-x*.07+z*.13+t*1.2);
+
 
 function damageState(P){return P.damage ||= {nose:0,wingL:0,wingR:0,engineL:0,engineR:0,gear:0,tail:0,body:0};}
 function componentAt(P,point){const p=P.root.worldToLocal(point.clone()),x=p.x,z=p.z;if(p.y < -P.gearH*.55)return 'gear';if(Math.abs(x)>P.spec.span*.19)return x>0?'wingL':'wingR';if(Math.abs(x)>P.spec.span*.075 && Math.abs(z)<P.noseZ*.55)return x>0?'engineL':'engineR';return z>P.noseZ*.65?'nose':z<-P.noseZ*.65?'tail':'body';}
@@ -1122,32 +1126,50 @@ function damagePart(P,key,amount,velocity){
   const piece=breakAway(P,key,scene);
   if(piece){
     const kick=new THREE.Vector3(key.endsWith('L')?3:key.endsWith('R')?-3:0,2,-1).applyQuaternion(P.root.quaternion);
-    debris.push({P,mesh:piece,v:velocity.clone().multiplyScalar(.72).add(kick),rest:false});
+    const wing=key.startsWith('wing'),side=key.endsWith('R')?-1:1;
+    debris.push({P,mesh:piece,v:velocity.clone().multiplyScalar(wing?.78:.62).add(kick),
+      spin:new THREE.Vector3(wing?.58:1.7,side*(wing?.74:1.2),side*(wing?1.25:2.1)),
+      height:wing?.32:key==='gear'?.24:.5,rest:false});
   }
 }
 function repairAircraft(P){if(!P)return;parkedMotion.delete(P);for(const m of P.meshes){if(m.userData.damageOriginal){m.visible=m.userData.damageOriginal.visible;delete m.userData.damageOriginal;}if(m.userData.damageBent){m.rotation.copy(m.userData.damageBent);delete m.userData.damageBent;}}for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}P.damage=null;P.wrecked=false;}
-function updateDebris(dt){for(const p of debris){if(p.rest)continue;p.v.y-=9.81*dt;p.mesh.position.addScaledVector(p.v,dt);p.mesh.rotation.x+=dt*.5;p.mesh.rotation.z+=dt*.7;const g=groundAt(p.mesh.position.x,p.mesh.position.z,Math.max(400,p.mesh.position.y+10));if(g.water&&p.mesh.position.y<WATER_Y){p.v.multiplyScalar(Math.exp(-dt*4));p.v.y-=dt*.8;continue;}if(p.mesh.position.y<g.y+.15){p.mesh.position.y=g.y+.15;p.v.y=Math.abs(p.v.y)*.18;p.v.x*=.65;p.v.z*=.65;if(p.v.length()<.7){p.rest=true;p.v.set(0,0,0);}}}}
-let impactFX = null;
-let impactMotion = null, landingCompression = 0, wakeClock = 0;
-const wakeRings = [];
-let wakeGeometry, wakeMaterial;
-function clearWake(){for(const w of wakeRings){scene.remove(w.mesh);w.mesh.material.dispose();}wakeRings.length=0;wakeClock=0;}
-function updateWake(dt){
-  if(flying() && !st.crashed && st.ground && st.surfWater && ac.spec.sea && st.vel.length()>2){
-    wakeClock+=dt;
-    if(wakeClock>.18 && wakeRings.length<24){
-      wakeClock=0;
-      wakeGeometry ||= new THREE.RingGeometry(.82,1,32);
-      wakeMaterial ||= new THREE.MeshBasicMaterial({color:0xe0ffff,transparent:true,depthWrite:false,side:THREE.DoubleSide});
-      const mesh=new THREE.Mesh(wakeGeometry,wakeMaterial.clone());
-      mesh.rotation.x=-Math.PI/2;mesh.position.copy(st.pos);mesh.position.y=WATER_Y+.08;scene.add(mesh);wakeRings.push({mesh,age:0});
+function updateDebris(dt){
+ for(const p of debris){
+  if(p.rest)continue;
+  const x=p.mesh.position;
+  p.v.y-=9.81*dt;
+  x.addScaledVector(p.v,dt);
+  p.mesh.rotation.x+=dt*p.spin.x;p.mesh.rotation.y+=dt*p.spin.y;p.mesh.rotation.z+=dt*p.spin.z;
+  const g=groundAt(x.x,x.z,Math.max(400,x.y+10));
+  if(g.water){
+    if(x.y<WATER_Y){
+      p.v.multiplyScalar(Math.exp(-dt*4));p.spin.multiplyScalar(Math.exp(-dt*2));
+      if(x.y<WATER_Y-20){p.rest=true;p.mesh.visible=false}
     }
+  }else if(x.y<g.y+p.height){
+    x.y=g.y+p.height;
+    p.v.y=Math.abs(p.v.y)*.19;
+    const friction=Math.exp(-dt*2.7);
+    p.v.x*=friction;p.v.z*=friction;p.spin.multiplyScalar(Math.exp(-dt*4));
+    if(p.v.length()<.65){p.rest=true;p.v.set(0,0,0)}
   }
-  for(let i=wakeRings.length-1;i>=0;i--){const w=wakeRings[i];w.age+=dt;w.mesh.scale.setScalar(1+w.age*4);w.mesh.material.opacity=.42*Math.max(0,1-w.age/3);if(w.age>=3){scene.remove(w.mesh);w.mesh.material.dispose();wakeRings.splice(i,1);}}
+ }
+}
+let impactFX = null;
+let impactMotion = null, landingCompression = 0;
+const wake=createWake(scene,WATER_Y);
+function clearWake(){wake.clear();st.floatMotion=null}
+function updateWake(dt){
+  wake.update(dt,flying()&&onFloats(st,ac),ac?.root,st.vel);
 }
 function updateImpactMotion(dt){
   if(!st.crashed || !impactMotion)return;
-  const v=impactMotion;const drag=Math.exp(-dt*(v.water?3:1.8));
+  const v=impactMotion;const drag=Math.exp(-dt*(v.water?3:1.15));
+  v.age+=dt;
+  while(v.breaks.length&&v.breaks[0].time<=v.age){
+    const event=v.breaks.shift();
+    damagePart(ac,event.key,1,v.vel);
+  }
   st.pos.addScaledVector(v.vel,dt);v.vel.multiplyScalar(drag);
   const g=groundAt(st.pos.x,st.pos.z,Math.max(400,st.pos.y+10));
   if(v.water){v.flood=Math.min(1,(v.flood||0)+dt*(ac.spec.sea?.012:.055));const target=WATER_Y+waterHeight(st.pos.x,st.pos.z,SEA.uTime.value)+ac.waterH*(.35-1.5*v.flood);st.pos.y+=(target-st.pos.y)*Math.min(1,dt*1.5);}
@@ -1168,7 +1190,7 @@ function startImpact(water, speed, ignition=false) {
   gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.35,'rgba(255,255,255,.65)'); gr.addColorStop(1,'rgba(255,255,255,0)');
   ctx.fillStyle=gr; ctx.fillRect(0,0,64,64);
   const tex = new THREE.CanvasTexture(cv), group = new THREE.Group(), parts = [];
-  group.position.copy(st.pos); if(water) group.position.y = WATER_Y + .4;
+  group.position.copy(st.pos); if(water) group.position.y = WATER_Y + .06;
   scene.add(group);
   const count = gfxLevel === 'low' ? 20 : gfxLevel === 'ultra' ? 84 : 48;
   for(let i=0;i<count;i++){
@@ -1197,7 +1219,17 @@ function updateImpact(dt) {
   }
   if(f.age>3.1)clearImpact();
 }
-function crash(msg) { if(st.crashed)return; startImpact(st.surfWater,st.vel.length(),!st.surfWater && st.vel.length()>35 && (damageState(ac).body>.8 || damageState(ac).engineL>.8 || damageState(ac).engineR>.8)); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; impactMotion={vel:st.vel.clone().multiplyScalar(.28),water:st.surfWater,roll:Math.max(-.5,Math.min(.5,st.w.z))}; impactMotion.vel.y=0; if(/collision/i.test(msg))impactMotion.vel.set(0,0,0); st.vel.set(0, 0, 0); toast(msg + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
+function crash(msg) { if(st.crashed)return; startImpact(st.surfWater,st.vel.length(),!st.surfWater && st.vel.length()>35 && (damageState(ac).body>.8 || damageState(ac).engineL>.8 || damageState(ac).engineR>.8)); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; 
+ const low=left.y>0?'wingR':'wingL',speed=st.vel.length();
+ const breaks=[];
+ if(speed>26 && st.agl<5){
+   if(st.gear)breaks.push({time:.04,key:'gear'});
+   breaks.push({time:.09,key:low});
+   if(speed>42)breaks.push({time:.32,key:'tail'});
+   if(speed>58)breaks.push({time:.56,key:low==='wingR'?'wingL':'wingR'});
+ }
+ impactMotion={age:0,breaks,vel:st.vel.clone().multiplyScalar(.57),water:st.surfWater,
+  roll:breaks.length?(left.y>0?1:-1)*Math.min(1.65,speed*.025):Math.max(-.5,Math.min(.5,st.w.z))}; impactMotion.vel.y=0; if(/collision/i.test(msg))impactMotion.vel.set(0,0,0); st.vel.set(0, 0, 0); toast(msg + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
 const WIND = new THREE.Vector3();
 let ILS = [];
 // APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
@@ -1267,6 +1299,8 @@ function physics(dt, inp) {
   const VA = tmp2.copy(st.vel).sub(WIND), V = VA.length();     // airspeed: what the wings feel
   st.ias = V;
   const surfY = (() => { const g = groundAt(st.pos.x, st.pos.z, st.pos.y + 3); st.surfWater = g.water; return g.y; })();
+  st.water=ac.water=onFloats(st,ac);
+  if(!st.water)st.floatMotion=null;
   const damage=damageState(ac);
   const belly=!st.gear || damage.gear>=1;
   const H = st.surfWater ? ac.waterH : ac.gearH*(belly?.58:1);
@@ -1314,14 +1348,16 @@ function physics(dt, inp) {
     st.pos.addScaledVector(st.vel, dt);
     if (water) {
       const pose = wavePose(waterHeight, st.pos.x, st.pos.z, SEA.uTime.value, st.yaw,
-        Math.max(1, s.span*.09), Math.max(2, s.span*.22));
-      st.pos.y = surfY + H + pose.heave;
-      st.q.setFromEuler(new THREE.Euler(-st.pitch-pose.pitch, st.yaw, pose.roll, 'YXZ'));
+        1.95, 3.6);
+      const motion=st.floatMotion??={y:0,v:0,pitch:0,roll:0};
+      floatStep(motion,pose,Math.abs(u),dt);
+      st.pos.y=surfY+H+motion.y;
+      st.q.setFromEuler(new THREE.Euler(-st.pitch-motion.pitch,st.yaw,motion.roll,'YXZ'));
     } else {
       st.pos.y = surfY + H - (belly?0:damage.gear*.45);
       st.q.setFromEuler(new THREE.Euler(-st.pitch, st.yaw, 0, 'YXZ'));
     }
-    if (L > W * 1.02 && st.pitch > 2 * D2R) { st.ground = false; st.vel.y = 0.5; st.vsHold = 2.5; st.thHold = Math.min(st.pitch, 9 * D2R); st.w.set(0, 0, 0); toast('Lift-off!', 1200); }
+    if (L > W * 1.02 && st.pitch > 2 * D2R) { st.ground = false; st.water=ac.water=false; st.vel.y = 0.5; st.vsHold = 2.5; st.thHold = Math.min(st.pitch, 9 * D2R); st.w.set(0, 0, 0); toast('Lift-off!', 1200); }
     st.vs = st.separation = 0; st.stall = false; st.buffet = 0;
     return;
   }
@@ -1423,13 +1459,13 @@ function physics(dt, inp) {
     const key=left.y>0?'wingR':'wingL';
     if(st.scrape!==key && damage[key]<1){
       st.scrape=key;
-      const speed=Math.hypot(Math.max(0,-st.vel.y),V*.16);
+      const speed=Math.hypot(Math.max(0,-st.vel.y),Math.hypot(st.vel.x,st.vel.z)*.16);
       damagePart(ac,key,impactDamage(key,.5*m*speed**2,m),st.vel);
       if(damage[key]>.01)toast(key+' strike - '+Math.round(damage[key]*100)+'% damage',1600);
     }
   }
   // touchdown
-  if (st.pos.y - H <= surfY) {
+  if (st.pos.y - H <= surfY + (st.surfWater?waterHeight(st.pos.x,st.pos.z,SEA.uTime.value):0)) {
     const vy = st.vel.y, water = st.surfWater;
     fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q);
     const pitchNow = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
@@ -1438,10 +1474,17 @@ function physics(dt, inp) {
     for(const [key,amount] of Object.entries(loads)){
       if(key!=='gear'||!water)damagePart(ac,key,amount,st.vel);
     }
+    if(up.y<.82 && Math.hypot(st.vel.x,st.vel.z)>32 && (damage.wingL>=1||damage.wingR>=1)){
+      damagePart(ac,'body',1,st.vel);
+    }
     if(damage.body>=1)return crash('Fuselage failure on touchdown');
     if (st.app && st.app.gs) { st.rollout = st.app.ils; st.thr = 0; }
     st.abActive = !water && (!!st.autobrake || !!st.rollout);
-    if(water) startImpact(true,st.vel.length()); else landingCompression=Math.min(.22,Math.abs(vy)*.035);
+    if(water){
+      st.water=ac.water=true;
+      st.floatMotion={y:st.pos.y-surfY-H,v:Math.max(-1.7,vy*.48),pitch:0,roll:0};
+      if(vy < -2.5)startImpact(true,Math.min(12,-vy));
+    }else landingCompression=Math.min(.22,Math.abs(vy)*.035);
     st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
     toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
@@ -2207,7 +2250,7 @@ function hud() {
     .map(([k,v])=>k.replace(/([LR])$/, ' $1').toUpperCase()+'  '+(v>=1?'FAILED':Math.floor(v*100)+'% DMG')).join('\n');
   $('faults').hidden=!faults;
   if($('faults').textContent!==faults)$('faults').textContent=faults;
-  $('warn').style.display = st.stall && !st.ground ? 'block' : (st.agl < 150 && !st.gear && !st.ground && st.vs < 0 ? 'block' : 'none');
+  $('warn').style.display = st.stall && !st.ground ? 'block' : (st.agl < 150 && !st.gear && !(ac.spec.sea&&st.surfWater) && !st.ground && st.vs < 0 ? 'block' : 'none');
   $('warn').textContent = st.stall ? 'STALL - push the stick and add power' : 'GEAR UP - tap GEAR';
   $('thrFill').style.height = `calc(${st.thr * 100}% - ${st.thr * 12}px)`; $('thrHandle').style.bottom = `calc(${st.thr * 100}% - ${st.thr * 30}px)`;
   $('bFlaps').classList.toggle('on', st.flaps > 0); $('bGear').classList.toggle('on', !st.gear); $('bAP').classList.toggle('ap', st.ap);

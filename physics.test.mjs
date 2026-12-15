@@ -24,3 +24,29 @@ assert.ok(landingLoads(6,1,0,false).gear>0);
 assert.equal(landingLoads(14,1,0,false).body,1);
 assert.ok(landingLoads(2,1,0,true).body<1);
 console.log('Impact and landing tests passed');
+import * as T from './lib/three.module.min.js';
+import {createWake,floatStep,onFloats,waterHeight} from './water.js';
+const scene=new T.Scene(),root=new T.Group(),v=new T.Vector3(0,0,18);
+const wake=createWake(scene,-1.78);
+for(let i=0;i<180;i++){
+ root.position.addScaledVector(v,1/60);wake.update(1/60,true,root,v);
+}
+assert.ok(wake.mesh.visible);
+const attr=wake.mesh.geometry.attributes.position;
+close(Math.round((attr.getX(0)+attr.getX(1))*50)/100,-1.95);
+assert.ok(attr.getX(8*15+5)<attr.getX(5));
+assert.ok(attr.getX(8*15+7)>attr.getX(7));
+for(let i=0;i<310;i++)wake.update(1/60,false,root,v);
+assert.equal(wake.mesh.visible,false);
+const ac={spec:{sea:true}},state={ground:true,surfWater:true};
+assert.equal(onFloats(state,ac),true);
+for(const change of [{ground:false},{surfWater:false},{crashed:true}])
+ assert.equal(onFloats({...state,...change},ac),false);
+const motion={y:0,v:-1.7,roll:0,pitch:0};
+for(let i=0;i<3600;i++){
+ const pose=wavePose(waterHeight,i/8,0,i/120,1,1.95,3.6);
+ floatStep(motion,pose,15,1/120);
+ assert.ok(Math.abs(motion.y)<.35);
+}
+console.log('Wake, float motion and contact checks passed');
+

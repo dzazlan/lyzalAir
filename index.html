@@ -79,6 +79,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <div id="hNav"><small id="hNavTo">To Funadhoo</small><b id="hNavV">--</b></div>
   <div id="hWind"><small>Wind</small><b id="hWindV">--</b></div>
 </div>
+<div id="faults" style="position:absolute;top:22%;left:2%;color:#ffcb73;background:#121a24ce;padding:6px;font:600 12px monospace;pointer-events:none;white-space:pre-line" hidden></div>
 <div id="warn">STALL</div>
 <div id="toast"></div>
 <button id="mute" aria-pressed="false" aria-label="Mute sound">SOUND</button>
@@ -216,7 +217,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
 </style>
 <div class="sheet" id="start">
-  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v2.5.1</div>
+  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v3.0.0-alpha.2</div>
   <div class="panel">
     <div class="launch-grid">
       <section class="launch-hero">
@@ -290,7 +291,8 @@ import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js';
 import { initVegetation } from './vegetation.js';
-import { engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
+import { prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js';
+import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
@@ -827,6 +829,7 @@ async function loadPlane(id, onp) {
   const texP = !lbox ? Promise.resolve(null) : spec.livery ? Promise.resolve(new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }))) : new THREE.TextureLoader().loadAsync('livery/' + id + '.png').catch(() => null);
   const gl = await loadGLB(modelUrl(mid), onp);
   const root = gl.scene; const data = root.children[0]?.userData || {};
+  prepareAirframe(root,spec.span);
   const meshes = [], interior = [];
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundsTree) o.geometry.computeBoundsTree(); meshes.push(o);
     let n = o; while (n && n !== root) { if (INTERIOR.test(n.name)) { interior.push(o); o.castShadow = false; break; } n = n.parent; } });
@@ -953,7 +956,7 @@ function parkAtStand(P) {
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) { repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function setPose(pos, headingDeg, ground = true) { st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
@@ -1104,11 +1107,22 @@ function clAt(a) {
 }
 const debris=[];
 const waterHeight=(x,z,t)=>.42*Math.sin(x*.055+z*.021+t*.9)+.2*Math.sin(-x*.07+z*.13+t*1.2);
-function meshComponent(P,m){for(let n=m;n&&n!==P.root;n=n.parent){for(const k of ['gear','engineL','engineR','wingL','wingR','tail'])if(partMatches(n.name,k))return k;}return null;}
+
 function damageState(P){return P.damage ||= {nose:0,wingL:0,wingR:0,engineL:0,engineR:0,gear:0,tail:0,body:0};}
 function componentAt(P,point){const p=P.root.worldToLocal(point.clone()),x=p.x,z=p.z;if(p.y < -P.gearH*.55)return 'gear';if(Math.abs(x)>P.spec.span*.19)return x>0?'wingL':'wingR';if(Math.abs(x)>P.spec.span*.075 && Math.abs(z)<P.noseZ*.55)return x>0?'engineL':'engineR';return z>P.noseZ*.65?'nose':z<-P.noseZ*.65?'tail':'body';}
-function partMatches(name,key){const n=name.toLowerCase(),side=key.endsWith('L')?'l':'r';if(key==='gear')return /wheel|landing.?gear|gear.?strut/.test(n);if(key==='tail')return /rudder|elevator|stabilizer|stabiliser/.test(n);const sided=new RegExp('(?:_|[ .-])'+side+'(?:_|[ .-]|$)|'+(side==='l'?'left':'right')).test(n);return sided && (key.startsWith('wing')?/wing|aileron|flap/.test(n):key.startsWith('engine')?/engine|nacelle|propeller/.test(n):false);}
-function damagePart(P,key,amount,velocity){const d=damageState(P),old=d[key];d[key]=Math.min(1,old+amount);if(d[key]<.55||old>=1)return;P.root.updateMatrixWorld(true);for(const mesh of P.meshes){if(!mesh.isMesh||!mesh.visible||mesh.userData.damageOriginal)continue;if(meshComponent(P,mesh)!==key)continue;if(d[key]>=1&&debris.length<120){const piece=new THREE.Mesh(mesh.geometry,mesh.material);mesh.matrixWorld.decompose(piece.position,piece.quaternion,piece.scale);scene.add(piece);debris.push({P,mesh:piece,v:velocity.clone().multiplyScalar(.35).add(new THREE.Vector3(0,2,0)),rest:false});mesh.userData.damageOriginal={visible:mesh.visible};mesh.visible=false;}else if(d[key]<1&&!mesh.userData.damageBent){mesh.userData.damageBent=mesh.rotation.clone();mesh.rotation.z+=key.endsWith('R')?-.12:.12;}}}
+function damagePart(P,key,amount,velocity){
+  const d=damageState(P), old=d[key];
+  if(old>=1 || amount<=0)return;
+  d[key]=Math.min(1,old+amount);
+  if(d[key]<1)return;
+  if(key==='wingL'||key==='wingR')damagePart(P,'engine'+key.at(-1),1,velocity);
+  if(key==='nose'||key==='body')return;
+  const piece=breakAway(P,key,scene);
+  if(piece){
+    const kick=new THREE.Vector3(key.endsWith('L')?3:key.endsWith('R')?-3:0,2,-1).applyQuaternion(P.root.quaternion);
+    debris.push({P,mesh:piece,v:velocity.clone().multiplyScalar(.72).add(kick),rest:false});
+  }
+}
 function repairAircraft(P){if(!P)return;parkedMotion.delete(P);for(const m of P.meshes){if(m.userData.damageOriginal){m.visible=m.userData.damageOriginal.visible;delete m.userData.damageOriginal;}if(m.userData.damageBent){m.rotation.copy(m.userData.damageBent);delete m.userData.damageBent;}}for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}P.damage=null;P.wrecked=false;}
 function updateDebris(dt){for(const p of debris){if(p.rest)continue;p.v.y-=9.81*dt;p.mesh.position.addScaledVector(p.v,dt);p.mesh.rotation.x+=dt*.5;p.mesh.rotation.z+=dt*.7;const g=groundAt(p.mesh.position.x,p.mesh.position.z,Math.max(400,p.mesh.position.y+10));if(g.water&&p.mesh.position.y<WATER_Y){p.v.multiplyScalar(Math.exp(-dt*4));p.v.y-=dt*.8;continue;}if(p.mesh.position.y<g.y+.15){p.mesh.position.y=g.y+.15;p.v.y=Math.abs(p.v.y)*.18;p.v.x*=.65;p.v.z*=.65;if(p.v.length()<.7){p.rest=true;p.v.set(0,0,0);}}}}
 let impactFX = null;
@@ -1217,10 +1231,10 @@ function apApproach(dt) {
 // Sweep the aircraft centre and wing probes through solid airport meshes.
 const impactRay = new THREE.Raycaster();
 // Original impact model: reduced mass, normal closing velocity and component-specific energy tolerance.
-const impactStrength={nose:14,body:24,wingL:8,wingR:8,engineL:10,engineR:10,gear:6,tail:7};
+
 const parkedMotion=new Map();
 const contactTimes=new WeakMap();
-function impactDamage(key,energy,mass){const threshold=.5*mass*impactStrength[key]**2;return Math.min(1,Math.max(0,(energy/threshold-.025)/.975));}
+
 function updateParkedMotion(dt){for(const [P,v] of parkedMotion){if(P===ac){parkedMotion.delete(P);continue;}P.root.position.addScaledVector(v,dt);const g=groundAt(P.root.position.x,P.root.position.z,P.root.position.y+5);P.root.position.y=g.y+P.gearH*(damageState(P).gear>=1?.55:1);v.multiplyScalar(Math.exp(-dt*2.8));P.root.updateMatrixWorld(true);if(v.length()<.1)parkedMotion.delete(P);}}
 function checkAircraftCollision(before) {
  const delta=st.pos.clone().sub(before),distance=delta.length();if(distance<.001||st.crashed)return false;
@@ -1236,9 +1250,10 @@ function checkAircraftCollision(before) {
  const otherV=owner?(parkedMotion.get(owner)||new THREE.Vector3()):new THREE.Vector3(),relative=st.vel.clone().sub(otherV),closing=Math.max(0,-relative.dot(n));
  const m1=ac.spec.m+(st.load||0),m2=owner?owner.spec.m:Infinity,mu=1/(1/m1+1/m2),energy=.5*mu*closing*closing,impulse=1.12*mu*closing;
  const now=performance.now(),target=owner?owner.root:hit.object,last=contactTimes.get(target)||-1000;
- if(now-last>180&&closing>1){contactTimes.set(target,now);const d=impactDamage(key,energy,m1);if(d>.005)damagePart(ac,key,d,st.vel);if(owner){const k=componentAt(owner,hit.point);damagePart(owner,k,impactDamage(k,energy,m2),relative);if(damageState(owner).body>=1||damageState(owner).nose>=1)owner.wrecked=true;}if(d>.02)toast(key+' damage: '+Math.round(damageState(ac)[key]*100)+'%',1800);}
+ if(now-last>180&&closing>1){contactTimes.set(target,now);const d=impactDamage(key,energy,m1);if(d>.005)damagePart(ac,key,d,st.vel);if(owner){const k=meshComponent(owner,hit.object)||componentAt(owner,hit.point);damagePart(owner,k,impactDamage(k,energy,m2),relative);if(damageState(owner).body>=1)owner.wrecked=true;}if(d>.02)toast(key+' damage: '+Math.round(damageState(ac)[key]*100)+'%',1800);}
  st.pos.copy(before);st.vel.addScaledVector(n,impulse/m1);if(owner){const v=otherV.clone().addScaledVector(n,-impulse/m2);v.y=0;parkedMotion.set(owner,v);}
- if(damageState(ac).body>=1||damageState(ac).nose>=1){crash('Severe structural impact');}else if(st.ground){st.thr=0;}
+ if(key==='nose' && closing>18) damagePart(ac,'body',impactDamage('body',energy,m1),st.vel);
+ if(damageState(ac).body>=1)crash('Fuselage failure');
  return true;
 }
 function physics(dt, inp) {
@@ -1250,7 +1265,9 @@ function physics(dt, inp) {
   const VA = tmp2.copy(st.vel).sub(WIND), V = VA.length();     // airspeed: what the wings feel
   st.ias = V;
   const surfY = (() => { const g = groundAt(st.pos.x, st.pos.z, st.pos.y + 3); st.surfWater = g.water; return g.y; })();
-  const H = st.surfWater ? ac.waterH : ac.gearH;
+  const damage=damageState(ac);
+  const belly=!st.gear || damage.gear>=1;
+  const H = st.surfWater ? ac.waterH : ac.gearH*(belly?.58:1);
   st.agl = Math.max(0, st.pos.y - H - surfY);
   if (st.ground) {
     // --- on wheels or floats
@@ -1263,7 +1280,7 @@ function physics(dt, inp) {
     if (water && !s.sea) { crash('Splash! This plane cannot land on water'); return; }
     let F = thrustN(Math.abs(uA)) - qd * s.S * (s.cd0 + s.k * CL * CL + 0.05 * st.flaps / 3 + 0.015) * Math.sign(uA);
     const vrM = s.vr / KT, hump = Math.exp(-(((Math.abs(u) - 0.42 * vrM) / (0.2 * vrM)) ** 2));
-    const mu = water ? 0.05 + 0.2 * hump : 0.018 + .22*damageState(ac).gear**2;          // floats: drag hump, then up on the step
+    const mu = water ? 0.05 + 0.2 * hump : belly ? .30 : .018 + .09*damage.gear**2;          // floats: drag hump, then up on the step
     F -= mu * N * Math.sign(u);
     if (inp.brake && !water) F -= 0.45 * N * Math.sign(u);
     else if (st.abActive && !water && u > 0.5) {                     // autobrake: hold the chosen deceleration
@@ -1292,12 +1309,18 @@ function physics(dt, inp) {
     if (pull > 0.1 && uA > 0.85 * vr) st.pitch = Math.min(11 * D2R, st.pitch + 4 * D2R * pull * dt);
     else st.pitch = Math.max(0, st.pitch - 3 * D2R * dt);
     st.vel.copy(fh).multiplyScalar(u);
-    st.pos.addScaledVector(st.vel, dt); const wave=water?waterHeight(st.pos.x,st.pos.z,SEA.uTime.value):0;
-    st.pos.y = surfY + H + wave - (water?0:damageState(ac).gear*.45);
-    const waveRoll=water?Math.atan2(waterHeight(st.pos.x+2,st.pos.z,SEA.uTime.value)-waterHeight(st.pos.x-2,st.pos.z,SEA.uTime.value),4):0;
-    st.q.setFromEuler(new THREE.Euler(-st.pitch, st.yaw, waveRoll, 'YXZ'));
+    st.pos.addScaledVector(st.vel, dt);
+    if (water) {
+      const pose = wavePose(waterHeight, st.pos.x, st.pos.z, SEA.uTime.value, st.yaw,
+        Math.max(1, s.span*.09), Math.max(2, s.span*.22));
+      st.pos.y = surfY + H + pose.heave;
+      st.q.setFromEuler(new THREE.Euler(-st.pitch-pose.pitch, st.yaw, pose.roll, 'YXZ'));
+    } else {
+      st.pos.y = surfY + H - (belly?0:damage.gear*.45);
+      st.q.setFromEuler(new THREE.Euler(-st.pitch, st.yaw, 0, 'YXZ'));
+    }
     if (L > W * 1.02 && st.pitch > 2 * D2R) { st.ground = false; st.vel.y = 0.5; st.vsHold = 2.5; st.thHold = Math.min(st.pitch, 9 * D2R); st.w.set(0, 0, 0); toast('Lift-off!', 1200); }
-    st.vs = 0; st.stall = false; st.buffet = 0;
+    st.vs = st.separation = 0; st.stall = false; st.buffet = 0;
     return;
   }
   // --- flying
@@ -1305,10 +1328,11 @@ function physics(dt, inp) {
   const vb = tmp.copy(VA).applyQuaternion(qi);
   const alpha = Math.atan2(-vb.y, Math.max(vb.z, 0.1)), beta = Math.atan2(vb.x, Math.max(vb.z, 0.1));
   const ge = groundEffect(st.agl, s.span);
-  const qd = 0.5 * RHO * V * V, CL = clAt(alpha) * ge.lift * (1-.45*(damageState(ac).wingL+damageState(ac).wingR));
+  const separated = st.separation = stallStep(st.separation ?? 0, alpha, s.aS, V, dt);
+  const qd = 0.5 * RHO * V * V, CL = clAt(alpha) * (1-.18*separated) * ge.lift * (1-.45*(damageState(ac).wingL+damageState(ac).wingR));
   const vdir = VA.clone().normalize();
   const liftDir = new THREE.Vector3().crossVectors(VA, left).normalize();
-  const CD = s.cd0 + .12*(damageState(ac).wingL+damageState(ac).wingR)+.08*damageState(ac).body + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0) + Math.min(.65,Math.max(0,Math.abs(alpha)-s.aS)*1.4);
+  const CD = s.cd0 + .11*separated + .035*damage.nose + .06*damage.tail + .12*(damageState(ac).wingL+damageState(ac).wingR)+.08*damageState(ac).body + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0) + Math.min(.65,Math.max(0,Math.abs(alpha)-s.aS)*1.4);
   const F = new THREE.Vector3(0, -W, 0)
     .addScaledVector(liftDir, qd * s.S * CL)
     .addScaledVector(vdir, -qd * s.S * CD)
@@ -1316,7 +1340,7 @@ function physics(dt, inp) {
     .addScaledVector(fwd, thrustN(V));
   st.vel.addScaledVector(F, dt / m);
   st.pos.addScaledVector(st.vel, dt);
-  st.stall = alpha > s.aS - 1.5 * D2R && V > 5;
+  st.stall = V > 5 && (alpha > s.aS - (st.stall ? 2.5 : 1.5)*D2R || separated > .25);
   st.buffet = Math.max(0, Math.min(1, (alpha - (s.aS - 3 * D2R)) / (3 * D2R)));   // shakes the camera as the wing nears the stall
   // fly-by-wire handling (Airbus-like): the stick commands g-load; let go = hold the flight path, turns hold height
   const eff = Math.min(1.2, V / (s.vs1 / KT * 0.8));
@@ -1368,36 +1392,57 @@ function physics(dt, inp) {
     if (alpha > aMax - 0.035) { q = Math.min(q, (aMax - alpha) * 3 - 0.01); st.thHold = Math.min(st.thHold, theta); }   // too slow: the nose lowers itself
     qRate = q / Math.max(0.5, Math.cos(bank));
   }
-  let pRate = inp.x * s.roll * D2R * Math.min(1, eff) + (damageState(ac).wingL-damageState(ac).wingR)*.35;
+  let pRate = inp.x * s.roll * D2R * Math.min(1, eff);
   if (Math.abs(inp.x) < 0.06) pRate = assist ? -bank * 0.6 : 0;
   if (apBank !== null) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
-  if (alpha > s.aS) { st.drop = st.drop || (Math.random() < 0.5 ? -1 : 1); pRate += st.drop * 0.45; } else st.drop = 0;   // stalled: a wing drops
+  // Sideslip and asymmetric damage bias the break. A coordinated stall pitches down.
+  const imbalance = damageState(ac).wingL - damageState(ac).wingR;
+  pRate += imbalance*.48;
+  qRate *= 1-.88*damage.tail;
+  pRate += separated * .45 * Math.tanh(5*beta + 2*imbalance);
+  qRate -= separated * .13;
   const BLIM = (assist ? 45 : 75) * D2R;
   if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
   if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
-  const rRate = beta * 2.4 * Math.min(1, eff);
+  const rRate = beta * 2.4 * Math.min(1, eff)*(1-.8*damage.tail)
+    + (damage.engineL-damage.engineR)*.16*(st.eng?.n??0);
   if (Math.abs(inp.rud) > 0.02) {   // rudder: a flat turn, the nose and the flight path swing round together, no bank
-    const yq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inp.rud * 0.16 * Math.min(1, eff) * dt);
+    const yq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inp.rud * (1-damage.tail) * 0.16 * Math.min(1, eff) * dt);
     st.q.premultiply(yq); st.vel.applyQuaternion(yq);
   }
   st.w.lerp(new THREE.Vector3(-qRate, rRate, pRate), Math.min(1, dt * 6));
   const wl = st.w.length();
   if (wl > 1e-6) st.q.multiply(new THREE.Quaternion().setFromAxisAngle(st.w.clone().divideScalar(wl), wl * dt)).normalize();
   st.vs = st.vel.y;
+  // A low wing can strike before the wheels. Only charge once per scrape.
+  const clearance=st.pos.y-surfY-Math.abs(left.y)*s.span*.48;
+  if(clearance>.5)st.scrape=null;
+  if(clearance<0 && Math.abs(left.y)>.08){
+    const key=left.y>0?'wingR':'wingL';
+    if(st.scrape!==key && damage[key]<1){
+      st.scrape=key;
+      const speed=Math.hypot(Math.max(0,-st.vel.y),V*.16);
+      damagePart(ac,key,impactDamage(key,.5*m*speed**2,m),st.vel);
+      if(damage[key]>.01)toast(key+' strike - '+Math.round(damage[key]*100)+'% damage',1600);
+    }
+  }
   // touchdown
   if (st.pos.y - H <= surfY) {
     const vy = st.vel.y, water = st.surfWater;
     fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q);
     const pitchNow = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
     if (water && !s.sea) return crash('Splash! This plane cannot land on water');
-    if (!st.gear && !(water && s.sea)) return crash('Belly landing! Put the GEAR down');
-    if(!water && vy < -2.8){damagePart(ac,'gear',Math.min(1,(-vy-2.8)/5),st.vel);if(up.y<.95)damagePart(ac,left.y>0?'wingR':'wingL',Math.min(1,-vy/9),st.vel);}if(vy < -8 || up.y < .65 || pitchNow < -15 * D2R || damageState(ac).gear>=1)return crash('Severe landing damage');
+    const loads=landingLoads(-vy,up.y,pitchNow,!water && belly);
+    for(const [key,amount] of Object.entries(loads)){
+      if(key!=='gear'||!water)damagePart(ac,key,amount,st.vel);
+    }
+    if(damage.body>=1)return crash('Fuselage failure on touchdown');
     if (st.app && st.app.gs) { st.rollout = st.app.ils; st.thr = 0; }
     st.abActive = !water && (!!st.autobrake || !!st.rollout);
     if(water) startImpact(true,st.vel.length()); else landingCompression=Math.min(.22,Math.abs(vy)*.035);
     st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
-    toast(vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
+    toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
 }
 function animateSurfaces(inp, dt) {
@@ -2155,6 +2200,10 @@ function hud() {
   $('hFlp').querySelector('b').textContent = ['UP', '1', '2', 'FULL'][st.flaps];
   $('hGear').querySelector('b').textContent = st.gear ? 'DOWN' : 'UP'; $('hGear').classList.toggle('on', !st.gear);
   const brk = st.brake || input.keys.KeyB || input.keys.Space; $('hBrk').querySelector('b').textContent = st.rev ? 'REV' : brk ? 'ON' : st.abActive ? 'AUTO' : st.autobrake ? 'A-' + ['', 'LO', 'MED', 'MAX'][st.autobrake] : 'OFF'; $('hBrk').classList.toggle('on', brk || st.rev);
+  const faults=Object.entries(damageState(ac)).filter(([,v])=>v>=.01)
+    .map(([k,v])=>k.replace(/([LR])$/, ' $1').toUpperCase()+'  '+(v>=1?'FAILED':Math.floor(v*100)+'% DMG')).join('\n');
+  $('faults').hidden=!faults;
+  if($('faults').textContent!==faults)$('faults').textContent=faults;
   $('warn').style.display = st.stall && !st.ground ? 'block' : (st.agl < 150 && !st.gear && !st.ground && st.vs < 0 ? 'block' : 'none');
   $('warn').textContent = st.stall ? 'STALL - push the stick and add power' : 'GEAR UP - tap GEAR';
   $('thrFill').style.height = `calc(${st.thr * 100}% - ${st.thr * 12}px)`; $('thrHandle').style.bottom = `calc(${st.thr * 100}% - ${st.thr * 30}px)`;

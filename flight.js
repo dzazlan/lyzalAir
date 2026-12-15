@@ -78,3 +78,20 @@ export function ilsDev(ils, X, Y) {
   const cross = dx * fy - dy * fx;
   return { along, cross, gsAlt: Math.max(0, along) * Math.tan(3 * Math.PI / 180) };
 }
+ 
+// Angles in radians. Separated flow builds faster than it clears.
+export function stallStep(previous, alpha, critical, speed, dt) {
+  const depth = Math.max(0, Math.min(1, (alpha-critical)*180/Math.PI/6));
+  const target = speed > 5 ? depth*depth*(3-2*depth) : 0;
+  return previous + (target-previous)*(-Math.expm1(-dt/(target>previous ? .24 : .65)));
+}
+
+// Local +Z points forward and +X points left. Sample across the float footprint.
+export function wavePose(height, x, z, time, yaw, halfWidth, halfLength) {
+  const c=Math.cos(yaw), s=Math.sin(yaw);
+  const sample=(l,f)=>height(x+c*l+s*f,z-s*l+c*f,time);
+  const a=sample(halfWidth,0), b=sample(-halfWidth,0);
+  const bow=sample(0,halfLength), stern=sample(0,-halfLength);
+  return { heave:(a+b+bow+stern)/4, roll:Math.atan2(a-b,2*halfWidth),
+    pitch:Math.atan2(bow-stern,2*halfLength) };
+}

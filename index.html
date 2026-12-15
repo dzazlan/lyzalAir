@@ -216,11 +216,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
 </style>
 <div class="sheet" id="start">
+  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v2.5.1</div>
   <div class="panel">
     <div class="launch-grid">
       <section class="launch-hero">
         <div><div class="launch-kicker">MALDIVES · FLIGHT SIMULATOR</div><h1>LYZAL<br>AIR</h1><p>One island. A thousand adventures. Your cockpit awaits.</p></div>
-        <svg class="launch-art" viewBox="0 0 320 130" aria-hidden="true"><path d="M0 105 Q75 65 140 108 T320 98 V130 H0Z" fill="#39c5b5" opacity=".55"/><path d="M12 117 Q110 91 190 118 T320 110" fill="none" stroke="#b6fff0" stroke-width="2" stroke-dasharray="5 8"/><g transform="translate(160 62) rotate(-12)" fill="#f2fbff"><path d="M-118 0 Q-112 -10 -90 -10 H96 Q118 -9 125 0 Q116 10 96 10 H-90 Q-112 10 -118 0Z"/><path d="M-20 -5 L-56 -49 H-35 L45 -5 M-20 5 L-56 49 H-35 L45 5 M-90 -5 L-110 -32 H-95 L-62 -5 M-90 5 L-110 32 H-95 L-62 5"/><rect x="-17" y="-30" width="35" height="12" rx="6"/><rect x="-17" y="18" width="35" height="12" rx="6"/><path d="M105 -5 L115 0 L105 5Z" fill="#183b50"/><g stroke="#183b50" stroke-width="3"><path d="M18 -37V-11 M18 11V37"/></g></g></svg>
+        <img class="launch-art" src="menu-cover.webp" alt="Lyzal Air cover" style="display:none;object-fit:cover;border-radius:12px" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><svg class="launch-art" viewBox="0 0 320 130" aria-hidden="true"><path d="M0 105 Q75 65 140 108 T320 98 V130 H0Z" fill="#39c5b5" opacity=".55"/><path d="M12 117 Q110 91 190 118 T320 110" fill="none" stroke="#b6fff0" stroke-width="2" stroke-dasharray="5 8"/><g transform="translate(160 62) rotate(-12)" fill="#f2fbff"><path d="M-118 0 Q-112 -10 -90 -10 H96 Q118 -9 125 0 Q116 10 96 10 H-90 Q-112 10 -118 0Z"/><path d="M-20 -5 L-56 -49 H-35 L45 -5 M-20 5 L-56 49 H-35 L45 5 M-90 -5 L-110 -32 H-95 L-62 -5 M-90 5 L-110 32 H-95 L-62 5"/><rect x="-17" y="-30" width="35" height="12" rx="6"/><rect x="-17" y="18" width="35" height="12" rx="6"/><path d="M105 -5 L115 0 L105 5Z" fill="#183b50"/><g stroke="#183b50" stroke-width="3"><path d="M18 -37V-11 M18 11V37"/></g></g></svg>
         <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button></div>
         <div id="loadCard"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p></div>
       </section>
@@ -2276,6 +2277,6 @@ const allReady = (async () => {
 })();
 allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
 </script>
-<div id="buildVersion" style="position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:1000;pointer-events:none;font:600 10px system-ui,sans-serif;color:#fff;background:rgba(0,20,30,.65);padding:3px 7px;border-radius:5px;white-space:nowrap">Lyzal Air v2.5.0 · Realism preview</div>
+
 </body>
 </html>

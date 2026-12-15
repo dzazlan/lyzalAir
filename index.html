@@ -217,13 +217,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
 </style>
 <div class="sheet" id="start">
-  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v3.0.0-alpha.2</div>
+  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v3.0.0-alpha.3</div>
   <div class="panel">
     <div class="launch-grid">
       <section class="launch-hero">
         <div><div class="launch-kicker">MALDIVES · FLIGHT SIMULATOR</div><h1>LYZAL<br>AIR</h1><p>One island. A thousand adventures. Your cockpit awaits.</p></div>
         <img class="launch-art" src="menu-cover.webp" alt="Lyzal Air cover" style="display:none;object-fit:cover;border-radius:12px" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><svg class="launch-art" viewBox="0 0 320 130" aria-hidden="true"><path d="M0 105 Q75 65 140 108 T320 98 V130 H0Z" fill="#39c5b5" opacity=".55"/><path d="M12 117 Q110 91 190 118 T320 110" fill="none" stroke="#b6fff0" stroke-width="2" stroke-dasharray="5 8"/><g transform="translate(160 62) rotate(-12)" fill="#f2fbff"><path d="M-118 0 Q-112 -10 -90 -10 H96 Q118 -9 125 0 Q116 10 96 10 H-90 Q-112 10 -118 0Z"/><path d="M-20 -5 L-56 -49 H-35 L45 -5 M-20 5 L-56 49 H-35 L45 5 M-90 -5 L-110 -32 H-95 L-62 -5 M-90 5 L-110 32 H-95 L-62 5"/><rect x="-17" y="-30" width="35" height="12" rx="6"/><rect x="-17" y="18" width="35" height="12" rx="6"/><path d="M105 -5 L115 0 L105 5Z" fill="#183b50"/><g stroke="#183b50" stroke-width="3"><path d="M18 -37V-11 M18 11V37"/></g></g></svg>
-        <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button></div>
+        <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button><button class="go" style="grid-column:1/-1" id="inspectFleet">Inspect aircraft</button></div>
         <div id="loadCard"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p></div>
       </section>
       <section><div class="launch-kicker">FREE FLIGHT / FLIGHT PLANNER</div><h2>01 · Choose your aircraft</h2><div class="planes" id="planeList"></div><h2>02 · Choose your airport</h2><div class="chips" id="aptList"></div><h2>03 · Choose your starting position</h2><div class="chips" id="spawnList"></div><button class="go" id="go">Fly</button></section>
@@ -291,6 +291,8 @@ import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js';
 import { initVegetation } from './vegetation.js';
+import { openHangar } from './hangar.js';
+import { refit } from './fleet.js';
 import { prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js';
 import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
@@ -317,9 +319,9 @@ const FLEET = {
   'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'kingair', spin: 'PropSpin', roll: 60, cam: 22 },
   'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'twinotter', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
-  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.62, 0.95, 3.497], stand: 'E-1', sound: 'c130', spin: 'PropSpin', roll: 40, cam: 50 },
-  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.5, 0.69, 2.869], stand: 'E-2', sound: 'c295', spin: 'PropSpin', roll: 48, cam: 34 },
-  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.36, 0.47, 3.181], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
+  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.56, 0.99, 3.98], stand: 'E-1', sound: 'c130', spin: 'PropSpin', roll: 40, cam: 50 },
+  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.46, 0.72, 3.31], stand: 'E-2', sound: 'c295', spin: 'PropSpin', roll: 48, cam: 34 },
+  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.49, 3.60], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
 };
 const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to go'], ['rwy18', 'Runway 18, ready to go'], ['approach', 'In the air, landing on 36'], ['dock', 'Seaplane dock'], ['water', 'Water runway']];
 
@@ -858,7 +860,7 @@ async function loadPlane(id, onp) {
   const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
   if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
   const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox);
-  scene.add(root); mixer.update(0);
+  refit(P); scene.add(root); mixer.update(0);
   // derived aero numbers
   const W = spec.m * G, vs1 = spec.vs1 / KT, vs0 = spec.vs0 / KT;
   spec.clA = 5.2; spec.aS = 15 * D2R;
@@ -1610,7 +1612,7 @@ function carVisuals(dt) {
 }
 // only the planes near a point take part in walking and driving collisions
 function nearPlanes(p, extra = 15) { return Object.values(planes).filter(P => P.root.position.distanceTo(p) < P.spec.span * 0.75 + extra); }
-function planeWalkMeshes(P) { return P.meshes.filter(m=>!m.userData.damageOriginal && (!P.stairs || P.stairs.visible || (m!==P.stairs && m!==P.stairs.userData.rail))); }
+function planeWalkMeshes(P) { return P.meshes.filter(m=>!m.userData.trim && !m.userData.damageOriginal && (!P.stairs || P.stairs.visible || (m!==P.stairs && m!==P.stairs.userData.rail))); }
 function refreshWalkMeshes(p) { walkMeshes = airportWalk.slice(); for (const m of vehProxies) if (m.userData.car !== car || view.mode !== 'drive') { if (m.userData.car.g.position.distanceTo(p) < 30) walkMeshes.push(m); } for (const P of nearPlanes(p)) walkMeshes.push(...planeWalkMeshes(P)); }
 function blocked(from, dir, dist, meshes) {
   for (const h of [0.55, 0.9, 1.15]) {   // knee ray stops you at seats (short, so steps still work); low enough to duck through a Twin Otter door
@@ -2196,6 +2198,7 @@ function hud() {
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
   $('hVs').textContent = (st.vs >= 0 ? '+' : '') + Math.round(st.vs * FT * 60 / 10) * 10;
   fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
+  ac.refreshPanel(st,h,performance.now());
   $('hHdg').textContent = String(Math.round(h) % 360).padStart(3, '0'); $('hThr').textContent = Math.round(st.thr * 100) + '%';
   $('hFlp').querySelector('b').textContent = ['UP', '1', '2', 'FULL'][st.flaps];
   $('hGear').querySelector('b').textContent = st.gear ? 'DOWN' : 'UP'; $('hGear').classList.toggle('on', !st.gear);
@@ -2226,8 +2229,15 @@ function frameDt(ts) {
   const sorted = rawDts.slice().sort((x, y) => x - y), vs = Math.min(1 / 30, Math.max(1 / 144, sorted[Math.floor(sorted.length * 0.2)]));   // one refresh (60 or 120 Hz)
   return Math.min(0.05, Math.max(1, Math.round(raw / vs)) * vs);
 }
+let hangar;
+$('inspectFleet').onclick=async()=>{
+ const b=$('inspectFleet');b.disabled=true;b.textContent='Loading aircraft...';
+ try{await allReady;hangar=openHangar(planes,chosen)}
+ finally{b.disabled=false;b.textContent='Inspect aircraft'}
+};
 function frame(ts) {
   requestAnimationFrame(frame);
+  if(hangar){if(hangar.draw(renderer))return;hangar=null;}
   const dt = frameDt(ts || performance.now());
   if (started) {
     const k = keyAxes(dt);

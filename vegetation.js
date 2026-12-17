@@ -4,7 +4,7 @@
 // and as a tiny shape far away (3 levels of detail). Islands are planted only when their atoll comes near, and freed when it leaves.
 // Wind sways fronds and leaves in the vertex shader.
 export function initVegetation(ctx) {
-  const { THREE, scene, uTime } = ctx;
+  const { THREE, scene, uTime, exclude = () => false } = ctx;
   const D = { near: 210, mid: 1500, far: 7500, bush: 150, ground: 130 };     // level-of-detail distances (m), scaled by quality
   let Q = 1, groundOn = true;
 
@@ -264,7 +264,7 @@ export function initVegetation(ctx) {
     const step = 3.4, palmBias = I.kind === 'resort' ? 1.5 : I.kind === 'village' ? 0.8 : 1;
     for (let gy = y0; gy <= y1; gy += step) for (let gx = x0; gx <= x1; gx += step) {
       const x = gx + (R() - 0.5) * step, y = gy + (R() - 0.5) * step;
-      if (!inPoly(x, y, ring) || (I.keepOut && I.keepOut(x, y))) continue;
+      if (exclude(x,-y) || !inPoly(x, y, ring) || (I.keepOut && I.keepOut(x, y))) continue;
       const d = shoreDist(x, y, ring), town = I.town && inPoly(x, y, I.town), veg = !town && (I.veg || []).some(r => inPoly(x, y, r));
       const r = R(), n1 = fb(x * 0.012 + base, y * 0.012), n2 = fb(x * 0.05, y * 0.05 + base);
       let kind = -1;
@@ -298,11 +298,12 @@ export function initVegetation(ctx) {
     const n = c.parts.reduce((a, p) => a + p.length / 9, 0), data = new Float32Array(n * STRIDE); let k = 0;
     for (const p of c.parts) for (let i = 0; i < p.length; i += 9) {
       const [kind, x, h, y, yaw, s, cr, cg, cb] = p.slice(i, i + 9);
+      if(exclude(x,-y))continue;
       ps.set(x, h, -y); qq.setFromAxisAngle(Y, yaw); sc.setScalar(s); m4.compose(ps, qq, sc);
       data.set(m4.elements, k * STRIDE); data[k * STRIDE + 16] = cr; data[k * STRIDE + 17] = cg; data[k * STRIDE + 18] = cb;
       data[k * STRIDE + 19] = kind; data[k * STRIDE + 20] = x; data[k * STRIDE + 21] = -y; k++;
     }
-    c.data = data; c.n = n; c.parts = null; c.queue = null; return true;
+    c.data = data; c.n = k; c.parts = null; c.queue = null; return true;
   }
   // ------------------------------------------------------------ every few frames: choose a detail level for every plant near the camera
   let lastX = 1e9, lastZ = 1e9, lastT = 0, dirty = true;

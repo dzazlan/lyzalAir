@@ -9,6 +9,7 @@ import {computeBoundsTree,acceleratedRaycast} from './lib/bvh/index.module.js';
 import {AIRFRAME_REFERENCES,addAirframeDetail} from './airframe-detail.js';
 import {correctAirframe,AIRFRAME_SHAPES} from './airframe-shape.js';
 import {prepareAirframe} from './damage.js';
+import {buildTerminal,terminalVegetationExcluded} from './terminal.js';
 globalThis.self=globalThis;
 const require=createRequire(import.meta.url),D=await require('./draco/draco_decoder.js')({});
 const decoder=new D.Decoder();
@@ -44,4 +45,28 @@ for(const [id,ref] of Object.entries(AIRFRAME_REFERENCES)){
  assert.equal(gl.animations.length,count);
  console.log(id,'nose vertices',result.changed,'fitted panes',result.panes,'length',size.z.toFixed(2),'span',size.x.toFixed(2),'added triangles',group.userData.detailTriangles,'animation clips',count);
 }
+// Test real airport GLB geometry rather than only fabricated collision fixtures.
+const file=fs.readFileSync(new URL('./models/Velana.glb',import.meta.url));
+const airport=(await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')).scene;
+const scene=new T.Scene();scene.add(airport);scene.updateMatrixWorld(true);
+const airportWalk=[],blockMeshes=[];
+airport.traverse(o=>{if(o.isMesh&&o.parent?.name==='Terminal_1'){o.geometry.computeBoundsTree();airportWalk.push(o);blockMeshes.push(o);}});
+assert.ok(airportWalk.length>=7,'legacy terminal collision surfaces found');
+const terminal=buildTerminal({scene,airport,airportWalk,blockMeshes});
+assert.equal(terminal.stats().legacyShellRemoved,4);
+assert.equal(terminal.stats().doors,2);
+assert.ok(airportWalk.some(o=>o.material.name==='Jet_Bridge'),'legacy jet bridge retained');
+const ray=new T.Raycaster(new T.Vector3(-377,1.5,1212),new T.Vector3(-1,0,0),0,22);
+assert.ok(ray.intersectObjects(airportWalk,false).length,'closed entrance blocks player');
+for(let i=0;i<30;i++)terminal.updateDoors(terminal.exit,1/30);
+// Exit is 14 m away: walk closer before automatic panels open.
+const approach=new T.Vector3(-387,.18,1212);
+for(let i=0;i<50;i++)terminal.updateDoors(approach,1/30);
+assert.equal(terminal.doors[0].open,1);
+assert.equal(ray.intersectObjects(airportWalk,false).length,0,'real airport doorway is unobstructed');
+ray.ray.origin.z=1217;assert.ok(ray.intersectObjects(airportWalk,false).length,'glazed facade remains solid');
+for(let i=0;i<60;i++)terminal.updateDoors(null,1/30);
+ray.ray.origin.z=1212;assert.ok(ray.intersectObjects(airportWalk,false).length,'closed again');
+assert.ok(terminalVegetationExcluded(-455,1400));assert.ok(terminalVegetationExcluded(-390,1212));assert.ok(!terminalVegetationExcluded(-300,1400));assert.ok(!terminalVegetationExcluded(-455,1700));
+console.log('Actual Velana GLB: 4 obsolete shell meshes removed, original bridges retained, working sliding entrances and planting exclusions verified.');
 D.destroy(decoder);console.log('All 12 actual Draco aircraft loaded, geometry measured and detailed.');

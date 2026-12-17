@@ -299,7 +299,7 @@ import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent
 import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=4.2.1';
-import { buildTerminal } from './terminal.js?v=4.1.0';
+import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=4.2.1';
 import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
 import { PROFILES, pixelRatio, RenderBudget } from './graphics.js?v=4.0.0';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
@@ -613,7 +613,7 @@ function adaptRes(ts,target) {
     if(next!==reducedEffects){reducedEffects=next;visualBudget();}
   }
 }
-function getVEG() { if (!VEG) { try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); } } return VEG; }
+function getVEG() { if (!VEG) { try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime, exclude: terminalVegetationExcluded }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); } } return VEG; }
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
@@ -763,7 +763,15 @@ function landscapeVelana(spots) {
   const V = getVEG(); if (!V) return;
   let seed = 4242; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const out = [];
-  for (const p of spots) out.push(Math.floor(R() * 5), p.x, p.y - 0.05, -p.z, R() * 6.28, 0.85 + R() * 0.35, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
+  const buildingRay = new THREE.Raycaster();buildingRay.firstHitOnly=true;
+  const origin = new THREE.Vector3();
+  function underBuilding(x,z){
+    for(const [dx,dz] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]]){
+      buildingRay.set(origin.set(x+dx,85,z+dz),DOWN);buildingRay.far=84;
+      if(buildingRay.intersectObjects(blockMeshes,false).length)return true;
+    }return false;
+  }
+  for (const p of spots) if(!terminalVegetationExcluded(p.x,p.z)&&!underBuilding(p.x,p.z)) out.push(Math.floor(R() * 5), p.x, p.y - 0.05, -p.z, R() * 6.28, 0.85 + R() * 0.35, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
   const grass = []; airport.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Grass') grass.push(o); });
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (const m of grass) {
@@ -779,7 +787,7 @@ function landscapeVelana(spots) {
         if (X > -268 && X < 215) continue;                                   // runway and taxiway strip stays clear
         if (Math.abs(Y) > 1600 && Math.abs(X) < 420) continue;               // and the approach paths
         let ok = true; for (const [dx, dz] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) if (surfaceAt(x + dx, z + dz) !== 'Grass') { ok = false; break; }
-        if (!ok) continue;
+        if (!ok || terminalVegetationExcluded(x,z) || underBuilding(x,z)) continue;
         const r = R(), kind = r < 0.45 ? Math.floor(R() * 5) : r < 0.78 ? 11 : 8 + Math.floor(R() * 3);
         out.push(kind, X, groundAt(x, z).y - 0.06, Y, R() * 6.28, kind === 11 ? 0.8 + R() * 0.5 : 0.85 + R() * 0.3, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
       }
@@ -2047,7 +2055,7 @@ $('exploreTerminal').onclick=async()=>{
   startAudio();$('exploreTerminal').disabled=true;
   try{
     await allReady;if(!TERMINAL)throw Error('Terminal unavailable');
-    parkAll();walker.pos.copy(TERMINAL.entry);walker.vy=0;view.mode='walk';view.yaw=Math.PI;view.pitch=0;seated=null;showControls('walk');hideSheets();
+    parkAll();walker.pos.copy(TERMINAL.entry);walker.vy=0;view.mode='walk';view.yaw=Math.PI/2;view.pitch=0;seated=null;showControls('walk');hideSheets();
     toast('Velana departures hall • walk to explore',2200);
   }catch(e){toast(e.message,2500);}finally{$('exploreTerminal').disabled=false;}
 };
@@ -2288,8 +2296,6 @@ const tv = new THREE.Vector3(), tl = new THREE.Vector3();
 let actions = [], actKey = '', actT = 0;
 function findActions() {
   const out = []; const p = walker.pos;
-  if(TERMINAL?.contains(p))out.push({k:'terminal-exit',t:'EXIT TERMINAL',run:()=>{walker.pos.copy(TERMINAL.exit);walker.vy=0;view.yaw=-Math.PI/2;}});
-  else if(TERMINAL&&p.distanceTo(TERMINAL.exit)<18)out.push({k:'terminal-enter',t:'ENTER TERMINAL',hot:true,run:()=>{walker.pos.copy(TERMINAL.entry);walker.vy=0;view.yaw=Math.PI;}});
   const look = new THREE.Vector3(-Math.sin(walker.yaw), 0, -Math.cos(walker.yaw));
   const aim = p.clone().addScaledVector(look, 0.9);
   for (const P of nearPlanes(p, 6)) {
@@ -2477,7 +2483,7 @@ function frame(ts) {
       const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if (P.interior[0] && P.interior[0].visible === far) P.interior.forEach(m => m.visible = !far);
     }
     if (view.mode === 'walk') {
-      refreshWalkMeshes(walker.pos); walkStep(dt, inp);
+      TERMINAL?.updateDoors(walker.pos,dt);refreshWalkMeshes(walker.pos); walkStep(dt, inp);
       const lbl = walker.speed > 2.2 ? 'Running' : walker.speed > 0.05 ? 'Walking' : 'Walk'; if ($('stickLbl').textContent !== lbl) $('stickLbl').textContent = lbl;
       { const nc = nearestCar(walker.pos, 2.5); $('bDrive').hidden = !nc; if (nc && $('bDrive').dataset.for !== nc.label) { $('bDrive').dataset.for = nc.label; $('bDrive').textContent = 'DRIVE THE ' + nc.label.toUpperCase(); } }
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
@@ -2490,7 +2496,7 @@ function frame(ts) {
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
     for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
-    TERMINAL?.update(camera.position);
+    TERMINAL?.update(camera.position);if(view.mode!=='walk')TERMINAL?.updateDoors(null,dt);
     if (VEG) VEG.update(camera.position, performance.now() / 1000);
     adaptRes(ts,target);
     if (performance.now() - farCullT > 500) {   // parked planes and vehicles are specks beyond a few km: skip drawing them (each is dozens of parts)
@@ -2515,7 +2521,7 @@ const allReady = (async () => {
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => { part.air = v * 2; tick(); });
-  try{TERMINAL=buildTerminal({scene,airportWalk});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;}catch(e){console.warn('Terminal',e);}
+  try{TERMINAL=buildTerminal({scene,airportWalk,blockMeshes,airport});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;}catch(e){console.warn('Terminal',e);}
   car = buildCar(); cars.push(car); loadVehicles(); buildOcean();
   await loadFunadhoo().catch(e => console.error('Funadhoo', e));
   await loadWorld().catch(e => console.error('world', e)); renderStart();

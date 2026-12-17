@@ -12,9 +12,11 @@ Run from repository root:
 ```sh
 node physics.test.mjs
 node graphics.test.mjs
+# Optional Linux/Mesa GLES 3 shader snippet compilation
+python3 shader.test.py
 python3 -m http.server 8080
 ```
-Both Node test suites passed in the development workspace. Syntax validation of all edited JavaScript and the inline module also passed.
+Both Node test suites passed in the development workspace. Syntax validation of all edited JavaScript and the inline module also passed. The water, cloud (vertex and fragment), sky and terrain GLSL snippets compiled in a standalone Mesa OpenGL ES 3.2 context. This does not replace Three.js full-program/WebGL integration testing.
 
 ## Real-device release gate
 The cloud browser could not create a WebGL context on the original live build and the local Chromium executable was unavailable, so this candidate has not yet been visually rendered or GPU-benchmarked. This is intentionally a review branch, not a verified production deployment.

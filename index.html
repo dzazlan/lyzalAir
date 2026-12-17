@@ -188,52 +188,51 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="apApp" style="width:auto;padding:0 12px;font-size:18px">APP: LAND</button>
   <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">HDG ALT SPD</span>
 </div>
-<style>
-#start{background:linear-gradient(115deg,rgba(4,20,37,.96),rgba(4,30,48,.65) 60%,rgba(4,30,48,.25));padding:max(16px,env(safe-area-inset-top)) 16px}
-#start .panel{max-width:1180px;background:#091e30ee;border:1px solid #ffffff24;border-radius:22px;padding:clamp(16px,3vw,32px);touch-action:pan-y;overscroll-behavior:contain}
-.launch-grid{display:grid;grid-template-columns:minmax(230px, .85fr) minmax(0,1.5fr);gap:24px}
-.launch-hero{position:relative;overflow:hidden;border-radius:16px;padding:24px;background:radial-gradient(ellipse at 80% 20%,#318ca6 0,transparent 55%),linear-gradient(150deg,#153a58,#087e88);min-height:300px;display:flex;flex-direction:column;justify-content:space-between}
-.launch-kicker{font-size:12px;letter-spacing:3px;color:#a8f6ef;font-weight:700}
-#start h1{font-size:clamp(44px,7vw,76px);line-height:.9;letter-spacing:-1px;margin:16px 0}
-.launch-art{width:100%;height:125px;filter:drop-shadow(0 12px 12px #001b3555)}
-.launch-hero p{color:#d7f5f7}
-.launch-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#start .go{background:#17425a!important;border:1px solid #ffffff22;border-radius:12px;margin:0;min-height:54px}
-#start #go{background:#53e2c4!important;color:#052c35;font-weight:700;width:100%;margin-top:16px;font-size:24px}
-#start .planes{grid-template-columns:repeat(2,minmax(0,1fr));max-height:34vh;overflow:auto;touch-action:pan-y;padding:2px}
-#start .planes button,#start .chips button{background:#142e43;border:1px solid #ffffff20;border-radius:10px}
-#start .planes button[aria-pressed=true],#start .chips button[aria-pressed=true]{background:#164c56;border-color:#53e2c4;box-shadow:inset 0 0 0 1px #53e2c4}
-#start h2{font-size:22px;margin:14px 0 8px}
-#start button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#loadCard{margin:16px 0 0;padding:14px;background:#061726;border:1px solid #ffffff22;border-radius:12px}
-.load-line{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:#b8f9ef}
-#start #prog{height:7px;margin:10px 0;background:#284154}
-#start #prog div{background:linear-gradient(90deg,#21a9cc,#70f4cb);transition:width .25s ease}
-#loadTip{font-size:13px;color:#c0d6e4;margin:10px 0 0}
-#menu .panel{background:#0b2033;border:1px solid #ffffff22;touch-action:pan-y}
-#menu .chips button{background:#17374d}
-#menu .chips button[aria-pressed=true]{background:#126a70}
-@media(max-width:760px){.launch-grid{grid-template-columns:1fr;gap:14px}.launch-hero{min-height:0;padding:16px}.launch-art{height:76px}#start h1{font-size:48px}#start .planes{max-height:38vh}}
-@media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
-</style>
+<link rel="stylesheet" href="menu.css?v=4.2.0">
 <div class="sheet" id="start">
-  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v4.1.0</div>
-  <div class="panel">
-    <div class="launch-grid">
-      <section class="launch-hero">
-        <div><div class="launch-kicker">MALDIVES · FLIGHT SIMULATOR</div><h1>LYZAL<br>AIR</h1><p>One island. A thousand adventures. Your cockpit awaits.</p></div>
-        <img class="launch-art" src="menu-cover.webp" alt="Lyzal Air cover" style="display:none;object-fit:cover;border-radius:12px" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><svg class="launch-art" viewBox="0 0 320 130" aria-hidden="true"><path d="M0 105 Q75 65 140 108 T320 98 V130 H0Z" fill="#39c5b5" opacity=".55"/><path d="M12 117 Q110 91 190 118 T320 110" fill="none" stroke="#b6fff0" stroke-width="2" stroke-dasharray="5 8"/><g transform="translate(160 62) rotate(-12)" fill="#f2fbff"><path d="M-118 0 Q-112 -10 -90 -10 H96 Q118 -9 125 0 Q116 10 96 10 H-90 Q-112 10 -118 0Z"/><path d="M-20 -5 L-56 -49 H-35 L45 -5 M-20 5 L-56 49 H-35 L45 5 M-90 -5 L-110 -32 H-95 L-62 -5 M-90 5 L-110 32 H-95 L-62 5"/><rect x="-17" y="-30" width="35" height="12" rx="6"/><rect x="-17" y="18" width="35" height="12" rx="6"/><path d="M105 -5 L115 0 L105 5Z" fill="#183b50"/><g stroke="#183b50" stroke-width="3"><path d="M18 -37V-11 M18 11V37"/></g></g></svg>
-        <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button><button class="go" id="inspectFleet">Inspect aircraft</button><button class="go" id="exploreTerminal">Explore terminal</button></div>
-        <div id="loadCard"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p></div>
-      </section>
-      <section><div class="launch-kicker">FREE FLIGHT / FLIGHT PLANNER</div><h2>01 · Choose your aircraft</h2><div class="planes" id="planeList"></div><h2>02 · Choose your airport</h2><div class="chips" id="aptList"></div><h2>03 · Choose your starting position</h2><div class="chips" id="spawnList"></div><button class="go" id="go">Fly</button></section>
+  <div class="launch-shell">
+    <header class="launch-top">
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM</span></span></div>
+      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button></div>
+    </header>
+    <div class="launch-scroll">
+      <div class="launch-home" id="launchHome">
+        <section class="launch-hero">
+          <div class="airfield-art" aria-hidden="true"><div class="hero-island"></div><img class="hero-plane" src="menu-aircraft.webp?v=4.2.0" alt=""><img class="user-cover" src="menu-cover.webp" alt="" hidden onload="this.hidden=false" onerror="this.remove()"></div>
+          <div class="hero-copy"><h1>Ready for takeoff?</h1><p>Fly over the Maldives, explore islands and land on water.</p></div>
+        </section>
+        <section class="launch-actions">
+          <h2>Choose an adventure</h2>
+          <button class="go" id="freeFlight">Free flight</button>
+          <button class="go" id="missionsBtn">Missions</button>
+          <button class="go" id="explore">Explore the airport</button>
+          <button class="go" id="inspectFleet">Inspect aircraft</button>
+          <button class="go" id="exploreTerminal">Explore terminal</button>
+          <button class="go" id="resumeHome" hidden>Continue flying</button>
+        </section>
+      </div>
+      <div class="launch-plan" id="launchPlan" hidden>
+        <div class="plan-heading"><h1>Plan your flight</h1><button class="utility" id="planBack">← Back</button></div>
+        <div class="plan-grid">
+          <section><h2 class="plan-label">Pick an aircraft</h2><div class="planes" id="planeList"></div></section>
+          <section class="plan-options"><div><h2 class="plan-label">Departure airport</h2><div class="chips" id="aptList"></div></div><div><h2 class="plan-label">Start from</h2><div class="chips" id="spawnList"></div></div><button class="go" id="go">Fly</button></section>
+        </div>
+      </div>
     </div>
+    <footer class="launch-footer">
+      <div class="launch-footer-line">
+        <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
+        <div id="buildVersion">v4.2.0</div>
+      </div>
+      <p class="update-status" data-update-status role="status"></p>
+    </footer>
   </div>
 </div>
 <div class="sheet" id="menu" hidden>
   <div class="panel">
-    <h1>Menu</h1>
-    <div class="row"><button class="go" id="resume" style="margin-top:0">Back to the game</button><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button><button class="go" id="missionsBtn2" style="margin-top:0;background:#c8572f">Missions</button></div>
+    <div class="pause-header"><h1>Game settings</h1><button id="resume">Back to the game</button></div>
+    <div class="row" style="margin-top:12px"><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button><button class="go" id="missionsBtn2" style="margin-top:0;background:#c8572f">Missions</button></div>
+    <div class="row" style="margin-top:12px"><button class="utility" data-update>Check for update</button><p class="update-status" data-update-status role="status"></p></div>
     <h2>Engine sound for this plane</h2>
     <div class="row"><select id="soundSel"></select></div>
     <h2>Flying help</h2>
@@ -270,6 +269,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
+<script src="menu-update.js?v=4.2.0"></script>
 <script src="engine_audio.js"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -1995,7 +1995,9 @@ if (lastSpawn.startsWith('fnd')) { startApt = 'VRCF'; lastSpawn = 'apt:VRCF:0'; 
 if (!FLEET[chosen]) chosen = 'TwinOtter';
 if (lastSpawn === 'gate') lastSpawn = 'rwy36';
 function renderStart() {
-  $('planeList').innerHTML = Object.entries(FLEET).map(([id, f]) => `<button data-plane="${id}" aria-pressed="${id === chosen}"><b>${f.label}</b><small>${f.note}</small></button>`).join('');
+  const previousPlaneScroll=$('planeList').scrollTop;
+  $('planeList').innerHTML = Object.entries(FLEET).map(([id, f],i) => `<button data-plane="${id}" aria-pressed="${id === chosen}"><span class="plane-thumb" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span><b>${f.label}</b><small>${f.note}</small></button>`).join('');
+  $('planeList').scrollTop=previousPlaneScroll;
   const sea = FLEET[chosen].sea, need = MIN_RWY[chosen] || 0, list = AIRPORTS();
   if (!list.find(a => a.icao === startApt && a.len >= need)) { startApt = 'VRMM'; lastSpawn = 'rwy36'; }
   $('aptList').innerHTML = list.map(a => `<button data-apt="${a.icao}" aria-pressed="${a.icao === startApt}" ${a.len < need ? 'disabled title="Runway too short for this plane"' : ''}>${a.name}${a.len < need ? ' (too short)' : ''}</button>`).join('');
@@ -2018,11 +2020,21 @@ const prog = v => {
   $('prog').firstElementChild.style.width = n + '%';
   $('prog').setAttribute('aria-valuenow', n);
   $('loadPercent').textContent = n + '%';
+  $('loadCard').dataset.ready = String(loadReady);
   $('loadStage').textContent = loadReady ? 'Ready for departure' : n < 15 ? 'Building the islands' : n < 90 ? 'Preparing aircraft' : 'Final cockpit checks';
   $('loadTip').textContent = loadReady ? 'Choose a plane and take to the skies!' : 'Pilot tip: ' + loadingTips[Math.min(4, Math.floor(n / 20))];
 };
 let started = false, flightStart = 'gate'; st.autobrake = store.get('autobrake', 0);
 
+function showLaunchPage(plan=false) {
+  $('launchHome').hidden=plan; $('launchPlan').hidden=!plan;
+  $('resumeHome').hidden=!started;
+  document.querySelector('.launch-scroll').scrollTop=0;
+}
+$('freeFlight').onclick=()=>{renderStart();showLaunchPage(true);};
+$('planBack').onclick=()=>showLaunchPage(false);
+$('resumeHome').onclick=()=>{$('start').hidden=true;};
+$('homeSettings').onclick=async()=>{const b=$('homeSettings');b.disabled=true;b.textContent='Loading…';try{await allReady; $('resume').textContent='Back to main menu';$('menu').hidden=false;renderMenu();}catch(e){window.__lzShow?.('Settings unavailable until the world loads.');}finally{b.disabled=false;b.textContent='Settings';}};
 function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; }
 function parkAll() { for (const P of Object.values(planes)) { repairAircraft(P); parkAtStand(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
 $('exploreTerminal').onclick=async()=>{
@@ -2078,7 +2090,7 @@ function showControls(mode) {
   $('act').hidden = !(mode === 'walk' || mode === 'seat'); actKey = '';
   $('hud').hidden = !fly; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
 }
-$('menuBtn').onclick = () => { $('menu').hidden = false; renderMenu(); };
+$('menuBtn').onclick = () => { $('resume').textContent='Back to the game'; $('menu').hidden = false; renderMenu(); };
 $('resume').onclick = () => $('menu').hidden = true;
 $('mapBtn').onclick = () => MAP && MAP.open();
 const openMissions = async () => { if (!MISSIONS) { toast('Still loading the world\u2026', 1500); await allReady; } $('menu').hidden = true; MISSIONS && MISSIONS.open(); };
@@ -2096,7 +2108,7 @@ function outsideDoors(open) {
   if (ac.stairs) ac.stairs.visible = open && st.ground;
 }
 $('paintBtn').onclick = () => { if (!PAINT) return toast('Still loading the planes', 1400); $('menu').hidden = true; PAINT.open(seated ? seated.P.id : ac ? ac.id : nearestPlaneId()); };
-$('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false; renderStart(); };
+$('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false; renderStart(); showLaunchPage(false); };
 function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);

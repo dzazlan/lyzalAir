@@ -1,0 +1,65 @@
+import ctypes as C, os, re
+os.environ['EGL_PLATFORM']='surfaceless'
+os.environ['LIBGL_ALWAYS_SOFTWARE']='1'
+egl=C.CDLL('libEGL.so.1'); gl=C.CDLL('libGLESv2.so.2')
+I=C.c_int; U=C.c_uint; P=C.c_void_p
+def f(lib,name,rest,args):
+ fn=getattr(lib,name);fn.restype=rest;fn.argtypes=args;return fn
+display=f(egl,'eglGetDisplay',P,[P])(None)
+major,minor=I(),I()
+assert f(egl,'eglInitialize',U,[P,C.POINTER(I),C.POINTER(I)])(display,C.byref(major),C.byref(minor)), 'EGL unavailable'
+assert f(egl,'eglBindAPI',U,[U])(0x30A0)
+attrs=(I*9)(0x3033,1,0x3040,4,0x3024,8,0x3025,8,0x3038)
+cfg=P();n=I()
+assert f(egl,'eglChooseConfig',U,[P,C.POINTER(I),C.POINTER(P),I,C.POINTER(I)])(display,attrs,C.byref(cfg),1,C.byref(n)) and n.value
+pattrs=(I*5)(0x3057,1,0x3056,1,0x3038)
+surf=f(egl,'eglCreatePbufferSurface',P,[P,P,C.POINTER(I)])(display,cfg,pattrs)
+cattrs=(I*3)(0x3098,3,0x3038)
+ctx=f(egl,'eglCreateContext',P,[P,P,P,C.POINTER(I)])(display,cfg,None,cattrs)
+assert ctx and f(egl,'eglMakeCurrent',U,[P,P,P,P])(display,surf,surf,ctx)
+print('EGL',major.value,minor.value,'GL',f(gl,'glGetString',C.c_char_p,[U])(0x1F02))
+s=open('index.html').read()
+header=re.search(r'sh.fragmentShader = `(varying vec3 vW;.*?)` \+ sh.fragmentShader',s,re.S).group(1)
+main=re.search(r"\.replace\('#include <color_fragment>', `#include <color_fragment>(.*?)`\)",s,re.S).group(1)
+src='''#version 300 es
+precision highp float;
+#define varying in
+#define texture2D texture
+out vec4 result;
+uniform vec3 cameraPosition;
+'''+header+'\nvoid main(){ vec4 diffuseColor=vec4(1.);'+main+'\nresult=vec4(diffuseColor.rgb*nW.y,diffuseColor.a);}'
+src=src.encode()
+shader=f(gl,'glCreateShader',U,[U])(0x8B30)
+buf=C.c_char_p(src)
+f(gl,'glShaderSource',None,[U,I,C.POINTER(C.c_char_p),C.POINTER(I)])(shader,1,C.byref(buf),None)
+f(gl,'glCompileShader',None,[U])(shader)
+ok=I();f(gl,'glGetShaderiv',None,[U,U,C.POINTER(I)])(shader,0x8B81,C.byref(ok))
+log=C.create_string_buffer(8192)
+f(gl,'glGetShaderInfoLog',None,[U,I,C.POINTER(I),C.c_char_p])(shader,8192,None,log)
+print(log.value.decode())
+assert ok.value, 'Water shader compile failed'
+print('Water shader snippet compiled on Mesa GLES 3.')
+def compile_src(source,kind,label):
+ sh=f(gl,'glCreateShader',U,[U])(kind)
+ buf=C.c_char_p(source.encode())
+ f(gl,'glShaderSource',None,[U,I,C.POINTER(C.c_char_p),C.POINTER(I)])(sh,1,C.byref(buf),None)
+ f(gl,'glCompileShader',None,[U])(sh)
+ ok=I();f(gl,'glGetShaderiv',None,[U,U,C.POINTER(I)])(sh,0x8B81,C.byref(ok))
+ log=C.create_string_buffer(8192);f(gl,'glGetShaderInfoLog',None,[U,I,C.POINTER(I),C.c_char_p])(sh,8192,None,log)
+ assert ok.value, label+': '+log.value.decode()
+ print(label+' compiled on Mesa GLES 3.')
+fx=open('fx.js').read()
+section=fx[fx.index('const cloudMat'):fx.index('cloudMat.vertexShader =')]
+frag=re.search(r'fragmentShader: `(.*?)`,',section,re.S).group(1)
+vert=re.search(r'vertexShader: `(.*?)`,',section,re.S).group(1)
+strip=lambda x: re.sub(r'#include <\w+>','',x)
+compile_src('#version 300 es\nprecision highp float;\n#define varying in\n#define texture2D texture\nout vec4 outColor;\n#define gl_FragColor outColor\n'+strip(frag),0x8B30,'Cloud fragment shader')
+compile_src('#version 300 es\nprecision highp float;\n#define varying out\nin vec2 uv; in vec3 position; in mat4 instanceMatrix; uniform mat4 modelViewMatrix,projectionMatrix;\n'+strip(vert),0x8B31,'Cloud vertex shader')
+sky=fx[fx.index('const skyMat'):fx.index('sky.material.dispose')]
+frag=re.search(r'fragmentShader: `(.*?)`,',sky,re.S).group(1)
+compile_src('#version 300 es\nprecision highp float;\n#define varying in\nout vec4 outColor;\n#define gl_FragColor outColor\n'+strip(frag),0x8B30,'Sky fragment shader')
+islands=open('islands.js').read()
+section=islands[islands.index('terrainMat.onBeforeCompile'):islands.index('terrainMat.customProgramCacheKey')]
+header=re.search(r'sh.fragmentShader = `(.*?)` \+ sh.fragmentShader',section,re.S).group(1)
+main=re.search(r"\.replace\('#include <color_fragment>', `#include <color_fragment>(.*?)`\)",section,re.S).group(1)
+compile_src('#version 300 es\nprecision highp float;\n#define varying in\nuniform vec3 cameraPosition;out vec4 result;\n'+header+'\nvoid main(){vec4 diffuseColor=vec4(1.);'+main+'\nresult=diffuseColor;}',0x8B30,'Terrain shader snippet')

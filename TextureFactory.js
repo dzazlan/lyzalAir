@@ -41,6 +41,30 @@ export function createTextureFactory(THREE, renderer) {
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const N1 = makeNoise(1), N2 = makeNoise(2), N3 = makeNoise(3);
 
+  // Four authored albedo tiles and low-resolution inferred relief. Retains
+  // the procedural fallback if the network or texture decoder is unavailable.
+  async function loadPhotographic(){
+    const keys=['grass','asphalt','concrete','sand'];
+    await Promise.all(keys.map(async key=>{
+      let timer, pending;
+      try{
+        pending=new THREE.TextureLoader().loadAsync(new URL('textures/'+key+'-v5.webp',import.meta.url).href);
+        const map=await Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('texture timeout')),8000);})]);
+        map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=aniso;
+        const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});
+        g.drawImage(map.image,0,0,256,256);const im=g.getImageData(0,0,256,256),src=im.data.slice();
+        const lum=i=>.2126*src[i]+.7152*src[i+1]+.0722*src[i+2];
+        for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+          const i=(y*256+x)*4,avg=(lum((y*256+((x+3)&255))*4)+lum((y*256+((x-3)&255))*4)+lum((((y+3)&255)*256+x)*4)+lum((((y-3)&255)*256+x)*4))*.25;
+          im.data[i]=im.data[i+1]=im.data[i+2]=Math.max(16,Math.min(239,128+(lum(i)-avg)*1.35));im.data[i+3]=255;
+        }
+        g.putImageData(im,0,0);
+        const bump=new THREE.CanvasTexture(c);bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.anisotropy=aniso;
+        cache.set(key,{map,bump,rough:null,authored:true});
+      }catch(e){pending?.then(t=>t.dispose()).catch(()=>{});console.warn('Fallback surface:',key,e.message);}finally{clearTimeout(timer);}
+    }));return keys.filter(k=>cache.get(k)?.authored);
+  }
+
   // Values are detail around a mean of ~0.87 so the material's own colour still sets the overall tone.
   const T = {
     asphalt: () => bake('asphalt', 512, (u, v) => {
@@ -118,10 +142,11 @@ export function createTextureFactory(THREE, renderer) {
   function worldMapped(mat, set, metresPerTile, opts = {}) {
     const m = mat.clone();
     m.map = set.map; if (opts.bump !== false) { m.bumpMap = set.bump; m.bumpScale = opts.bumpScale ?? 0.6; } m.roughnessMap = set.rough;
-    if (opts.tint !== false) m.color.multiplyScalar(opts.brighten ?? 1.12);
+    if(set.authored&&opts.baseColor)m.color.set(opts.baseColor);
+    else if (opts.tint !== false) m.color.multiplyScalar(opts.brighten ?? 1.12);
     if (opts.roughness !== undefined) m.roughness = opts.roughness; else m.roughness = Math.max(m.roughness, 0.6);
     if (opts.metalness !== undefined) m.metalness = opts.metalness;
-    const scale = 1 / metresPerTile, tri = opts.mode === 'tri';
+    const scale = 1 / (set.authored?(opts.photoTile??metresPerTile):metresPerTile), tri = opts.mode === 'tri';
     m.onBeforeCompile = sh => {
       sh.uniforms.uWScale = { value: scale };
       sh.vertexShader = 'uniform float uWScale;\nvarying vec3 vWP_; varying vec3 vWN_;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
@@ -156,9 +181,9 @@ float winMask_ = 0.0;
         roughnessFactor = mix(roughnessFactor, 0.08, winMask_);`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor = mix(metalnessFactor, 0.6, winMask_);`);
     };
-    m.customProgramCacheKey = () => 'wmap-' + (tri ? 't' : 'g') + (opts.key || '');
+    m.customProgramCacheKey = () => 'wmap-' + (tri ? 't' : 'g') + (opts.key || '') + (set.authored?'photo':'proc');
     return m;
   }
 
-  return { T, skidMarks, worldMapped, cache };
+  return { T, skidMarks, worldMapped, cache, loadPhotographic };
 }

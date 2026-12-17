@@ -1,25 +1,40 @@
 // Lyzal Air Flight Sim, surface upgrade: procedural PBR textures on the airport, Funadhoo and the fleet,
 // rubber skid marks in the touchdown zones, and a tower mast with a red obstruction light.
 // Changes only materials and adds a few decorative meshes; coordinates, physics and controls are untouched.
-import { createTextureFactory } from './TextureFactory.js';
+import { createTextureFactory } from './TextureFactory.js?v=5.0.0';
 
-export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND, groups = [] }) {
+export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND, groups = [] }) {
   const TF = createTextureFactory(THREE, renderer), T = TF.T;
+  const authored=await TF.loadPhotographic();
   // material name -> [texture set, metres per tile, options]
   const RULES = {
-    Asphalt_Runway: [T.asphalt, 10, { roughness: 0.86 }], Asphalt_Taxiway: [T.asphalt, 9, { roughness: 0.86 }], Asphalt_Shoulder: [T.asphalt, 8, { roughness: 0.9 }],
-    Road: [T.asphalt, 8, { roughness: 0.88 }], Concrete_Apron: [T.concrete, 10, { roughness: 0.8 }],
-    Grass: [T.grass, 7, { roughness: 0.95, key: 'grass', extra: `
+    Terminal_V5_paving:[T.concrete,5,{roughness:.91,baseColor:'#e2d8c8',photoTile:3,bumpScale:.045}],
+    Terminal_V5_sand:[T.concrete,5,{roughness:.92,baseColor:'#e6daca',photoTile:3,bumpScale:.04}],
+    Terminal_V5_wall:[T.wall,4,{mode:'tri',roughness:.75,bumpScale:.035,brighten:1}],
+    Terminal_V5_roof:[T.corrugated,4,{mode:'tri',roughness:.47,bumpScale:.035,metalness:.36,brighten:1}],
+    Terminal_V5_wood:[T.planks,3,{mode:'tri',roughness:.68,bumpScale:.05,brighten:1}],
+
+    Asphalt_Runway: [T.asphalt, 10, { roughness:.86,baseColor:'#e3e1dc',photoTile:3.2,bumpScale:.075,key:'tarmac',extra:`
+      float patch_=wn_(vWP_.xz*.018+12.0);diffuseColor.rgb*=.83+.24*patch_;
+      float seal_=smoothstep(.63,.67,wn_(vWP_.xz*.07));diffuseColor.rgb*=1.-.055*seal_;
+      ` }], Asphalt_Taxiway: [T.asphalt, 9, { roughness:.87,baseColor:'#d5d3cf',photoTile:3.2,bumpScale:.075 }], Asphalt_Shoulder: [T.asphalt, 8, { roughness:.93,baseColor:'#b0ab9c',photoTile:3.2,bumpScale:.075 }],
+    Road: [T.asphalt, 8, { roughness:.90,baseColor:'#dedbd3',photoTile:3.0,bumpScale:.08 }], Concrete_Apron: [T.concrete, 10, { roughness:.85,baseColor:'#f3eee5',photoTile:3.0,bumpScale:.055,key:'slabs',extra:`
+      vec2 cell_=fract((vWP_.xz+vec2(2.7,4.2))/5.5);float edge_=min(min(cell_.x,1.-cell_.x),min(cell_.y,1.-cell_.y));
+      float seam_=1.-smoothstep(.001,.005,edge_);float slab_=wn_(floor((vWP_.xz+vec2(2.7,4.2))/5.5));
+      diffuseColor.rgb*=(.92+.14*slab_)*(1.-.30*seam_);
+      ` }],
+    Grass: [T.grass, 7, { roughness:.97,baseColor:'#eee9d8',photoTile:2.2,bumpScale:.09,key:'grass', extra: `
         { // airport grass: mowing stripes, dry patches, lush darker clumps
           float d_ = length(vWP_ - cameraPosition), det_ = 1.0 - smoothstep(150.0, 2500.0, d_);
-          float stripe_ = step(0.5, fract(vWP_.x / 14.0)) * 0.07 * (1.0 - smoothstep(600.0, 4000.0, d_));
+          float stripe_ = smoothstep(0.25,0.75,fract(vWP_.x / 14.0)) * 0.04 * (1.0 - smoothstep(600.0, 4000.0, d_));
           float dry_ = smoothstep(0.55, 0.8, wn_(vWP_.xz * 0.012) * 0.7 + wn_(vWP_.xz * 0.05) * 0.3);
           float lush_ = smoothstep(0.6, 0.85, wn_(vWP_.xz * 0.03 + 9.0));
           diffuseColor.rgb *= 1.0 - stripe_;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.12, 0.62), dry_ * 0.7);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.85, 0.62), lush_ * 0.6);
-          diffuseColor.rgb *= 0.9 + 0.2 * wn_(vWP_.xz * 0.9) * det_;
-        }` }], Sand: [T.sand, 6, { roughness: 0.96 }], FND_Sand: [T.sand, 6, { roughness: 0.96 }], FND_Beach: [T.sand, 5, { roughness: 0.96 }],
+          diffuseColor.rgb *= 0.85 + 0.25 * wn_(vWP_.xz * 0.07);
+          diffuseColor.rgb *= 0.94 + 0.10 * wn_(vWP_.xz * 0.9) * det_;
+        }` }], Sand: [T.sand, 6, { roughness:.94,baseColor:'#fff8e8',photoTile:2.8,bumpScale:.06 }], FND_Sand: [T.sand, 6, { roughness:.96,baseColor:'#fff8e8',photoTile:2.8,bumpScale:.06 }], FND_Beach: [T.sand, 5, { roughness:.96,baseColor:'#fff8e8',photoTile:2.5,bumpScale:.06 }],
     FND_Town: [T.sand, 9, { roughness: 0.95, brighten: 1.05 }], Seawall_Rock: [T.rock, 3, { mode: 'tri', roughness: 0.92 }],
     Marking_White: [T.paint, 3, { roughness: 0.55, bumpScale: 0.3 }], Marking_Yellow: [T.paint, 3, { roughness: 0.55, bumpScale: 0.3 }],
     Building_Wall: [T.wall, 6, { mode: 'tri', roughness: 0.8, key: 'facade', extra: `
@@ -73,6 +88,24 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
   const upgrade = o => {
     if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
     const m = o.material, name = m.name;
+    if(name==='Island_Terrain'&&m.userData.surfaceMaps&&authored.includes('grass')&&authored.includes('sand')){
+      m.userData.surfaceMaps.grass.value=T.grass().map;m.userData.surfaceMaps.sand.value=T.sand().map;m.userData.surfaceMaps.enabled.value=1;return;
+    }
+    if(name==='LZ_Runway_Marked'&&authored.includes('asphalt')){
+      if(!done.has(m.uuid)){
+        const copy=m.clone(),atlas=T.asphalt().map;
+        copy.onBeforeCompile=sh=>{
+          sh.uniforms.uRunwayDetail={value:atlas};
+          sh.vertexShader='varying vec3 vRunway;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vRunway=(modelMatrix*vec4(transformed,1.)).xyz;');
+          sh.fragmentShader='varying vec3 vRunway;uniform sampler2D uRunwayDetail;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+            float visibility=1.-smoothstep(250.,1650.,length(vRunway-cameraPosition));
+            float detail=dot(texture2D(uRunwayDetail,vRunway.xz*.31).rgb,vec3(.333));
+            float asphaltMask=1.-smoothstep(.16,.48,dot(diffuseColor.rgb,vec3(.333)));
+            diffuseColor.rgb*=mix(1.,clamp(detail/.14,.62,1.4),visibility*.75*asphaltMask);
+          `);
+        };copy.customProgramCacheKey=()=> 'v5-marked-runway';done.set(m.uuid,copy);
+      }o.material=done.get(m.uuid);return;
+    }
     if (/Terminal_Glass|Building_Windows/.test(name)) {   // dark reflective glass (reflects the generated sky)
       if (!done.has(m.uuid)) { const g = m.clone(); g.color.set('#33505e'); g.metalness = 0.9; g.roughness = 0.1; g.envMapIntensity = 1.4; done.set(m.uuid, g); }
       o.material = done.get(m.uuid); return;
@@ -86,6 +119,23 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
   if (funadhoo) funadhoo.traverse(upgrade);
   for (const g of groups) if (g && g !== funadhoo) g.traverse(upgrade);
 
+  // A fine, varying paint finish on the actual skin, without any added rings,
+  // surfaces or collision meshes. Chain the existing livery shader so custom
+  // player paint stays intact; distance fade prevents shimmer in flight.
+  function finishPaint(m){
+    if(m.userData.v5Finish)return;
+    const previous=m.onBeforeCompile, key=m.customProgramCacheKey();m.userData.v5Finish=true;
+    m.onBeforeCompile=function(sh,r){
+      previous.call(this,sh,r);
+      sh.vertexShader='varying vec3 vAirFinish;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vAirFinish=position;');
+      sh.fragmentShader='varying vec3 vAirFinish;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        float airFade_=1.-smoothstep(40.,140.,length(vViewPosition));
+        float airGrain_=fract(sin(dot(vAirFinish,vec3(23.71,41.32,17.53)))*1437.51);
+        float airWear_=.5+.5*sin(vAirFinish.z*.75+sin(vAirFinish.y*2.3));
+        roughnessFactor=clamp(roughnessFactor+airFade_*(.045*(airGrain_-.5)+.05*airWear_),.16,.77);
+      `);
+    };m.customProgramCacheKey=()=>key+':v5-air-paint';m.needsUpdate=true;
+  }
   // ---- the fleet: realistic paint, metal, rubber and glass
   for (const P of planes) {
     P.root.traverse(o => {
@@ -97,12 +147,13 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
         if (/Livery_White|DefaultWhite/.test(n)) {
           // Aircraft paint is glossy dielectric, not bare metal: keep reflections
           // readable while avoiding plastic-looking or blown-out white fuselages.
-          m.roughness = 0.24; m.metalness = 0.06; m.envMapIntensity = 1.30;
+          m.roughness = 0.28; m.metalness = 0.02; m.envMapIntensity = 1.03;
+          finishPaint(m);
         }
         else if (/Wing_Gray/.test(n)) { m.roughness = 0.42; m.metalness = 0.2; }
         else if (/^Metal|Metal_Dark|Spinner|Chrome|Steel/.test(n)) { m.roughness = 0.22; m.metalness = 0.85; }
         else if (/Rubber|Tire|Tyre/.test(n)) { m.roughness = 0.9; m.metalness = 0; }
-        else if (/Window_Glass|Cockpit_Glass|Glass/.test(n)) { m.roughness = 0.09; m.metalness = 0.28; m.envMapIntensity = 1.50; if (m.color.getHSL({}).l > 0.4) m.color.set('#22343f'); }
+        else if (/Window_Glass|Cockpit_Glass|Glass/.test(n)) { m.roughness = 0.13; m.metalness = 0.22; m.envMapIntensity = 1.25; if (m.color.getHSL({}).l > 0.4) m.color.set('#22343f'); }
         else if (/Prop_Black/.test(n)) { m.roughness = 0.45; m.metalness = 0.35; }
         else if (/Headset/.test(n)) { m.color.set('#2b2f34'); m.roughness = 0.6; }   // pilots' headsets: dark, like the real ones
       }
@@ -141,7 +192,7 @@ export function applySurfaces({ THREE, renderer, scene, airport, funadhoo, plane
   let radar2 = null;
   if (funadhoo) funadhoo.traverse(o => { if (!radar2 && o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height > 10) radar2 = mast(towerTop(o)); });
   return {
-    extraLights: lights,
+    extraLights: lights, authored,
     update(dt) { if (radar) radar.rotation.y += dt * 1.6; if (radar2) radar2.rotation.y += dt * 1.6; },
   };
 }

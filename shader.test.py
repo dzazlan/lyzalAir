@@ -62,4 +62,22 @@ islands=open('islands.js').read()
 section=islands[islands.index('terrainMat.onBeforeCompile'):islands.index('terrainMat.customProgramCacheKey')]
 header=re.search(r'sh.fragmentShader = `(.*?)` \+ sh.fragmentShader',section,re.S).group(1)
 main=re.search(r"\.replace\('#include <color_fragment>', `#include <color_fragment>(.*?)`\)",section,re.S).group(1)
-compile_src('#version 300 es\nprecision highp float;\n#define varying in\nuniform vec3 cameraPosition;out vec4 result;\n'+header+'\nvoid main(){vec4 diffuseColor=vec4(1.);'+main+'\nresult=diffuseColor;}',0x8B30,'Terrain shader snippet')
+compile_src('#version 300 es\nprecision highp float;\n#define varying in\n#define texture2D texture\nuniform vec3 cameraPosition;out vec4 result;\n'+header+'\nvoid main(){vec4 diffuseColor=vec4(1.);'+main+'\nresult=diffuseColor;}',0x8B30,'Terrain shader snippet')
+# Verify the new per-surface GLSL snippets using the same helper functions
+# injected by TextureFactory into the Three Standard material.
+visuals=open('visuals.js').read()
+tf=open('TextureFactory.js').read()
+helper=re.search(r'sh.fragmentShader = `(varying vec3 vWP_;.*?float winMask_ = 0.0;)',tf,re.S).group(1)
+for label, pattern in [
+ ('Weathered asphalt',r"key:'tarmac',extra:`(.*?)`"),
+ ('Concrete slab seams',r"key:'slabs',extra:`(.*?)`"),
+ ('Mown grass colour and macro detail',r"key:'grass', extra: `(.*?)`"),
+]:
+ extra=re.search(pattern,visuals,re.S).group(1)
+ compile_src('#version 300 es\nprecision highp float;\n#define varying in\nuniform vec3 cameraPosition;out vec4 result;\n'+helper+'\nvoid main(){vec4 diffuseColor=vec4(1.);'+extra+'\nresult=diffuseColor;}',0x8B30,label)
+# Actual marked-runway decor retains original markings.
+block=visuals[visuals.index("if(name==='LZ_Runway_Marked'"):visuals.index("if (/Terminal_Glass")]
+extra=re.search(r"#include <map_fragment>\n(.*?)`\);",block,re.S).group(1)
+compile_src('#version 300 es\nprecision highp float;\n#define texture2D texture\nin vec3 vRunway;uniform sampler2D uRunwayDetail;uniform vec3 cameraPosition;out vec4 result;\nvoid main(){vec4 diffuseColor=vec4(1.);'+extra+'\nresult=diffuseColor;}',0x8B30,'Marked runway detail')
+extra=re.search(r"float airFade_=.*?roughnessFactor=clamp\(.*?;",visuals,re.S).group(0)
+compile_src('#version 300 es\nprecision highp float;\nin vec3 vAirFinish,vViewPosition;out vec4 result;\nvoid main(){float roughnessFactor=.28;'+extra+'\nresult=vec4(vec3(roughnessFactor),1.);}',0x8B30,'Aircraft paint roughness detail')

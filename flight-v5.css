@@ -1,0 +1,55 @@
+/* Flight instrument controls: compact, readable iPad landscape, no backdrop
+   blur or animated filters over the WebGL canvas. Existing control IDs unchanged. */
+body[data-play-mode] { --glass:rgba(13,27,36,.66);--glass2:rgba(13,27,36,.91);--acc:#ec9c4f; }
+body[data-play-mode] #hud {background:rgba(13,26,34,.70);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid rgba(255,255,255,.17);border-radius:10px;padding:5px 8px;gap:2px;max-width:calc(100vw - 300px);width:max-content;}
+body[data-play-mode] #hud div {border:0;border-right:1px solid rgba(255,255,255,.12);border-radius:0;min-width:57px;padding:2px 7px;background:none;}
+body[data-play-mode] #hud div:last-child{border:0;}
+body[data-play-mode] #hud .flight-emphasis{color:#fff;background:none;border-color:rgba(255,255,255,.16);}
+body[data-play-mode] #hud .flight-emphasis b{color:#fff;font-size:25px;}
+body[data-play-mode] #hud small{font:600 10px Barlow,system-ui,sans-serif;letter-spacing:.02em;opacity:.77;white-space:nowrap;}
+body[data-play-mode] #hud b{font:600 21px/1.1 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;}
+body[data-play-mode] #hud .on{background:rgba(236,156,79,.35);color:#fff;}
+body[data-play-mode] #menuBtn,body[data-play-mode] #mapBtn,body[data-play-mode] #mute {border:1px solid rgba(255,255,255,.20);height:44px;border-radius:9px;font:600 13px Barlow,system-ui,sans-serif;background:rgba(10,26,35,.73);}
+body[data-play-mode] #menuBtn{padding:0 13px;}
+body[data-play-mode] #mapBtn{left:calc(max(10px,env(safe-area-inset-left)) + 71px);padding:0 13px;}
+body[data-play-mode] #mute{width:54px;}
+body[data-play-mode] #miniMap{width:100px!important;height:100px!important;top:calc(max(10px,env(safe-area-inset-top)) + 46px)!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.65)!important;box-shadow:none!important;}
+body[data-play-mode] #stick{width:136px;height:136px;border:2px solid rgba(255,255,255,.26);background:rgba(17,31,37,.42);}
+body[data-play-mode] #knob{width:57px;height:57px;margin:-28.5px 0 0 -28.5px;background:#ecf0f2;box-shadow:0 2px 5px #0006;}
+body[data-play-mode] #rudder {height:45px;width:155px;left:max(14px,env(safe-area-inset-left));border:1px solid rgba(255,255,255,.3);background:rgba(19,34,41,.49);}
+body[data-play-mode] #rKnob{height:33px;width:49px;margin:-16.5px 0 0 -24.5px;border-radius:18px;box-shadow:0 2px 6px #0005;}
+body[data-play-mode] #rudder:not([hidden]) ~ #stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 76px);left:max(24px,env(safe-area-inset-left));}
+body[data-play-mode] #right {gap:8px;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));}
+body[data-play-mode] #btns {grid-template-columns:repeat(2,72px);gap:5px;}
+body[data-play-mode] #btns button{height:44px;min-width:0;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(11,25,35,.67);font:600 13px/1.15 Barlow,system-ui,sans-serif;}
+body[data-play-mode] #btns button.on{background:#a95d28;}
+body[data-play-mode] #btns button:active {background:rgba(196,209,215,.36);}
+body[data-play-mode] #thr{width:48px;height:220px;border-radius:12px;border:1px solid rgba(255,255,255,.27);background:rgba(11,25,35,.62);}
+body[data-play-mode] #thrFill{left:5px;right:5px;border-radius:6px;background:linear-gradient(#f5c071,#bf713a);}
+body[data-play-mode] #thrHandle{left:-3px;right:-3px;height:24px;border-radius:6px;}
+body[data-play-mode] #rudder span,body[data-play-mode] #stick span,body[data-play-mode] #thr span{font:600 11px Barlow,system-ui,sans-serif;text-shadow:0 1px 3px #000;}
+body[data-play-mode] #warn{top:78px;border-radius:8px;background:#b94337;}
+body[data-play-mode] #toast{border-radius:10px;font:600 20px Barlow,system-ui,sans-serif;}
+@media(max-width:1000px) and (orientation:landscape){
+ body[data-play-mode] #hud{max-width:calc(100vw - 250px);gap:0;padding:4px;}
+ body[data-play-mode] #hud div{min-width:43px;padding:2px 4px;}
+ body[data-play-mode] #hud small{font-size:9px;}
+ body[data-play-mode] #hud b{font-size:17px;}
+ body[data-play-mode] #hud .flight-emphasis b{font-size:21px;}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body[data-play-mode] #stick{width:110px;height:110px;}
+ body[data-play-mode] #knob{width:47px;height:47px;margin:-23.5px 0 0 -23.5px;}
+ body[data-play-mode] #thr{height:170px;}
+ body[data-play-mode] #miniMap{width:74px!important;height:74px!important;}
+ body[data-play-mode] #right{bottom:16px;}
+ body[data-play-mode] #btns{grid-template-columns:repeat(2,66px);gap:4px;}
+}
+@media(max-width:720px) and (orientation:portrait){
+ body[data-play-mode] #hud{top:calc(max(8px,env(safe-area-inset-top)) + 48px);width:calc(100vw - 14px);max-width:none;}
+ body[data-play-mode] #hud div{min-width:54px;}
+ body[data-play-mode] #miniMap{top:calc(max(8px,env(safe-area-inset-top)) + 132px)!important;}
+ body[data-play-mode] #btns{grid-template-columns:repeat(2,64px);}
+ body[data-play-mode] #stick{width:112px;height:112px;}
+ body[data-play-mode] #thr{height:180px;}
+}

@@ -14,12 +14,12 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
  const palette={
   floor:{color:0xc9d2d4,roughness:.24,metalness:.12}, sand:{color:0xe6ddd0,roughness:.52}, tile:{color:0x738f91,roughness:.34},
   wall:{color:0xeae8e0,roughness:.58}, dark:{color:0x193a45,roughness:.65}, teal:{color:0x107b84,roughness:.49}, blue:{color:0x315b75,roughness:.48},
-  silver:{color:0x8d9b9f,metalness:.66,roughness:.4}, glass:{color:0x9dd7df,transparent:true,opacity:.32,metalness:.1,roughness:.16,depthWrite:false},
+  silver:{color:0x8d9b9f,metalness:.66,roughness:.4}, glass:{color:0x9dd7df,transparent:true,opacity:.43,metalness:.22,roughness:.14,depthWrite:false},
   glassDark:{color:0x284b5b,metalness:.45,roughness:.22}, wood:{color:0xa17b53,roughness:.62},
   light:{color:0xfff4d9,emissive:0xfff0cf,emissiveIntensity:1.2,roughness:.4}, screen:{color:0x183945,emissive:0x16727b,emissiveIntensity:.7},
   black:{color:0x232c32,roughness:.85}, plant:{color:0x426c3d,roughness:.92}, leaf:{color:0x719346,roughness:.87}, soil:{color:0x5a4837,roughness:1}, roof:{color:0xb8c5c9,roughness:.46,metalness:.28}, paving:{color:0xc1b9ac,roughness:.88}
  };
- const mats=Object.fromEntries(Object.entries(palette).map(([k,v])=>[k,new T.MeshStandardMaterial(v)]));
+ const mats=Object.fromEntries(Object.entries(palette).map(([k,v])=>[k,new T.MeshStandardMaterial({...v,name:'Terminal_V5_'+k})]));
  const batches=new Map();
  function shape(parent,mat,g,collision=false){
   const k=parent.name+':'+mat+':'+collision;if(!batches.has(k))batches.set(k,{parent,mat,collision,geo:[]});

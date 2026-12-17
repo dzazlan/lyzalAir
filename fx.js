@@ -11,7 +11,7 @@ export function initFX(ctx) {
   const v3 = () => new THREE.Vector3();
   const tmp = v3(), tmp2 = v3();
   const env = {
-    hour: store.get('tod', 10.5), clouds: store.get('clouds', 'scattered'), windKt: store.get('windKt', 10), windFrom: 60,
+    hour: store.get('tod', 16.25), clouds: store.get('clouds', 'scattered'), windKt: store.get('windKt', 10), windFrom: 60,
     lights: Object.assign({ nav: true, beacon: true, strobe: true, landing: true }, store.get('lights', {})),
     night: 0, sunElev: 50, time: 0,
   };
@@ -26,7 +26,7 @@ export function initFX(ctx) {
       float hsh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       void main() {
         vec3 d = normalize(vDir); float h = d.y;
-        vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.60));
+        vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.48));
         if (h < 0.0) col = mix(uHorizon, uHorizon * 0.55, clamp(-h * 5.0, 0.0, 1.0));
         float sd = max(dot(d, uSunDir), 0.0);
         col += uSunCol * (pow(sd, 8.0) * 0.16 + pow(sd, 75.0) * 0.48) * uSunVis;
@@ -58,8 +58,8 @@ export function initFX(ctx) {
     [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.15 }],
     [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
     [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
-    [25, { z: '#3f8bd4', h: '#cde8f2', s: '#fff0d8', si: 2.3, hs: '#dff1ff', hg: '#a6b4a2', hi: 1.0, ex: 1.06 }],
-    [70, { z: '#327ec7', h: '#c8e5ef', s: '#fff3df', si: 2.65, hs: '#dcefff', hg: '#94a58e', hi: 1.12, ex: 1.02 }],
+    [25, { z: '#3275b7', h: '#c3d7de', s: '#ffe0b7', si: 2.95, hs: '#c6dff4', hg: '#867967', hi: 0.75, ex: 0.96 }],
+    [70, { z: '#286ab0', h: '#b7d2df', s: '#fff2df', si: 3.15, hs: '#bad9ee', hg: '#737e65', hi: 0.85, ex: 0.94 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -82,7 +82,11 @@ export function initFX(ctx) {
     uniforms: { uZ: { value: new THREE.Color() }, uH: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uD: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform vec3 uZ, uH, uG, uS, uD; varying vec3 vD;
+      float n(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
       void main() { vec3 d = normalize(vD); vec3 c = d.y > 0.0 ? mix(uH, uZ, pow(d.y, 0.5)) : mix(uH * 0.8, uG, pow(-d.y, 0.35));
+        float horizon=exp(-abs(d.y)*12.0);c=mix(c,uH*.88,horizon*.38);
+        float cloud=(sin(d.x*14.+sin(d.z*9.))+sin(d.z*17.+sin(d.x*11.)))*.25+.5;
+        c=mix(c,mix(uH,uS*.8,.25),smoothstep(.52,.84,cloud)*smoothstep(.04,.22,d.y)*.20);
         c += uS * pow(max(dot(d, uD), 0.0), 40.0) * 3.0; gl_FragColor = vec4(c, 1.0); }` });
   const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), envMat));
   let envRT = null, envTimer = 0;
@@ -103,14 +107,17 @@ export function initFX(ctx) {
     SUN_DIR.copy(lightDir.y < 0.08 ? lightDir.clone().setY(0.08).normalize() : lightDir);
     sun.color.copy(k.s); sun.intensity = k.si;
     hemi.color.copy(k.hs); hemi.groundColor.copy(k.hg); hemi.intensity = k.hi;
-    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.6;   // the sky reflections now add part of the fill light
+    // Keep shadows readable without washing out each surface. The environment
+    // supplies indirect fill; contrast comes from the directional sun.
+    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.54;
+    scene.environmentIntensity=.72+.15*env.night;
     scene.fog.color.copy(k.h); fogBase.copy(k.h);
     skyMat.uniforms.uSunDir.value.copy(dir); skyMat.uniforms.uMoonDir.value.copy(moon);
     skyMat.uniforms.uZenith.value.copy(k.z); skyMat.uniforms.uHorizon.value.copy(k.h); skyMat.uniforms.uSunCol.value.copy(k.s);
     skyMat.uniforms.uNight.value = env.night; skyMat.uniforms.uSunVis.value = Math.max(0, Math.min(1, (elev + 2) / 4));
     glare.material.opacity = Math.max(0, Math.min(1, (elev + 1) / 6)) * 0.9; glare.material.color.copy(k.s);
     for (const m of glassMats) { m.emissive.set('#ffd28a'); m.emissiveIntensity = env.night * 1.4; }
-    cloudMat.uniforms.uSun.value.copy(k.s).multiplyScalar(Math.min(1.2, k.si / 2)); cloudMat.uniforms.uAmb.value.copy(k.hs).multiplyScalar(k.hi * 0.75);
+    cloudMat.uniforms.uSun.value.copy(k.s).multiplyScalar(Math.min(1.3, k.si / 2.2)); cloudMat.uniforms.uAmb.value.copy(k.hs).multiplyScalar(k.hi * 0.72);
     glowMat.uniforms.uBright.value = 0.35 + env.night * 0.9;
     refreshEnv(k, dir);
   }
@@ -238,8 +245,8 @@ export function initFX(ctx) {
     for(let y=0;y<192;y++)for(let x=0;x<192;x++){
       const u=x/95.5-1,v=y/95.5-1,r=Math.hypot(u,v*1.15);
       const n=.58*noise(x*.037,y*.037)+.27*noise(x*.083+8,y*.083)+.15*noise(x*.19,y*.19);
-      const a=Math.max(0,Math.min(1,(.91-r+(n-.5)*.52)*3.9));
-      const shade=.69+.31*Math.max(0,Math.min(1,.65-v*.35+n*.24));
+      const a=Math.max(0,Math.min(1,(.89-r+(n-.5)*.65)*3.4));
+      const shade=.49+.51*Math.max(0,Math.min(1,.66-v*.47+n*.28));
       const i=(y*192+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=255*shade;im.data[i+3]=255*a*a*.87;
     }
     g.putImageData(im,0,0);return new THREE.CanvasTexture(c);
@@ -252,7 +259,7 @@ export function initFX(ctx) {
         vec4 mvPosition = modelViewMatrix * vec4(c, 1.0); mvPosition.xy += position.xy * s; vShade = 0.5 + 0.5 * position.y + instanceMatrix[1].w;
         gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`,
     fragmentShader: `uniform sampler2D uTex; uniform vec3 uSun, uAmb; varying vec2 vUv; varying float vShade; #include <fog_pars_fragment>
-      void main() { vec4 t = texture2D(uTex, vUv); if (t.a < 0.01) discard; vec3 col = (uAmb * .82 + uSun * (.24 + .82 * clamp(vShade,0.,1.))) * (0.72+0.28*t.r);
+      void main() { vec4 t = texture2D(uTex, vUv); if (t.a < 0.01) discard; vec3 col = (uAmb * .65 + uSun * (.16 + .87 * clamp(vShade,0.,1.))) * (0.48+0.52*t.r);
         gl_FragColor = vec4(col, t.a * 0.88); #include <fog_fragment> #include <tonemapping_fragment> #include <colorspace_fragment> }`,
   });
   cloudMat.vertexShader = cloudMat.vertexShader.replace(/#include <(\w+)>/g, '\n#include <$1>\n');

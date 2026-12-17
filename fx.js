@@ -26,10 +26,11 @@ export function initFX(ctx) {
       float hsh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       void main() {
         vec3 d = normalize(vDir); float h = d.y;
-        vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42));
+        vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.60));
         if (h < 0.0) col = mix(uHorizon, uHorizon * 0.55, clamp(-h * 5.0, 0.0, 1.0));
         float sd = max(dot(d, uSunDir), 0.0);
-        col += uSunCol * (pow(sd, 6.0) * 0.28 + pow(sd, 48.0) * 0.5) * uSunVis;            // glow around the sun
+        col += uSunCol * (pow(sd, 8.0) * 0.16 + pow(sd, 75.0) * 0.48) * uSunVis;
+        col += uSunCol * exp(-max(h,0.0)*7.0)*0.045*uSunVis;            // glow around the sun
         col += uSunCol * smoothstep(0.99955, 0.9998, sd) * 6.0 * uSunVis;                  // sun disc
         if (uNight > 0.01 && h > 0.0) {                                                    // stars, gently twinkling
           vec3 p = floor(d * 380.0); float s = hsh(p);
@@ -42,7 +43,7 @@ export function initFX(ctx) {
         #include <colorspace_fragment>
       }`,
   });
-  sky.material = skyMat;
+  sky.material.dispose(); sky.material = skyMat;
 
   // sun glare sprite (soft, additive)
   const glareTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -58,7 +59,7 @@ export function initFX(ctx) {
     [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
     [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
     [25, { z: '#3f8bd4', h: '#cde8f2', s: '#fff0d8', si: 2.3, hs: '#dff1ff', hg: '#a6b4a2', hi: 1.0, ex: 1.06 }],
-    [70, { z: '#3a86d4', h: '#bfe3ee', s: '#fff4e0', si: 2.4, hs: '#dff4ff', hg: '#a6b4a2', hi: 1.05, ex: 1.04 }],
+    [70, { z: '#327ec7', h: '#c8e5ef', s: '#fff3df', si: 2.65, hs: '#dcefff', hg: '#94a58e', hi: 1.12, ex: 1.02 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -91,7 +92,7 @@ export function initFX(ctx) {
     clearTimeout(envTimer);
     envTimer = setTimeout(() => { const rt = pmrem.fromScene(envScene, 0.02); if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture; }, envRT ? 250 : 0);
   }
-  let glassMats = [];
+  let glassMats = []; const fogBase=new THREE.Color(); const cloudFogColor=new THREE.Color(.86,.88,.9);
   function applyTime() {
     const { el, dir } = sunDir(env.hour), elev = el / D2R; env.sunElev = elev;
     const k = keyAt(elev);
@@ -103,7 +104,7 @@ export function initFX(ctx) {
     sun.color.copy(k.s); sun.intensity = k.si;
     hemi.color.copy(k.hs); hemi.groundColor.copy(k.hg); hemi.intensity = k.hi;
     renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.6;   // the sky reflections now add part of the fill light
-    scene.fog.color.copy(k.h);
+    scene.fog.color.copy(k.h); fogBase.copy(k.h);
     skyMat.uniforms.uSunDir.value.copy(dir); skyMat.uniforms.uMoonDir.value.copy(moon);
     skyMat.uniforms.uZenith.value.copy(k.z); skyMat.uniforms.uHorizon.value.copy(k.h); skyMat.uniforms.uSunCol.value.copy(k.s);
     skyMat.uniforms.uNight.value = env.night; skyMat.uniforms.uSunVis.value = Math.max(0, Math.min(1, (elev + 2) / 4));
@@ -229,12 +230,20 @@ export function initFX(ctx) {
   }
 
   // ------------------------------------------------------------ clouds: instanced billboards in puffy clusters
-  const cloudTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-    for (let i = 0; i < 26; i++) { const x = 64 + (Math.random() - 0.5) * 60, y = 64 + (Math.random() - 0.5) * 40, r = 18 + Math.random() * 26;
-      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.32)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
-    const gr = g.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.0)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
-    g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c); return t; })();
+  const cloudTex = (() => {
+    const c=document.createElement('canvas');c.width=c.height=192;
+    const g=c.getContext('2d'), im=g.createImageData(192,192);
+    const hash=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);};
+    const noise=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);let u=x-ix,v=y-iy;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(ix,iy)*(1-u)+hash(ix+1,iy)*u)*(1-v)+(hash(ix,iy+1)*(1-u)+hash(ix+1,iy+1)*u)*v;};
+    for(let y=0;y<192;y++)for(let x=0;x<192;x++){
+      const u=x/95.5-1,v=y/95.5-1,r=Math.hypot(u,v*1.15);
+      const n=.58*noise(x*.037,y*.037)+.27*noise(x*.083+8,y*.083)+.15*noise(x*.19,y*.19);
+      const a=Math.max(0,Math.min(1,(.91-r+(n-.5)*.52)*3.9));
+      const shade=.69+.31*Math.max(0,Math.min(1,.65-v*.35+n*.24));
+      const i=(y*192+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=255*shade;im.data[i+3]=255*a*a*.87;
+    }
+    g.putImageData(im,0,0);return new THREE.CanvasTexture(c);
+  })();
   const cloudMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uDrift: { value: new THREE.Vector3() }, uTex: { value: cloudTex }, uSun: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0.7, 0.75, 0.8) } }]),
@@ -243,8 +252,8 @@ export function initFX(ctx) {
         vec4 mvPosition = modelViewMatrix * vec4(c, 1.0); mvPosition.xy += position.xy * s; vShade = 0.5 + 0.5 * position.y + instanceMatrix[1].w;
         gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`,
     fragmentShader: `uniform sampler2D uTex; uniform vec3 uSun, uAmb; varying vec2 vUv; varying float vShade; #include <fog_pars_fragment>
-      void main() { vec4 t = texture2D(uTex, vUv); if (t.a < 0.01) discard; vec3 col = uAmb * 0.9 + uSun * (0.35 + 0.65 * clamp(vShade, 0.0, 1.0));
-        gl_FragColor = vec4(col, t.a * 0.95); #include <fog_fragment> #include <tonemapping_fragment> #include <colorspace_fragment> }`,
+      void main() { vec4 t = texture2D(uTex, vUv); if (t.a < 0.01) discard; vec3 col = (uAmb * .82 + uSun * (.24 + .82 * clamp(vShade,0.,1.))) * (0.72+0.28*t.r);
+        gl_FragColor = vec4(col, t.a * 0.88); #include <fog_fragment> #include <tonemapping_fragment> #include <colorspace_fragment> }`,
   });
   cloudMat.vertexShader = cloudMat.vertexShader.replace(/#include <(\w+)>/g, '\n#include <$1>\n');
   cloudMat.fragmentShader = cloudMat.fragmentShader.replace(/#include <(\w+)>/g, '\n#include <$1>\n');
@@ -262,22 +271,28 @@ export function initFX(ctx) {
   const cloudMesh = new THREE.InstancedMesh(cloudGeo, cloudMat, puffs.length);
   cloudMesh.frustumCulled = false; cloudMesh.renderOrder = 8; scene.add(cloudMesh);
   const COVER = { clear: 0, few: 30, scattered: 70, broken: MAXC };
+  let cloudQuality=1, cloudRefresh=0;
+  const cm=new THREE.Matrix4(), cloudEye=new THREE.Vector3();
   function layoutClouds() {
-    const nC = COVER[env.clouds] ?? 70; let k = 0; const m = new THREE.Matrix4();
-    for (const pf of puffs) { if (pf.c >= nC) continue; m.makeScale(pf.s, pf.s, pf.s); m.setPosition(pf.p);
+    const nC=COVER[env.clouds]??70;let k=0;const m=cm;
+    cloudEye.copy(camera.position).sub(cloudMat.uniforms.uDrift.value);
+    // Keep all weather volumes active for fly-through fog; draw only nearby/visible-density billboards.
+    const selected=puffs.filter((pf,i)=>pf.c<nC && pf.p.distanceToSquared(cloudEye)<(12000+cloudQuality*18000)**2 && (cloudQuality>=.99 || (i*37%100)<cloudQuality*100));
+    selected.sort((a,b)=>b.p.distanceToSquared(cloudEye)-a.p.distanceToSquared(cloudEye));
+    for (const pf of selected) { m.makeScale(pf.s, pf.s, pf.s); m.setPosition(pf.p);
       m.elements[7] = (pf.p.y - clusters[pf.c].p.y) / clusters[pf.c].H * 0.4;   // brighter on top, darker underneath
       cloudMesh.setMatrixAt(k++, m); }
     cloudMesh.count = k; cloudMesh.instanceMatrix.needsUpdate = true; env.activeClusters = nC;
   }
   // inside a cloud: fade to white
-  let inCloud = 0;
+  let inCloud = 0; const tmpCloud=new THREE.Color();
   function updateCloudFog(dt) {
     let inside = 0; const cp = tmp2.copy(camera.position).sub(cloudMat.uniforms.uDrift.value);
     for (let i = 0; i < (env.activeClusters || 0); i++) { const c = clusters[i]; const dx = (cp.x - c.p.x) / c.R, dy = (cp.y - c.p.y) / c.H, dz = (cp.z - c.p.z) / c.R; const d = dx * dx + dy * dy + dz * dz; if (d < 1) inside = Math.max(inside, 1 - d); }
     inCloud += (Math.min(1, inside * 3) - inCloud) * Math.min(1, dt * 3);
     const hy = Math.max(0, camera.position.y), alt = Math.min(1, Math.max(0, (hy - 300) / 4500)), altF = 1 - 0.6 * alt * alt * (3 - 2 * alt);   // thinner haze when looking down from high up
     scene.fog.density = baseDensity * altF * (1 - inCloud) + 0.025 * inCloud;
-    if (inCloud > 0.01) scene.fog.color.lerp(new THREE.Color(0.86, 0.88, 0.9).multiplyScalar(0.35 + 0.65 * (1 - env.night)), inCloud);
+    if (inCloud > 0.01) scene.fog.color.lerp(tmpCloud.copy(cloudFogColor).multiplyScalar(0.35 + 0.65 * (1 - env.night)), inCloud);
   }
 
   // ------------------------------------------------------------ aircraft lights, propeller discs
@@ -408,11 +423,13 @@ export function initFX(ctx) {
     { const to = (env.windFrom + 180) * D2R, sp = 0.6 + env.windKt * 0.25;   // clouds drift slowly downwind
       cloudMat.uniforms.uDrift.value.x += Math.sin(to) * sp * dt; cloudMat.uniforms.uDrift.value.z -= Math.cos(to) * sp * dt; }
     updatePapi(); updateSocks(dt); updatePlanes(dt); updateParticles(dt);
-    scene.fog.color.copy(keyAt(env.sunElev).h); updateCloudFog(dt);
+    if((cloudRefresh+=dt)>1.2){cloudRefresh=0;layoutClouds();}
+    scene.fog.color.copy(fogBase); updateCloudFog(dt);
   }
   const PRESETS = { dawn: 6.15, day: 10.5, golden: 17.2, dusk: 18.35, night: 21.5 };
   return {
     env, update, PRESETS,
+    setQuality(q){cloudQuality=Math.max(.35,Math.min(1,q));layoutClouds();},
     setHour(h) { env.hour = (h + 24) % 24; store.set('tod', env.hour); applyTime(); },
     setClouds(c) { env.clouds = c; store.set('clouds', c); layoutClouds(); },
     setWind(kt) { env.windKt = kt; store.set('windKt', kt); },

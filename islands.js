@@ -80,19 +80,19 @@ export function buildAtolls(ctx) {
   terrainMat.onBeforeCompile = sh => {   // fine grain on the sand and leaf litter, fading with distance (no tiling texture)
     sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = `varying vec3 vTW;
-float th1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float th1(vec2 p) { vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   float tdist = length(vTW - cameraPosition), tdet = 1.0 - smoothstep(80.0, 900.0, tdist);
   float green = smoothstep(0.012, 0.05, diffuseColor.g - diffuseColor.b);
-  float grain = tn(vTW.xz * 2.3) * 0.6 + tn(vTW.xz * 7.0) * 0.4;
+  float grain = .5; if(tdist < 950.0) grain = tn(vTW.xz * 2.3) * 0.6 + tn(vTW.xz * 7.0) * 0.4;
   diffuseColor.rgb *= mix(1.0, 0.86 + 0.24 * grain, tdet * mix(0.5, 1.0, green));
   diffuseColor.rgb *= 0.92 + 0.12 * tn(vTW.xz * 0.15);
   float lit = smoothstep(0.45, 0.75, tn(vTW.xz * 0.22) * 0.7 + tn(vTW.xz * 1.1) * 0.3) * green * mix(0.35, 1.0, tdet);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.1, 0.06) * (0.8 + 0.4 * grain), lit * 0.55);
   diffuseColor.rgb *= 1.0 - 0.18 * green * smoothstep(0.5, 0.8, tn(vTW.xz * 0.05 + 7.0));`);
   };
-  terrainMat.customProgramCacheKey = () => 'island-terrain-v2';
+  terrainMat.customProgramCacheKey = () => 'island-terrain-v4';
   function beachGeoC(ring, width, drop) {   // the beach below the island edge: dry sand to wet sand at the waterline, then under water
     const g = beachGeo(ring.concat([ring[0]]), width, drop), n = g.attributes.position.count, c = [];
     for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.36, 0.32, 0.23] : [0.75, 0.68, 0.53])); }
@@ -107,8 +107,9 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   }
   // lagoon colours for one atoll: r = beach, g = surf on the reef, b = lagoon (atoll inside half strength, island lagoons full)
   function atollSeaMap(A) {
-    const all = A.rim.slice(); const res = 8;
+    const all = A.rim.slice(); let res = 8;
     const x0 = Math.min(...all.map(p => p[0])) - 500, x1 = Math.max(...all.map(p => p[0])) + 500, y0 = Math.min(...all.map(p => p[1])) - 500, y1 = Math.max(...all.map(p => p[1])) + 500;
+    res = Math.max(res, Math.ceil(Math.max(x1-x0,y1-y0)/1536));
     const Wp = Math.ceil((x1 - x0) / res), Hp = Math.ceil((y1 - y0) / res);
     const cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp; const g = cv.getContext('2d', { willReadFrequently: true });
     const path = rings => { g.beginPath(); for (const r of rings) r.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo']((x - x0) / res, (y1 - y) / res)); g.closePath(); };

@@ -86,13 +86,18 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   float tdist = length(vTW - cameraPosition), tdet = 1.0 - smoothstep(80.0, 900.0, tdist);
   float green = smoothstep(0.012, 0.05, diffuseColor.g - diffuseColor.b);
   float grain = .5; if(tdist < 950.0) grain = tn(vTW.xz * 2.3) * 0.6 + tn(vTW.xz * 7.0) * 0.4;
+  // Alternating pale coral sand and warm wet shoreline, fading before aliasing.
+  float wet=(1.0-smoothstep(-1.75,-.55,vTW.y))*(1.0-green);
+  float ripple=.5+.5*sin(dot(vTW.xz,vec2(1.5,.81))+tn(vTW.xz*.16)*3.0);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.82,.89),wet*.72);
+  diffuseColor.rgb*=1.0-.055*ripple*tdet*(1.0-green);
   diffuseColor.rgb *= mix(1.0, 0.86 + 0.24 * grain, tdet * mix(0.5, 1.0, green));
   diffuseColor.rgb *= 0.92 + 0.12 * tn(vTW.xz * 0.15);
   float lit = smoothstep(0.45, 0.75, tn(vTW.xz * 0.22) * 0.7 + tn(vTW.xz * 1.1) * 0.3) * green * mix(0.35, 1.0, tdet);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.1, 0.06) * (0.8 + 0.4 * grain), lit * 0.55);
   diffuseColor.rgb *= 1.0 - 0.18 * green * smoothstep(0.5, 0.8, tn(vTW.xz * 0.05 + 7.0));`);
   };
-  terrainMat.customProgramCacheKey = () => 'island-terrain-v4';
+  terrainMat.customProgramCacheKey = () => 'island-terrain-v41';
   function beachGeoC(ring, width, drop) {   // the beach below the island edge: dry sand to wet sand at the waterline, then under water
     const g = beachGeo(ring.concat([ring[0]]), width, drop), n = g.attributes.position.count, c = [];
     for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.36, 0.32, 0.23] : [0.75, 0.68, 0.53])); }

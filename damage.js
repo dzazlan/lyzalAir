@@ -22,9 +22,11 @@ export function meshComponent(P,mesh) {
 // Partition indexed triangles once, before BVHs, paint and animation are set up.
 export function prepareAirframe(root,span) {
   root.updateMatrixWorld(true);
-  const jobs=[];
+  const jobs=[]; const fbox=new THREE.Box3();
+  root.traverse(node=>{if(node.name==='Fuselage')fbox.union(new THREE.Box3().setFromObject(node).applyMatrix4(root.matrixWorld.clone().invert()));});
+  const fLen=fbox.max.z-fbox.min.z;
   root.traverse(node=>{
-    if(!['Wing','Wing_Struts','Airframe'].includes(node.name)) return;
+    if(!['Wing','Wing_Struts','Airframe','Fuselage'].includes(node.name)) return;
     node.traverse(mesh=>{if(mesh.isMesh) jobs.push([mesh,node.name]);});
   });
   for(const [mesh,name] of jobs){
@@ -34,7 +36,10 @@ export function prepareAirframe(root,span) {
     for(let i=0;i<(indices?.count??pos.count);i+=3){
       const a=indices?indices.getX(i):i,b=indices?indices.getX(i+1):i+1,c=indices?indices.getX(i+2):i+2;
       p.fromBufferAttribute(pos,a).add(v.fromBufferAttribute(pos,b)).add(v.fromBufferAttribute(pos,c)).multiplyScalar(1/3).applyMatrix4(transform);
-      const key=name==='Airframe' && (Math.abs(p.x)<span*.12 || p.z < -span*.22) ? 'body' : p.x>0?'wingL':'wingR';
+      let key;
+      if(name==='Fuselage')key=p.z>fbox.max.z-fLen*.13?'nose':p.z<fbox.min.z+fLen*.14?'tail':'body';
+      else if(name==='Airframe' && (Math.abs(p.x)<span*.12 || p.z < -span*.22))key='body';
+      else key=p.x>0?'wingL':'wingR';
       if(!buckets.has(key)) buckets.set(key,[]);
       buckets.get(key).push(a,b,c);
     }

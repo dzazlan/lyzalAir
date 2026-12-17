@@ -217,13 +217,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start #prog div{transition:none}}
 </style>
 <div class="sheet" id="start">
-  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v4.0.0</div>
+  <div id="buildVersion" style="position:absolute;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;font:600 10px system-ui,sans-serif;color:#b8d3df;z-index:2">v4.1.0</div>
   <div class="panel">
     <div class="launch-grid">
       <section class="launch-hero">
         <div><div class="launch-kicker">MALDIVES · FLIGHT SIMULATOR</div><h1>LYZAL<br>AIR</h1><p>One island. A thousand adventures. Your cockpit awaits.</p></div>
         <img class="launch-art" src="menu-cover.webp" alt="Lyzal Air cover" style="display:none;object-fit:cover;border-radius:12px" onload="this.style.display='block';this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><svg class="launch-art" viewBox="0 0 320 130" aria-hidden="true"><path d="M0 105 Q75 65 140 108 T320 98 V130 H0Z" fill="#39c5b5" opacity=".55"/><path d="M12 117 Q110 91 190 118 T320 110" fill="none" stroke="#b6fff0" stroke-width="2" stroke-dasharray="5 8"/><g transform="translate(160 62) rotate(-12)" fill="#f2fbff"><path d="M-118 0 Q-112 -10 -90 -10 H96 Q118 -9 125 0 Q116 10 96 10 H-90 Q-112 10 -118 0Z"/><path d="M-20 -5 L-56 -49 H-35 L45 -5 M-20 5 L-56 49 H-35 L45 5 M-90 -5 L-110 -32 H-95 L-62 -5 M-90 5 L-110 32 H-95 L-62 5"/><rect x="-17" y="-30" width="35" height="12" rx="6"/><rect x="-17" y="18" width="35" height="12" rx="6"/><path d="M105 -5 L115 0 L105 5Z" fill="#183b50"/><g stroke="#183b50" stroke-width="3"><path d="M18 -37V-11 M18 11V37"/></g></g></svg>
-        <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button><button class="go" style="grid-column:1/-1" id="inspectFleet">Inspect aircraft</button></div>
+        <div class="launch-actions"><button class="go" id="explore">Explore the airport</button><button class="go" id="missionsBtn">Missions</button><button class="go" id="inspectFleet">Inspect aircraft</button><button class="go" id="exploreTerminal">Explore terminal</button></div>
         <div id="loadCard"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden style="color:#ffd27a;font-weight:700"></p></div>
       </section>
       <section><div class="launch-kicker">FREE FLIGHT / FLIGHT PLANNER</div><h2>01 · Choose your aircraft</h2><div class="planes" id="planeList"></div><h2>02 · Choose your airport</h2><div class="chips" id="aptList"></div><h2>03 · Choose your starting position</h2><div class="chips" id="spawnList"></div><button class="go" id="go">Fly</button></section>
@@ -286,7 +286,7 @@ import * as THREE from './lib/three.module.min.js';
 import { initFX } from './fx.js?v=4';
 import { applySurfaces } from './visuals.js?v=4.0.0';
 import { initPaint } from './paint.js';
-import { buildAtolls } from './islands.js?v=4.0.0';
+import { buildAtolls } from './islands.js?v=4.1.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js?v=5';
@@ -294,9 +294,12 @@ import { initVegetation } from './vegetation.js';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
 import { refit } from './fleet.js';
-import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js?v=5';
+import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js?v=4.1.0';
 import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
+import { addAirframeDetail } from './airframe-detail.js?v=4.1.0';
+import { buildTerminal } from './terminal.js?v=4.1.0';
+import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
 import { PROFILES, pixelRatio, RenderBudget } from './graphics.js?v=4.0.0';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
@@ -386,7 +389,7 @@ const WATER_N = waterNormals();
 const draco = new DRACOLoader(); draco.setDecoderPath('./draco/'); draco.setWorkerLimit(TOUCH ? 1 : 2);
 const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
 const loadGLB = (url, onp) => new Promise((res, rej) => loader.load(url, res, e => onp && e.total && onp(e.loaded / e.total), rej));
-let LAYOUT = null, airport = null;
+let LAYOUT = null, airport = null, TERMINAL = null;
 const groundMeshes = [], airportWalk = [], blockMeshes = []; let walkMeshes = [];
 const B2T = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 // 3D models are stored as the artifact's assets; local test server uses ./models/
@@ -421,7 +424,7 @@ function seaMaterial(base, map) {
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32, metalness: 0.0 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, SEA, { uReal: SEA.uReal, uMap: { value: map.tex }, uBox: { value: new THREE.Vector4(map.x0, map.y1, map.W, map.H) },
-      uDeep: { value: new THREE.Color('#104d86') }, uLagoon: { value: new THREE.Color('#2cc8c4') }, uShallow: { value: new THREE.Color('#8fe9d8') }, uOverlay: { value: map.overlay ? 1 : 0 }, uClip: VELANA_WATER });
+      uDeep: { value: new THREE.Color('#083e68') }, uLagoon: { value: new THREE.Color('#2cc8c4') }, uShallow: { value: new THREE.Color('#8fe9d8') }, uOverlay: { value: map.overlay ? 1 : 0 }, uClip: VELANA_WATER });
     sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = `varying vec3 vW; uniform float uTime; uniform sampler2D uMap; uniform vec4 uBox; uniform vec3 uDeep, uLagoon, uShallow; uniform float uOverlay; uniform vec4 uClip; uniform float uReal;
 float sh1(vec2 p) { vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -457,6 +460,7 @@ float wh(vec2 p) { return 0.105 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) 
   vec3 nW=normalize(vec3(-gr.x,1.,-gr.y));
   float tone=.96+.08*sn(p0*.0035);
   vec3 col = mix(uDeep, uLagoon, lagoon);
+  float channels=sn(vW.xz*.0011+16.0);col=mix(col,col*vec3(.76,.96,1.08),channels*.45);
   col = mix(col, uShallow, smoothstep(0.25, 0.95, shore) * 0.85);
   if (uReal > 0.5 && (lagoon > 0.005 || shore > 0.005 || reef > 0.005)) {
     // water depth (m) from the map: open ocean, atoll lagoon, island shelf, reef crest
@@ -486,7 +490,7 @@ float wh(vec2 p) { return 0.105 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) 
     // light fading in water: red goes first, then green; what is left is the colour of the water itself
     vec3 Tr = exp(-vec3(0.42, 0.075, 0.05) * lightD * 1.6);
     vec3 scat = mix(vec3(0.004, 0.045, 0.16), vec3(0.01, 0.16, 0.24), inAtoll);
-    col = bed * Tr + scat * (1.0 - Tr);
+    col = mix(col,bed * Tr + scat * (1.0 - Tr),smoothstep(0.0,.16,max(max(shore,reef),lagoon)));
     // the reef edge drops off into deep blue; a darker band right outside it
     col *= 1.0 - 0.25 * smoothstep(0.1, 0.4, reef) * (1.0 - smoothstep(0.6, 0.9, reef)) * (1.0 - inAtoll * 0.6);
     tone = 0.96 + 0.06 * sn(p * 0.0035 + 3.1);
@@ -496,7 +500,7 @@ float wh(vec2 p) { return 0.105 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) 
   float beach = smoothstep(0.80, 0.93, shore + 0.06 * sin(uTime * 1.3 + n * 6.0)) * (1.0 - step(0.995, shore));
   if (uReal > 1.5 && shore > .65 && dist < 2000.0) { float lace = smoothstep(0.55, 0.85, sn(vW.xz * 0.35 + vec2(uTime * 0.15, -uTime * 0.1)) * sn(vW.xz * 0.9));
     beach = smoothstep(0.84, 0.95, shore + 0.05 * sin(uTime * 1.1 + n * 6.0)) * (0.55 + 0.45 * lace) * (1.0 - step(0.997, shore)); }
-  float surf = smoothstep(0.7, 0.95, reef) * smoothstep(0.55, 0.8, sn(vW.xz * 0.11 + vec2(0.0, uTime * 0.25))) * 0.75;
+  float surf = smoothstep(0.62, 0.94, reef) * smoothstep(0.55, 0.8, sn(vW.xz * 0.11 + vec2(0.0, uTime * 0.25))) * 0.75;
   diffuseColor.rgb = mix(col * tone, vec3(0.96, 0.98, 1.0), clamp(beach + surf * 0.85, 0.0, 1.0));
   if (uOverlay > 0.5) { float edge = min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)); diffuseColor.a = smoothstep(0.0, 0.1, max(max(sm.r, sm.g), sm.b)) * smoothstep(0.0, 0.03, edge);
     vec2 cuv = vec2((vW.x - uClip.x) / uClip.z, (uClip.y + vW.z) / uClip.w); float cin = min(min(cuv.x, 1.0 - cuv.x), min(cuv.y, 1.0 - cuv.y)) * uClip.z;
@@ -506,7 +510,7 @@ float wh(vec2 p) { return 0.105 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) 
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(0.12, 0.28, smoothstep(300.0, 4000.0, length(vW - cameraPosition)));   // sharp sun glints near, softer far away`);
   };
-  m.customProgramCacheKey = () => 'sea-v4';
+  m.customProgramCacheKey = () => 'sea-v41';
   if (map.overlay) { m.transparent = true; m.depthWrite = false; }
   return m;
 }
@@ -883,6 +887,7 @@ async function loadPlane(id, onp) {
   const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
   if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
   const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox);
+  try { P.detailGroup=addAirframeDetail(P); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
   refit(P); scene.add(root); mixer.update(0);
   // derived aero numbers
   const W = spec.m * G, vs1 = spec.vs1 / KT, vs0 = spec.vs0 / KT;
@@ -1141,10 +1146,12 @@ function damagePart(P,key,amount,velocity){
   d[key]=Math.min(1,old+amount);
   if(d[key]<1)return;
   if(key==='wingL'||key==='wingR')damagePart(P,'engine'+key.at(-1),1,velocity);
-  if(key==='nose'||key==='body')return;
+  if(key==='body')return;
+  if(key==='nose'&&velocity.length()<27)return;
   for(const m of P.scars||[])if(m.userData.scar===key)m.removeFromParent();
   const piece=breakAway(P,key,scene);
   if(piece){
+    if(debris.length>=96){const old=debris.shift();scene.remove(old.mesh);}
     const kick=new THREE.Vector3(key.endsWith('L')?3:key.endsWith('R')?-3:0,2,-1).applyQuaternion(P.root.quaternion);
     const wing=key.startsWith('wing'),side=key.endsWith('R')?-1:1;
     debris.push({P,mesh:piece,v:velocity.clone().multiplyScalar(wing?.78:.62).add(kick),
@@ -1186,18 +1193,15 @@ function updateWake(dt){
   wake.update(dt,flying()&&onFloats(st,ac),ac?.root,st.vel);
 }
 function updateImpactMotion(dt){
-  if(!st.crashed || !impactMotion)return;
-  const v=impactMotion;const drag=Math.exp(-dt*(v.water?3:1.15));
-  v.age+=dt;
-  while(v.breaks.length&&v.breaks[0].time<=v.age){
-    const event=v.breaks.shift();
-    damagePart(ac,event.key,1,v.vel);
+  if(!st.crashed||!impactMotion)return;
+  const w=impactMotion;w.acc=Math.min(.12,w.acc+dt);
+  while(w.acc>=STEP){
+    stepWreck(w,st.pos,st.q,STEP,(x,z,y)=>groundAt(x,z,Math.max(400,y)),damageState(ac),(key,speed,water)=>{
+      const severity=impactDamage(key,.5*ac.spec.m*speed*speed,ac.spec.m);
+      if(severity>.02)damagePart(ac,key,severity*(water?.65:1),w.vel);
+    });w.acc-=STEP;
   }
-  st.pos.addScaledVector(v.vel,dt);v.vel.multiplyScalar(drag);
-  const g=groundAt(st.pos.x,st.pos.z,Math.max(400,st.pos.y+10));
-  if(v.water){v.flood=Math.min(1,(v.flood||0)+dt*(ac.spec.sea?.012:.055));const target=WATER_Y+waterHeight(st.pos.x,st.pos.z,SEA.uTime.value)+ac.waterH*(.35-1.5*v.flood);st.pos.y+=(target-st.pos.y)*Math.min(1,dt*1.5);}
-  else st.pos.y=Math.max(g.y+Math.max(.5,ac.gearH*.65),st.pos.y-dt*2);
-  st.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),v.roll*dt)).normalize();v.roll*=drag;
+  st.surfWater=w.water;
 }
 
 function clearImpact() {
@@ -1243,16 +1247,11 @@ function updateImpact(dt) {
   if(f.age>3.1)clearImpact();
 }
 function crash(msg) { if(st.crashed)return; startImpact(st.surfWater,st.vel.length(),!st.surfWater && st.vel.length()>35 && (damageState(ac).body>.8 || damageState(ac).engineL>.8 || damageState(ac).engineR>.8)); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; 
- const low=left.y>0?'wingR':'wingL',speed=st.vel.length();
- const breaks=[];
- if(speed>26 && st.agl<5){
-   if(st.gear)breaks.push({time:.04,key:'gear'});
-   breaks.push({time:.09,key:low});
-   if(speed>42)breaks.push({time:.32,key:'tail'});
-   if(speed>58)breaks.push({time:.56,key:low==='wingR'?'wingL':'wingR'});
- }
- impactMotion={age:0,breaks,vel:st.vel.clone().multiplyScalar(.57),water:st.surfWater,
-  roll:breaks.length?(left.y>0?1:-1)*Math.min(1.65,speed*.025):Math.max(-.5,Math.min(.5,st.w.z))}; impactMotion.vel.y=0; if(/collision/i.test(msg))impactMotion.vel.set(0,0,0); st.vel.set(0, 0, 0); toast(msg + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
+ const speed=st.vel.length();
+ if(st.surfWater)damagePart(ac,'body',Math.min(1,.2+speed*.009),st.vel);
+ impactMotion=createWreck(ac,st.vel,st.q,st.w,st.surfWater);
+ if(/collision|failure/i.test(msg)&&!st.surfWater) impactMotion.vel.multiplyScalar(.85);
+ st.vel.set(0,0,0); toast(msg + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
 const WIND = new THREE.Vector3();
 let ILS = [];
 // APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
@@ -1404,7 +1403,7 @@ function checkAircraftCollision(before,elapsed=0) {
  if(contact&&receiveContact(contact,before))return true;
  if(distance<.001)return false;
  const dir=delta.divideScalar(distance),span=ac.spec.span;
- const offsets=[['nose',0,0,ac.noseZ*.85],['wingL',span*.44,0,0],['wingR',-span*.44,0,0],['engineL',span*.13,0,ac.noseZ*.15],['engineR',-span*.13,0,ac.noseZ*.15],['tail',0,0,-ac.noseZ*.75],['body',0,0,0]];
+ const offsets=ac.sceneryProbes||=(airframeProbes(ac).filter((p,i)=>i<5||i%3===0).slice(0,24));
  const targets=st.agl<150?blockMeshes:[];let best=null;
  impactRay.firstHitOnly=false;
  for(const [key,x,y,z] of offsets){if(damageState(ac)[key]>=1&&key!=='body')continue;const origin=new THREE.Vector3(x,y,z).applyQuaternion(st.q).add(before);impactRay.set(origin,dir);impactRay.far=distance;const hit=impactRay.intersectObjects(targets,true).find(h=>!h.object.userData.damageOriginal&&h.object.visible);if(hit&&(!best||hit.distance<best.hit.distance))best={hit,key};}
@@ -1620,7 +1619,11 @@ function physics(dt, inp) {
       if(vy < -2.5)startImpact(true,Math.min(12,-vy));
     }else landingCompression=Math.min(.22,Math.abs(vy)*.035);
     st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
-    const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh)); st.vel.copy(fh).multiplyScalar(uTd);
+    const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh));
+    // Severe sideways touchdown damages the landing gear instead of silently locking the aircraft to heading.
+    const lateral=st.vel.clone().addScaledVector(fh,-uTd);lateral.y=0;
+    if(!water&&lateral.length()>5&&uTd>12)damagePart(ac,'gear',Math.min(.85,(lateral.length()/15)**2),st.vel);
+    st.vel.copy(fh).multiplyScalar(uTd);
     toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
 }
@@ -2021,7 +2024,15 @@ const prog = v => {
 let started = false, flightStart = 'gate'; st.autobrake = store.get('autobrake', 0);
 
 function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; }
-function parkAll() { for (const P of Object.values(planes)) { parkAtStand(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
+function parkAll() { for (const P of Object.values(planes)) { repairAircraft(P); parkAtStand(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
+$('exploreTerminal').onclick=async()=>{
+  startAudio();$('exploreTerminal').disabled=true;
+  try{
+    await allReady;if(!TERMINAL)throw Error('Terminal unavailable');
+    parkAll();walker.pos.copy(TERMINAL.entry);walker.vy=0;view.mode='walk';view.yaw=Math.PI;view.pitch=0;seated=null;showControls('walk');hideSheets();
+    toast('Velana departures hall • walk to explore',2200);
+  }catch(e){toast(e.message,2500);}finally{$('exploreTerminal').disabled=false;}
+};
 const EXPLORE_AT = () => { const p = B2T(-333, -791); p.y = groundAt(p.x, p.z).y; return p; };
 $('explore').onclick = async () => {
   startAudio(); $('explore').disabled = true; $('explore').textContent = 'Loading...';
@@ -2259,6 +2270,8 @@ const tv = new THREE.Vector3(), tl = new THREE.Vector3();
 let actions = [], actKey = '', actT = 0;
 function findActions() {
   const out = []; const p = walker.pos;
+  if(TERMINAL?.contains(p))out.push({k:'terminal-exit',t:'EXIT TERMINAL',run:()=>{walker.pos.copy(TERMINAL.exit);walker.vy=0;view.yaw=-Math.PI/2;}});
+  else if(TERMINAL&&p.distanceTo(TERMINAL.exit)<18)out.push({k:'terminal-enter',t:'ENTER TERMINAL',hot:true,run:()=>{walker.pos.copy(TERMINAL.entry);walker.vy=0;view.yaw=Math.PI;}});
   const look = new THREE.Vector3(-Math.sin(walker.yaw), 0, -Math.cos(walker.yaw));
   const aim = p.clone().addScaledVector(look, 0.9);
   for (const P of nearPlanes(p, 6)) {
@@ -2442,6 +2455,7 @@ function frame(ts) {
       const spin = P.actions[P.spec.spin], target = P === ac && flying() && !st.crashed ? (st.engOff ? 0 : st.engStart > 0 ? 0.7 * (1 - st.engStart / 5) : 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2) : 0;
       P.spinTS += (target - P.spinTS) * Math.min(1, dt * (target > P.spinTS ? 1.5 : 0.6)); if (spin) spin.timeScale = P.spinTS < 0.01 ? 0 : P.spinTS;
       P.mixer.update(dt);
+      if(P.detailGroup)P.detailGroup.visible=P.root.position.distanceTo(camera.position)<220;
       const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if (P.interior[0] && P.interior[0].visible === far) P.interior.forEach(m => m.visible = !far);
     }
     if (view.mode === 'walk') {
@@ -2458,6 +2472,7 @@ function frame(ts) {
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
     for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
+    TERMINAL?.update(camera.position);
     if (VEG) VEG.update(camera.position, performance.now() / 1000);
     adaptRes(ts,target);
     if (performance.now() - farCullT > 500) {   // parked planes and vehicles are specks beyond a few km: skip drawing them (each is dozens of parts)
@@ -2481,7 +2496,9 @@ const tick = () => prog(Object.values(part).reduce((a, b) => a + b, 0) / (IDS.le
 const allReady = (async () => {
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
-  await loadAirport(v => { part.air = v * 2; tick(); }); car = buildCar(); cars.push(car); loadVehicles(); buildOcean();
+  await loadAirport(v => { part.air = v * 2; tick(); });
+  try{TERMINAL=buildTerminal({scene,airportWalk});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;}catch(e){console.warn('Terminal',e);}
+  car = buildCar(); cars.push(car); loadVehicles(); buildOcean();
   await loadFunadhoo().catch(e => console.error('Funadhoo', e));
   await loadWorld().catch(e => console.error('world', e)); renderStart();
   try {

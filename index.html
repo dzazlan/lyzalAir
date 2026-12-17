@@ -222,7 +222,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v4.2.0</div>
+        <div id="buildVersion">v4.2.1</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -270,7 +270,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 
 <script src="menu-update.js?v=4.2.0"></script>
-<script src="engine_audio.js"></script>
+<script src="engine_audio.js?v=4.2.1"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -293,11 +293,12 @@ import { initTraffic } from './traffic.js?v=5';
 import { initVegetation } from './vegetation.js';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
-import { refit } from './fleet.js';
+import { refit } from './fleet.js?v=4.2.1';
+import { correctAirframe } from './airframe-shape.js?v=4.2.1';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js?v=4.1.0';
 import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
-import { addAirframeDetail } from './airframe-detail.js?v=4.1.0';
+import { addAirframeDetail } from './airframe-detail.js?v=4.2.1';
 import { buildTerminal } from './terminal.js?v=4.1.0';
 import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
 import { PROFILES, pixelRatio, RenderBudget } from './graphics.js?v=4.0.0';
@@ -858,6 +859,7 @@ async function loadPlane(id, onp) {
   const texP = !lbox ? Promise.resolve(null) : spec.livery ? Promise.resolve(new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }))) : new THREE.TextureLoader().loadAsync('livery/' + id + '.png').catch(() => null);
   const gl = await loadGLB(modelUrl(mid), onp);
   const root = gl.scene; const data = root.children[0]?.userData || {};
+  correctAirframe(root,id);
   prepareAirframe(root,spec.span);
   const meshes = [], interior = [];
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundsTree) o.geometry.computeBoundsTree(); meshes.push(o);
@@ -1957,7 +1959,10 @@ function updateCamera0(dt) {
 
 // ------------------------------------------------------------------ sound
 let actx = null, master = null, muffle = null, engine = null, muted = store.get('muted', false);
-const soundFor = id => (store.get('sounds', {})[id]) || FLEET[id].sound;
+const soundFor = id => {
+  const saved=store.get('sounds', {})[id],legacy=FLEET[id]?.sound;
+  return saved&&saved!==legacy&&ENGINE_PRESETS[saved]?saved:(AIRCRAFT_SOUND[id]||legacy||'turboprop-hum');
+};
 function startAudio() {
   if (!actx) {
     try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -1979,9 +1984,10 @@ $('mute').onclick = e => { e.stopPropagation(); startAudio(); setMute(!muted); }
 function updateSound() {
   if (!engine || !ac) return;
   const spool = st.engOff ? 0 : st.engStart > 0 ? 1 - st.engStart / 5 : 1;   // switch panel: engines off / starting
-  engine.setThrottle((0.12 + (st.eng ? Math.max(st.eng.n, st.eng.rev * 0.7) : st.thr) * 0.88) * (0.4 + 0.6 * spool));
   engine.setSpool(spool);
-  const inside = view.mode === 'cockpit' || (view.mode === 'walk' && ac.root.position.distanceTo(walker.pos) < ac.spec.span * 0.4);
+  engine.setFlightState({reverse:st.rev||!!st.eng?.rev, speed:st.vel.length(),ground:st.ground,damage:ac.damage});
+  engine.setThrottle((0.12 + (st.eng ? Math.max(st.eng.n, st.eng.rev * 0.7) : st.thr) * 0.88));
+  const inside = view.mode === 'cockpit' || view.mode === 'seat' || (view.mode === 'walk' && ac.root.position.distanceTo(walker.pos) < ac.spec.span * 0.4);
   muffle.frequency.setTargetAtTime(inside ? 750 : 12000, actx.currentTime, 0.25);
   const d = view.mode === 'tower' ? camera.position.distanceTo(ac.root.position) : view.mode === 'walk' ? walker.pos.distanceTo(ac.root.position) : view.mode === 'drive' ? car.g.position.distanceTo(ac.root.position) : 0;
   engine.out.gain.setTargetAtTime(1 / (1 + Math.max(0, d - 15) / 40), actx.currentTime, 0.2);
@@ -2035,7 +2041,7 @@ $('freeFlight').onclick=()=>{renderStart();showLaunchPage(true);};
 $('planBack').onclick=()=>showLaunchPage(false);
 $('resumeHome').onclick=()=>{$('start').hidden=true;};
 $('homeSettings').onclick=async()=>{const b=$('homeSettings');b.disabled=true;b.textContent='Loading…';try{await allReady; $('resume').textContent='Back to main menu';$('menu').hidden=false;renderMenu();}catch(e){window.__lzShow?.('Settings unavailable until the world loads.');}finally{b.disabled=false;b.textContent='Settings';}};
-function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; }
+function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; if(flying())startAudio(); }
 function parkAll() { for (const P of Object.values(planes)) { repairAircraft(P); parkAtStand(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
 $('exploreTerminal').onclick=async()=>{
   startAudio();$('exploreTerminal').disabled=true;

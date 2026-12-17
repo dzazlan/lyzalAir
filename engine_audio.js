@@ -52,6 +52,37 @@ const ENGINE_PRESETS = {
 // loudness trims measured offline (each profile rendered and measured at take-off power): every profile plays at the same loudness at cruise power
 const ENGINE_TRIM = { 'a320': 0.501, 'a330': 0.447, 'atr': 0.302, 'dash8': 0.305, 'kingair': 0.351, 'twinotter': 0.359, 'c130': 0.292, 'c295': 0.299, 'do228': 0.351, 'turboprop-hum': 0.279, 'turboprop-whine': 0.299, 'pt6-growl': 0.363, 'jet-roar': 0.484, 'jet-fan': 0.457, 'cabin': 0.266, 'cute': 0.479 };
 
+// Original real-engine-informed acoustics, not recordings. Propeller pitch
+// follows blade-pass rate (blade count × RPM / 60); throttle mainly changes load.
+// Variants with identical powerplants intentionally share the same frequency
+// reference, with small differences in airframe/exhaust and cabin resonance.
+const AIRCRAFT_SOUND={
+ 'A320':'a320-cfm56','A330-200':'a330-trent700','ATR42-600':'atr42-pw127','ATR72-600':'atr72-pw127',
+ 'Dash8-200':'dash200-pw123','Dash8-300':'dash300-pw123','Dash8-Amb':'dashamb-pw123',
+ 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','C-130J':'c130j-ae2100','C-295':'c295-pw127g','Do228-MPA':'do228-tpe331'
+};
+const REAL_ENGINE_SPECS={
+ 'a320-cfm56':{base:'a320',name:'A320 · CFM56-5B',engines:2,blades:36,rpm:[1100,5000],fan:true,roll:1.75,scale:1},
+ 'a330-trent700':{base:'a330',name:'A330-200 · Trent 700',engines:2,blades:26,rpm:[850,3900],fan:true,roll:1.9,scale:1.12},
+ 'atr42-pw127':{base:'atr',name:'ATR 42-600 · PW127M',engines:2,blades:6,rpm:[720,1200],roll:1.17,scale:.93},
+ 'atr72-pw127':{base:'atr',name:'ATR 72-600 · PW127M',engines:2,blades:6,rpm:[720,1200],roll:1.14,scale:1.05},
+ 'dash200-pw123':{base:'dash8',name:'Dash 8-200 · PW123',engines:2,blades:4,rpm:[790,1212],roll:1.08,scale:.98},
+ 'dash300-pw123':{base:'dash8',name:'Dash 8-300 · PW123',engines:2,blades:4,rpm:[790,1212],roll:1.13,scale:1.04},
+ 'dashamb-pw123':{base:'dash8',name:'Dash 8 ambulance · PW123',engines:2,blades:4,rpm:[790,1212],roll:1.08,scale:.98},
+ 'king350-pt6':{base:'kingair',name:'King Air 350 · PT6A-60A',engines:2,blades:4,rpm:[1050,1700],roll:1.30,scale:.92},
+ 'twinotter-pt6':{base:'twinotter',name:'Twin Otter · PT6A-27',engines:2,blades:3,rpm:[1000,2110],roll:1.0,scale:.94},
+ 'c130j-ae2100':{base:'c130',name:'C-130J · AE 2100D3',engines:4,blades:6,rpm:[650,1021],roll:1.12,scale:1.15},
+ 'c295-pw127g':{base:'c295',name:'C-295 · PW127G',engines:2,blades:6,rpm:[720,1200],roll:1.19,scale:1.06},
+ 'do228-tpe331':{base:'do228',name:'Dornier 228 · TPE331',engines:2,blades:4,rpm:[1050,1590],roll:1.08,scale:.97}
+};
+for(const [id,s] of Object.entries(REAL_ENGINE_SPECS)){
+ const b=ENGINE_PRESETS[s.base];
+ ENGINE_PRESETS[id]={...b,name:s.name,model:s,voices:s.engines,roll:s.roll,level:s.scale,
+  coreGain:b.coreGain.map(g=>g*(s.fan?.83:1.15)),airGain:b.airGain.map(g=>g*(s.fan?1.1:1.15))};
+ ENGINE_TRIM[id]=ENGINE_TRIM[s.base]*.95;
+}
+const NOISE_CACHE=new WeakMap();
+
 class EngineSound {
   constructor(ctx, presetId, out) {
     this.ctx = ctx; this.id = presetId in ENGINE_PRESETS ? presetId : 'turboprop-hum'; this.p = ENGINE_PRESETS[this.id]; this.t = 0; this.nodes = [];
@@ -79,23 +110,25 @@ class EngineSound {
     const wave = c.createPeriodicWave(re, im);
     this.coreLP = c.createBiquadFilter(); this.coreLP.type = 'lowpass'; this.coreLP.Q.value = 0.6;
     this.coreG = c.createGain(); this.coreLP.connect(this.coreG); this.coreG.connect(this.amp);
-    this.voices = [];
+    this.voices = []; this.voiceGains=[]; this.spool=1; this.flight={reverse:false,speed:0,ground:true,damage:{}};
     const nv = p.voices || 2;
     for (let v = 0; v < nv; v++) {
       const o = c.createOscillator(); o.setPeriodicWave(wave); o.detune.value = (v - (nv - 1) / 2) * 6;
-      const g = c.createGain(); g.gain.value = v === 0 ? 0.9 : 0.16 / (nv - 1); o.connect(g); g.connect(this.coreLP);   // other engines sit lower: their slow beating is a soft sway, not a wah-wah
-      this.voices.push(o); this.nodes.push(o);
+      const g = c.createGain(); g.gain.value = p.model ? 1.05/Math.sqrt(nv) : v === 0 ? 0.9 : 0.16 / Math.max(1,nv - 1); o.connect(g); g.connect(this.coreLP);   // other engines sit lower: their slow beating is a soft sway, not a wah-wah
+      this.voices.push(o); this.voiceGains.push(g); this.nodes.push(o);
     }
     // ---- noise sources (brown for rumble, pink for air)
     const noiseBuf = (kind) => {
-      const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      const cache=NOISE_CACHE.get(c)||{}; NOISE_CACHE.set(c,cache);
+      const len = c.sampleRate * 3; let buf=cache[kind];
+      if(!buf){buf = c.createBuffer(1, len, c.sampleRate);const d=buf.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0, last = 0;
       for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
         if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
         else { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; d[i] = (b0 + b1 + b2 + w * 0.04) * 1.5; } }
       // fade the loop seam
       for (let i = 0; i < 2000; i++) { const k = i / 2000; d[i] *= k; d[len - 1 - i] *= k; }
-      const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.97 + Math.random() * 0.06; return s;
+      cache[kind]=buf;} const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.97 + Math.random() * 0.06; return s;
     };
     this.rum = noiseBuf('brown'); this.rumLP = c.createBiquadFilter(); this.rumLP.type = 'lowpass'; this.rumLP.frequency.value = 220; this.rumLP.Q.value = 0.5;
     this.rumG = c.createGain(); this.rum.connect(this.rumLP); this.rumLP.connect(this.rumG); this.rumG.connect(this.amp); this.nodes.push(this.rum);
@@ -111,6 +144,11 @@ class EngineSound {
       this.tone = c.createOscillator(); this.tone.type = 'triangle'; this.toneG = c.createGain(); this.toneG.gain.value = 0;
       this.vib = c.createOscillator(); this.vib.frequency.value = 0.37; this.vibG = c.createGain(); this.vibG.gain.value = 9; this.vib.connect(this.vibG); this.vibG.connect(this.tone.detune);
       this.tone.connect(this.toneG); this.toneG.connect(this.turLP); this.nodes.push(this.tone, this.vib);
+    }
+    if(p.model?.fan){
+      this.fan=c.createOscillator();this.fan.type='triangle';
+      this.fanG=c.createGain();this.fanG.gain.value=0;
+      this.fan.connect(this.fanG);this.fanG.connect(this.bus);this.nodes.push(this.fan);
     }
     this.drift = 0; this.setThrottle(0, true);
   }
@@ -129,22 +167,31 @@ class EngineSound {
     s = Math.max(0, Math.min(1, s)); if (this.spool === s) return; const up = s > (this.spool ?? 1); this.spool = s;
     this.env.gain.setTargetAtTime(Math.pow(s, 0.7), this.ctx.currentTime, up ? 0.6 : 1.1);
   }
+  setFlightState(state){this.flight=state||this.flight;}
   setThrottle(t, now) {
     t = Math.max(0, Math.min(1, t)); this.t = t;
     const p = this.p, c = this.ctx, T = c.currentTime, kf = now ? 0.001 : 0.7, kg = now ? 0.001 : 0.7;
     const L = (a, e = 0.85) => a[0] + (a[1] - a[0]) * Math.pow(t, e);
     // slow random drift so the engines never sound perfectly static
     this.drift += (Math.random() - 0.5) * 0.4; this.drift *= 0.96;
-    const f = L(p.core, 0.8);
+    const sp=this.spool??1, model=p.model, flight=this.flight||{};
+    // Constant-speed props retain their governed RPM in flight even as thrust falls.
+    const governor=model&&!model.fan&&!flight.ground?Math.max(.72,t):t;
+    const rpm=model?(model.rpm[0]+(model.rpm[1]-model.rpm[0])*Math.pow(governor,.70))*Math.max(.10,sp):0;
+    const f=model?(model.fan?rpm/60:rpm*model.blades/60):L(p.core,0.8);
+    this.bladeFrequency=model?rpm*model.blades/60:f;
+    if(this.fan){this.fan.frequency.setTargetAtTime(this.bladeFrequency,T,kf);this.fanG.gain.setTargetAtTime((.004+.022*t)*sp,T,kg);}
+    const rev=flight.reverse?1:0,airflow=Math.min(1,(flight.speed||0)/105);
     this.voices.forEach((o, i) => o.frequency.setTargetAtTime(f * (1 + (i % 2 ? 1 : -1) * 0.0015 * (i + 1) + this.drift * 0.0008), T, kf));
     this.coreLP.frequency.setTargetAtTime(L(p.coreCut), T, kf);
-    this.coreG.gain.setTargetAtTime(L(p.coreGain), T, kg);
+    this.coreG.gain.setTargetAtTime(L(p.coreGain)*(1+.18*rev), T, kg);
+    if(model)this.voiceGains.forEach((g,i)=>{const side=i<Math.ceil(model.engines/2)?'engineL':'engineR';const health=1-Math.min(1,Math.max(0,flight.damage?.[side]||0));g.gain.setTargetAtTime(1.05/Math.sqrt(model.engines)*health,T,kg);});
     this.rumG.gain.setTargetAtTime(L(p.rumble), T, kg);
     this.airBP.frequency.setTargetAtTime(L(p.air), T, kf);
     this.airLP.frequency.setTargetAtTime(L(p.air) * 2.4, T, kf);
-    this.airG.gain.setTargetAtTime(L(p.airGain, 1.1), T, kg);
+    this.airG.gain.setTargetAtTime(L(p.airGain, 1.1)*(1+.38*rev)+.045*airflow, T, kg);
     if (this.tur) {   // turbine follows RPM slowly and stays quiet; louder only a little at high power
-      const tf = L(p.turbine.f, 0.9), tg = L(p.turbine.gain, 1.3);
+      const tf = L(p.turbine.f, 0.9)*(model?Math.max(.22,sp):1), tg = L(p.turbine.gain, 1.3)*(model?1.3:1);
       this.turBP.frequency.setTargetAtTime(tf, T, now ? 0.001 : 1.2); this.turBP2.frequency.setTargetAtTime(tf * 1.01, T, now ? 0.001 : 1.2);
       this.turG.gain.setTargetAtTime(tg * 3.2, T, now ? 0.001 : 1.4);
       this.tone.frequency.setTargetAtTime(tf * 0.5, T, now ? 0.001 : 1.2); this.toneG.gain.setTargetAtTime(tg * 0.18, T, now ? 0.001 : 1.4);

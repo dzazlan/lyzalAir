@@ -7,6 +7,7 @@ import * as T from './lib/three.module.min.js';
 import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
 import {computeBoundsTree,acceleratedRaycast} from './lib/bvh/index.module.js';
 import {AIRFRAME_REFERENCES,addAirframeDetail} from './airframe-detail.js';
+import {correctAirframe,AIRFRAME_SHAPES} from './airframe-shape.js';
 import {prepareAirframe} from './damage.js';
 globalThis.self=globalThis;
 const require=createRequire(import.meta.url),D=await require('./draco/draco_decoder.js')({});
@@ -35,12 +36,12 @@ for(const [id,ref] of Object.entries(AIRFRAME_REFERENCES)){
  const root=gl.scene,size=new T.Box3().setFromObject(root).getSize(new T.Vector3());
  assert.ok(Math.abs(size.z/ref.length-1)<.08,id+' length differs by more than 8%');
  assert.ok(Math.abs(size.x/ref.span-1)<.05,id+' span differs by more than 5%');
- const count=gl.animations.length;prepareAirframe(root,ref.span);
+ const count=gl.animations.length;const result=correctAirframe(root,id);assert.ok(result.changed>0,id+' no nose correction');if(id.startsWith('ATR'))assert.equal(result.panes,6,id+' missing windshield panes');prepareAirframe(root,ref.span);
  const meshes=[];root.traverse(o=>{if(o.isMesh){o.geometry.computeBoundsTree();meshes.push(o);}});
  const group=addAirframeDetail({root,id,meshes,spec:{span:ref.span}});
- assert.ok(group?.children.length>0,id+' missing detail');assert.ok(group.userData.detailTriangles<12000);
+ assert.ok(group?.children.length>0,id+' missing detail');assert.ok(group.userData.detailTriangles<1800);assert.ok(group.children.every(o=>!o.name.includes('seam')&&!o.name.includes('engine')),id+' unexpected artificial rings');
  assert.ok(group.children.every(o=>o.geometry.attributes.position.array.every(Number.isFinite)));
  assert.equal(gl.animations.length,count);
- console.log(id,'length',size.z.toFixed(2),'span',size.x.toFixed(2),'added triangles',group.userData.detailTriangles,'animation clips',count);
+ console.log(id,'nose vertices',result.changed,'fitted panes',result.panes,'length',size.z.toFixed(2),'span',size.x.toFixed(2),'added triangles',group.userData.detailTriangles,'animation clips',count);
 }
 D.destroy(decoder);console.log('All 12 actual Draco aircraft loaded, geometry measured and detailed.');

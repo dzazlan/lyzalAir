@@ -54,16 +54,7 @@ export function addAirframeDetail(P){
   const p=hit.point.clone().applyMatrix4(inv),normal=dir.clone().negate();
   return p.addScaledVector(normal,.012);
  }
- // Radome joint and pressure-hull panel seams. Short segmented rods remain on
- // the actual curved skin, rather than imposing a generic cylinder silhouette.
- const stations=[.08,.22,.43,.67,.88].map(f=>box.max.z-len*f);
- for(let j=0;j<stations.length;j++){const z=stations[j];let last=null;
-  for(let a=0;a<=40;a++){
-   const p=surface(z,a*2*Math.PI/40);
-   if(p&&last&&p.distanceTo(last)<rad*.45)add(j===0?'nose':j===4?'tail':'body','seam',rod(last,p,ref.kind==='jet'?.012:.009));
-   last=p;
-  }
- }
+ // No detached seam rods: actual GLB skin already has its own panel lines.
  // Blade aerials, low-profile satcom fairing and static ports, in scale with type.
  for(let i=0;i<ref.antennas;i++){
   const z=box.max.z-len*(.27+i*.55/Math.max(1,ref.antennas-1)),p=surface(z,0);
@@ -83,17 +74,7 @@ export function addAirframeDetail(P){
    if(q)add('body','metal',ellipsoid(q.toArray(),[.024,.07,.10]));
   }
  }
- // Nacelle lips and exhaust accents are measured independently from each
- // engine's actual mesh bounds; supports the four-engine Hercules as well.
- const engines=[];root.traverse(o=>{if(/^Nacelle(?:_|$)/i.test(o.name)&&!/^Nacelle/.test(o.parent?.name||''))engines.push(o);});
- for(const e of engines){
-  const b=new T.Box3().setFromObject(e).applyMatrix4(inv),c=b.getCenter(new T.Vector3()),r=Math.min(b.max.x-b.min.x,b.max.y-b.min.y)*.46;
-  if(r<.09||r>4)continue;
-  const section=c.x>=0?'engineL':'engineR';
-  const z=ref.kind==='jet'?b.max.z-.035:b.min.z+.035;
-  const ring=new T.TorusGeometry(r,Math.max(.014,r*.026),5,20).translate(c.x,c.y,z);
-  add(section,'metal',ring);
- }
+ // Engine cowls use their original geometry; never add guessed circular lips.
  for(const [key,geos] of buckets){
   if(!geos.length)continue;
   const [section,material]=key.split(':');const m=new T.Mesh(mergeGeometries(geos),mats[material]);geos.forEach(g=>g.dispose());

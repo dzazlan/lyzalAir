@@ -1,4 +1,4 @@
-﻿import * as T from './lib/three.module.min.js';
+import * as T from './lib/three.module.min.js';
 import {mergeGeometries} from './lib/jsm/utils/BufferGeometryUtils.js';
 
 // Cabin floor, ceiling, light rail offset, fabric, trim, display z/y/width/height/count, roof.
@@ -254,39 +254,9 @@ export function refit(P){
  const layout=layouts[P.id];
  P.root.updateMatrixWorld(true);
  exterior(P,layout[10]);
- engineDetail(P);
+ // Original engine cowling geometry only: no floating procedural access bands.
  cabin(P,layout);
  instruments(P,layout);
-}
-function engineDetail(P){
- const ray=new T.Raycaster(),jet=P.spec.jet;
- for(const [name,pivot] of Object.entries(P.pivots)){
-  const match=/^(?:Fan|Prop)_([LR])(\d?)_Pivot/.exec(name);
-  if(!match)continue;
-  const [,side,num]=match,section='engine'+side;
-  const cowls=P.meshes.filter(m=>{
-   for(let o=m;o;o=o.parent)if(o.name==='Nacelle_'+side+num || (P.id==='KingAir350'&&/^Airframe/.test(o.name)))return true;
-   return false;
-  });
-  if(!cowls.length)continue;
-  const origin=pivot.getWorldPosition(new T.Vector3());
-  const trim=batch(P,'Cowling '+side+num,section);
-  // Project access bands on the nacelle so they follow non-circular cowls.
-  const radius=jet?(P.id==='A320'?1.06:1.49):Math.min(.78,P.spec.span*.021);
-  for(const [depth,color,r] of [[jet?.26:-1.12,metal,.023],[-1.65,0x35465a,.011],[-1.79,0x8194a2,.009]]){
-   let previous;
-   for(let i=0;i<=48;i++){
-    const angle=i*Math.PI/24,dir=new T.Vector3(Math.sin(angle),Math.cos(angle),0);
-    const center=origin.clone();center.z+=depth*radius;
-    ray.set(center.clone().addScaledVector(dir,1.62*radius),dir.negate());
-    const hit=ray.intersectObjects(cowls,false)[0];
-    const p=hit&&hit.distance<radius*1.38?hit.point:null;
-    if(previous&&p&&previous.distanceTo(p)<radius*.28)trim.rod(color,previous,p,r*radius);
-    previous=p;
-   }
-  }
-  trim.finish();
- }
 }
 function tipPaint(P,meshes,side){
  // Clip to three narrow bands on the actual airfoil, including the underside.

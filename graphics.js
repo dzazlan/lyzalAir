@@ -8,9 +8,9 @@ export const PROFILES = {
 };
 // On a touch device, spend GPU time on better sustained 30 FPS rather than
 // repeatedly forcing a 60 FPS high/ultra cadence and lowering resolution.
-export function targetFPS(profile,touch=false){return touch&&profile.shadows?30:profile.fps;}
+export function targetFPS(profile,touch=false){return touch?30:profile.fps;}
 export function pixelRatio(profile, width, height, dpr, scale=1, touch=false) {
-  const limit=touch?Math.min(profile.pixels,1600000):profile.pixels;
+  const limit=touch?Math.min(profile.pixels,1250000):profile.pixels;
   return Math.max(.3,Math.min(dpr,profile.pr,Math.sqrt(limit/Math.max(1,width*height)))*scale);
 }
 export class RenderBudget {
@@ -25,8 +25,8 @@ export class RenderBudget {
     if(this.debt>2500){this.fallback=true;this.ema=0;this.slow=this.fast=0;this.next=0;return true;}return false;
   }
   observeStall(dt,touch){
-    if(!touch||dt<300||dt>3000)return false;
-    const old=this.scale;this.scale=Math.max(.55,Math.round((this.scale-.15)*100)/100);this.fast=this.slow=0;return old!==this.scale;
+    if(!touch||dt<300)return false;
+    const old=this.scale;this.scale=Math.max(.55,Math.round((this.scale-(dt>=1000?.25:.15))*100)/100);this.fast=this.slow=0;return old!==this.scale;
   }
   due(ts,target){
     const period=1000/target;
@@ -45,7 +45,7 @@ export class RenderBudget {
     else if(this.ema<targetMs*1.07){this.fast+=dt;this.slow=0;}
     else this.fast=this.slow=0;
     if(this.slow>1700&&this.scale>.55){this.scale=Math.max(.55,Math.round((this.scale-.10)*100)/100);this.slow=this.fast=0;}
-    if(this.fast>10000&&this.scale<1){this.scale=Math.min(1,Math.round((this.scale+.05)*100)/100);this.slow=this.fast=0;}
+    if(this.fast>15000&&this.scale<1){this.scale=Math.min(1,Math.round((this.scale+.05)*100)/100);this.slow=this.fast=0;}
     return old!==this.scale;
   }
 }

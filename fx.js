@@ -284,7 +284,12 @@ export function initFX(ctx) {
     const nC=COVER[env.clouds]??70;let k=0;const m=cm;
     cloudEye.copy(camera.position).sub(cloudMat.uniforms.uDrift.value);
     // Keep all weather volumes active for fly-through fog; draw only nearby/visible-density billboards.
-    const selected=puffs.filter((pf,i)=>pf.c<nC && pf.p.distanceToSquared(cloudEye)<(12000+cloudQuality*18000)**2 && (cloudQuality>=.99 || (i*37%100)<cloudQuality*100));
+    const selected=puffs.filter((pf,i)=>pf.c<nC && pf.p.distanceToSquared(cloudEye)<(8500+cloudQuality*16000)**2 && (cloudQuality>=.99 || (i*37%100)<cloudQuality*100));
+    // Bound the number of overlapping transparent quads, particularly on tablets.
+    if(cloudQuality<.8&&selected.length>Math.round(420*cloudQuality+80)){
+      selected.sort((a,b)=>a.p.distanceToSquared(cloudEye)-b.p.distanceToSquared(cloudEye));
+      selected.length=Math.round(420*cloudQuality+80);
+    }
     selected.sort((a,b)=>b.p.distanceToSquared(cloudEye)-a.p.distanceToSquared(cloudEye));
     for (const pf of selected) { m.makeScale(pf.s, pf.s, pf.s); m.setPosition(pf.p);
       m.elements[7] = (pf.p.y - clusters[pf.c].p.y) / clusters[pf.c].H * 0.4;   // brighter on top, darker underneath

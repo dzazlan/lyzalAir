@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from './lib/three.module.min.js';
+import {waveTexture,createOceanFactory,OCEAN_FRAG} from './ocean-v52.js';
+import {cloneTrafficTree} from './traffic.js';
+import {targetFPS,PROFILES,RenderBudget,pixelRatio} from './graphics.js';
+const wave=waveTexture(T);assert.equal(wave.image.width,128);assert.equal(wave.image.data.length,128*128*4);
+assert.equal(wave.generateMipmaps,true);assert.equal(wave.minFilter,T.LinearMipmapLinearFilter);
+const range=[...wave.image.data.filter((_,i)=>i%4!==3)];assert.ok(Math.max(...range)-Math.min(...range)>80);
+const shared={uTime:{value:0},uNight:{value:0},uReal:{value:1},uSun:{value:new T.Vector3(0,1,0)},uSunColor:{value:new T.Color(1,1,1)},uSky:{value:new T.Color('#bfe3ee')}};
+const f=createOceanFactory(T,shared);
+const base=f.material({tex:new T.Texture(),x0:0,y1:0,W:100,H:100});
+const lagoon=f.material({tex:new T.Texture(),x0:0,y1:0,W:100,H:100,overlay:true});
+assert.equal(base.uniforms.uWave.value,lagoon.uniforms.uWave.value);assert.equal(base.uniforms.uTime,shared.uTime);
+assert.equal(base.depthWrite,true);assert.equal(lagoon.depthWrite,false);assert.equal(lagoon.transparent,true);
+assert.match(OCEAN_FRAG,/smoothstep\(180\.,2200\.,dist\)/);assert.doesNotMatch(OCEAN_FRAG,/\bfor\s*\(|\bfbm\(/);
+const root=new T.Group(),mesh=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());
+root.add(mesh);mesh.name='Wing_L';mesh.userData={section:'wingL',livMat:{toJSON(){throw Error('should never serialize texture metadata');}}};
+const cabin=new T.Group();cabin.name='Cabin_Seats';root.add(cabin);cabin.add(new T.Mesh(new T.BoxGeometry(),mesh.material));
+const effect=new T.Group();effect.userData.fx=true;root.add(effect);
+const original=mesh.userData;const clone=cloneTrafficTree(root);
+assert.equal(mesh.userData,original);assert.equal(clone.children.length,1);assert.equal(clone.children[0].geometry,mesh.geometry);assert.equal(clone.children[0].material,mesh.material);assert.equal(clone.children[0].userData.section,'wingL');
+assert.equal(clone.children[0].userData.livMat,undefined);
+const b=new RenderBudget();assert.ok(b.observeStall(12000,true));assert.equal(b.scale,.75);
+for(const p of Object.values(PROFILES)){assert.equal(targetFPS(p,true),30);assert.ok(pixelRatio(p,1180,820,2,1,true)**2*1180*820<=1250001);}
+const html=fs.readFileSync('index.html','utf8');assert.match(html,/v5\.2\.0/);assert.match(html,/createOceanFactory/);assert.match(html,/traffic.js\?v=5\.2\.0/);
+console.log('v5.2: shared mipmapped wave texture, fog/depth/overlay, safe exterior-only AI clones, 12-second stall response and tablet budget pass.');

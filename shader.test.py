@@ -18,27 +18,6 @@ cattrs=(I*3)(0x3098,3,0x3038)
 ctx=f(egl,'eglCreateContext',P,[P,P,P,C.POINTER(I)])(display,cfg,None,cattrs)
 assert ctx and f(egl,'eglMakeCurrent',U,[P,P,P,P])(display,surf,surf,ctx)
 print('EGL',major.value,minor.value,'GL',f(gl,'glGetString',C.c_char_p,[U])(0x1F02))
-s=open('index.html').read()
-header=re.search(r'sh.fragmentShader = `(varying vec3 vW;.*?)` \+ sh.fragmentShader',s,re.S).group(1)
-main=re.search(r"\.replace\('#include <color_fragment>', `#include <color_fragment>(.*?)`\)",s,re.S).group(1)
-src='''#version 300 es
-precision highp float;
-#define varying in
-#define texture2D texture
-out vec4 result;
-uniform vec3 cameraPosition;
-'''+header+'\nvoid main(){ vec4 diffuseColor=vec4(1.);'+main+'\nresult=vec4(diffuseColor.rgb*nW.y,diffuseColor.a);}'
-src=src.encode()
-shader=f(gl,'glCreateShader',U,[U])(0x8B30)
-buf=C.c_char_p(src)
-f(gl,'glShaderSource',None,[U,I,C.POINTER(C.c_char_p),C.POINTER(I)])(shader,1,C.byref(buf),None)
-f(gl,'glCompileShader',None,[U])(shader)
-ok=I();f(gl,'glGetShaderiv',None,[U,U,C.POINTER(I)])(shader,0x8B81,C.byref(ok))
-log=C.create_string_buffer(8192)
-f(gl,'glGetShaderInfoLog',None,[U,I,C.POINTER(I),C.c_char_p])(shader,8192,None,log)
-print(log.value.decode())
-assert ok.value, 'Water shader compile failed'
-print('Water shader snippet compiled on Mesa GLES 3.')
 def compile_src(source,kind,label):
  sh=f(gl,'glCreateShader',U,[U])(kind)
  buf=C.c_char_p(source.encode())
@@ -48,6 +27,13 @@ def compile_src(source,kind,label):
  log=C.create_string_buffer(8192);f(gl,'glGetShaderInfoLog',None,[U,I,C.POINTER(I),C.c_char_p])(sh,8192,None,log)
  assert ok.value, label+': '+log.value.decode()
  print(label+' compiled on Mesa GLES 3.')
+# Compile both ocean shader stages using the actual exported source, including fog.
+ocean=open('ocean-v52.js').read()
+vert=re.search(r'export const OCEAN_VERT = `(.*?)`;',ocean,re.S).group(1)
+frag=re.search(r'export const OCEAN_FRAG = `(.*?)`;',ocean,re.S).group(1)
+strip=lambda x: re.sub(r'#include <\w+>','',x)
+compile_src('#version 300 es\nprecision highp float;\n#define varying out\nin vec3 position;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;\n'+strip(vert),0x8B31,'Lightweight ocean vertex')
+compile_src('#version 300 es\nprecision highp float;\n#define varying in\n#define texture2D texture\n#define USE_FOG\n#define FOG_EXP2\nuniform vec3 cameraPosition,fogColor;uniform float fogDensity;out vec4 outColor;\n#define gl_FragColor outColor\n'+strip(frag),0x8B30,'Lightweight ocean fragment')
 fx=open('fx.js').read()
 section=fx[fx.index('const cloudMat'):fx.index('cloudMat.vertexShader =')]
 frag=re.search(r'fragmentShader: `(.*?)`,',section,re.S).group(1)

@@ -1,6 +1,24 @@
 // traffic.js - other planes and boats around the player, so the islands feel busy.
 // Planes: arrivals land on the nearest runway that suits them, departures take off and climb away, and overflights cross the sky.
 // Boats: dhonis, speedboats and ferries sail between islands. Everything is spawned near the camera and removed when far away.
+// Object3D.clone recursively JSON-stringifies userData. Player livery materials
+// contain texture/canvas metadata, so this can synchronously encode images when
+// an AI plane spawns. Copy only the visible exterior and small damage tags.
+const AI_INTERIOR=/^(Cabin_|Cockpit_|Lavatory|Galley|Cargo_Pallet|Boarding_Stairs)/;
+export function cloneTrafficTree(source){
+  if(source.userData.scar||source.userData.fx||source.isPoints||AI_INTERIOR.test(source.name))return null;
+  const data=source.userData;
+  let clone;source.userData={};
+  try{clone=source.clone(false);}finally{source.userData=data;}
+  clone.userData={};
+  if(typeof data.section==='string')clone.userData.section=data.section;
+  if(data.trim)clone.userData.trim=true;
+  if(data.damageOriginal)clone.visible=data.damageOriginal.visible!==false;
+  if(data.damageBent)clone.rotation.copy(data.damageBent);
+  if(clone.isMesh){clone.castShadow=true;clone.receiveShadow=false;}
+  for(const child of source.children){const c=cloneTrafficTree(child);if(c)clone.add(c);}
+  return clone;
+}
 export function initTraffic(ctx) {
   const { THREE, scene, planes, FLEET, MIN_RWY, ILS, AIRPORTS, places, groundAt, WATER_Y, camera, st, flyingPlane, LAYOUT } = ctx;
   const D2R = Math.PI / 180, KT = 1.9438;
@@ -14,11 +32,7 @@ export function initTraffic(ctx) {
   function makeCopy(id) {
     const P = planes[id]; if (!P) return null;
     const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true; return spare; }
-    const root = P.root.clone(true);
-    root.traverse(o=>{if(o.userData.damageOriginal){o.visible=true;delete o.userData.damageOriginal}});
-    const drop = [];
-    root.traverse(o => { if (o.userData.scar || o.userData.fx || o.isPoints || INTERIOR.test(o.name)) drop.push(o); if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-    drop.forEach(o => o.parent && o.parent.remove(o));
+    const root=cloneTrafficTree(P.root);if(!root)return null;
     const mixer = new THREE.AnimationMixer(root); let spin = null, gear = null;
     const sa = P.actions[P.spec.spin]; if (sa) { spin = mixer.clipAction(sa.getClip()); spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 2.4; }
     const ga = P.actions.GearRetract; if (ga) { gear = mixer.clipAction(ga.getClip()); gear.setLoop(THREE.LoopOnce); gear.clampWhenFinished = true; gear.play(); gear.paused = true; gear.time = 0; }
@@ -35,7 +49,7 @@ export function initTraffic(ctx) {
         }
       }};
   }
-  function release(c, a) { ctx.repairAircraft(c);c.impacted=false;c.velocity.set(0,0,0);c.grounded=false; if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); pool.get(c.id).push(c); }
+  function release(c, a) { ctx.repairAircraft(c);c.impacted=false;c.velocity.set(0,0,0);c.grounded=false; if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); const free=pool.get(c.id); if(free.length<1)free.push(c);else {c.mixer.stopAllAction();c.mixer.uncacheRoot(c.root);c.root.removeFromParent();for(const l of c.lights)l.sp.material.dispose();} }
   // small blinking nav / beacon / strobe glows so traffic shows at dusk and night
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -210,7 +224,7 @@ export function initTraffic(ctx) {
     const P = places().filter(q => Math.hypot(q.X - X, q.Y - Y) < 6000);
     const pick = () => { if (P.length > 1 && Math.random() < 0.7) { const q = P[Math.floor(Math.random() * P.length)]; const a = Math.random() * 6.28; return [q.X + Math.cos(a) * 260, q.Y + Math.sin(a) * 260]; }
       const a = Math.random() * 6.28, d = 800 + Math.random() * 4500; return [X + Math.cos(a) * d, Y + Math.sin(a) * d]; };
-    for (let tries = 0; tries < 12; tries++) {
+    for (let tries = 0; tries < 1; tries++) {
       const [x0, y0] = pick(), [x1, y1] = pick(), len = Math.hypot(x1 - x0, y1 - y0);
       if (len < 700 || len > 7000 || !waterPoint(x0, y0) || !waterPoint(x1, y1) || !clearLine(x0, y0, x1, y1)) continue;
       const kinds = ['dhoni', 'dhoni', 'speed', 'speed', 'ferry', 'fishing'], k = kinds[Math.floor(Math.random() * kinds.length)], B = KINDS[k]();
@@ -222,6 +236,7 @@ export function initTraffic(ctx) {
       return;
     }
   }
+  function releaseBoat(b){b.B.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material?.map===wakeTex)o.material.dispose();}});scene.remove(b.B.g);}
   function stepBoat(b, dt) {
     b.d += b.v * dt; b.t += dt;
     if (b.d >= b.len) { [b.x0, b.y0, b.x1, b.y1] = [b.x1, b.y1, b.x0, b.y0]; b.d = 0; }   // turn round and head back
@@ -232,10 +247,10 @@ export function initTraffic(ctx) {
   }
 
   // ------------------------------------------------------------ tick
-  let spawnT = 2, boatT = 0.5, env = { night: 0, lights: true };
+  let spawnT = 2, boatT = 0.5, shadowT=0, env = { night: 0, lights: true };
   function update(dt, envNow) {
     if (envNow) env = envNow;
-    spawnT -= dt; boatT -= dt;
+    spawnT -= dt; boatT -= dt; shadowT-=dt;const shadowTick=shadowT<=0;if(shadowTick)shadowT=.5;
     const moving = ai.filter(a => a.mode !== 'parked');
     if (spawnT <= 0) { spawnT = 6 + Math.random() * 8; if (moving.length < counts.planes) spawnPlane(); }
     if (boatT <= 0) { boatT = 1.5; if (boats.length < counts.boats) spawnBoat(); }
@@ -243,6 +258,7 @@ export function initTraffic(ctx) {
     for (let i = ai.length - 1; i >= 0; i--) {
       const a = ai[i];
       const c=a.c;
+      if(shadowTick){const near=c.root.position.distanceToSquared(camera.position)<350**2;if(c.nearShadow!==near){c.nearShadow=near;for(const m of c.meshes)m.castShadow=near;}}
       if(c.impacted){
         const p=c.root.position,v=c.velocity;
         v.y-=9.81*dt;p.addScaledVector(v,dt);
@@ -265,11 +281,11 @@ export function initTraffic(ctx) {
       const k = 0.35 + env.night * 1.2, parked = a.mode === 'parked' && a.c.spin && a.c.spin.timeScale === 0;
       for (const l of a.c.lights) { const on = !parked && (l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround && a.mode !== 'taxi')); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
     }
-    for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { scene.remove(boats[i].B.g); boats.splice(i, 1); }
+    for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { releaseBoat(boats[i]); boats.splice(i, 1); }
     if (counts.planes === 0) while (ai.length) { const a = ai.pop(); release(a.c, a); }
     else { let m = ai.filter(a => a.mode !== 'parked'); while (m.length > counts.planes) { const a = m.pop(); ai.splice(ai.indexOf(a), 1); release(a.c, a); }
       const pk = ai.filter(a => a.mode === 'parked').sort((p, q) => q.parkT - p.parkT); while (pk.length > 6) { const a = pk.shift(); ai.splice(ai.indexOf(a), 1); release(a.c, a); } }
-    while (counts.boats < boats.length) { scene.remove(boats.pop().B.g); }
+    while (counts.boats < boats.length) { releaseBoat(boats.pop()); }
   }
   return { update, setCounts(p, b) { counts.planes = p; counts.boats = b; }, get planes() { return ai; }, get boats() { return boats; } };
 }

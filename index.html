@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v5.1.0</div>
+        <div id="buildVersion">v5.2.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -241,9 +241,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
     <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Graphics</h2>
-    <div class="chips" id="gfxChips"><button data-gfx="low">Performance · 60 FPS</button><button data-gfx="medium">Balanced · 30 FPS</button><button data-gfx="high">Cinematic · adaptive</button><button data-gfx="ultra">Ultra · adaptive</button></div>
+    <div class="chips" id="gfxChips"><button data-gfx="low">Performance · adaptive</button><button data-gfx="medium">Balanced · 30 FPS</button><button data-gfx="high">Smooth · recommended</button><button data-gfx="ultra">Ultra · adaptive</button></div>
     <h2>Traffic</h2>
-    <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy</button></div>
+    <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy (adaptive)</button></div>
     <div class="chips"><button id="optAIPlanes" aria-pressed="true">AI planes</button><button id="optBoats" aria-pressed="true">Boats</button></div>
     <h2>Scenery test (developer)</h2>
     <div class="chips" id="scnChips"><button data-scn="ground">Ground</button><button data-scn="low">Low</button><button data-scn="medium">Medium</button><button data-scn="high">High</button><button data-scn="cockpit">Cockpit</button><button data-scn="external">Outside</button><button data-scn="airport">Airport</button><button id="scnStats">Performance monitor</button></div>
@@ -284,15 +284,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </script>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { initFX } from './fx.js?v=5.1.0';
+import { initFX } from './fx.js?v=5.2.0';
 import { applySurfaces } from './visuals.js?v=5.1.0';
 import { initPaint } from './paint.js';
 import { buildAtolls } from './islands.js?v=5.1.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
-import { initTraffic } from './traffic.js?v=5';
+import { initTraffic } from './traffic.js?v=5.2.0';
 import { initVegetation } from './vegetation.js?v=5.1.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.1.0';
+import { createOceanFactory } from './ocean-v52.js?v=5.2.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
 import { refit } from './fleet.js?v=4.2.1';
@@ -304,7 +305,7 @@ import { addAirframeDetail } from './airframe-detail.js?v=4.2.1';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=5.1.0';
 import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
 import { initContactShadows } from './cinematic.js?v=5.1.0';
-import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.1.0';
+import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.2.0';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
 import { computeBoundsTree, acceleratedRaycast } from './lib/bvh/index.module.js';
@@ -336,7 +337,7 @@ const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to g
 
 // ------------------------------------------------------------------ renderer, scene
 const canvas = $('c');
-const TOUCH = matchMedia('(pointer: coarse)').matches;
+const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>1;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio(PROFILES.medium, innerWidth, innerHeight, devicePixelRatio, 1, TOUCH));   // iPads: a little softer, much lighter on memory
 let contextLost = false;
@@ -359,7 +360,7 @@ addEventListener('resize', resize); resize();
 // Filmic output with a subtle contrast lift and restrained exposure works across bright
 // Maldivian water, white aircraft and darker cockpits without clipping the whites.
 const HORIZON = new THREE.Color('#bfe3ee');
-scene.fog = new THREE.FogExp2(HORIZON, 0.00016);   // distance haze, thicker toward the horizon
+scene.fog = new THREE.FogExp2(HORIZON, 0.000105);   // distance haze, thicker toward the horizon
 let SKY = null;
 { // sky dome
   const g = new THREE.SphereGeometry(20000, 32, 16);
@@ -438,106 +439,11 @@ function seaMap(shore) {
   const t = new THREE.DataTexture(img, W, H); t.flipY = false; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   return { tex: t, x0, y1, W: W * res, H: H * res };
 }
-const VELANA_WATER = { value: new THREE.Vector4(1e7, 1e7, 1, 1) };   // the airport model's own sea: island lagoons fade out over it
-function seaMaterial(base, map) {
-  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32, metalness: 0.0 });
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, SEA, { uReal: SEA.uReal, uMap: { value: map.tex }, uBox: { value: new THREE.Vector4(map.x0, map.y1, map.W, map.H) },
-      uDeep: { value: new THREE.Color('#07324e') }, uLagoon: { value: new THREE.Color('#269daf') }, uShallow: { value: new THREE.Color('#8dd6c9') }, uOverlay: { value: map.overlay ? 1 : 0 }, uClip: VELANA_WATER });
-    sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = `varying vec3 vW; uniform float uTime; uniform sampler2D uMap; uniform vec4 uBox; uniform vec3 uDeep, uLagoon, uShallow; uniform float uOverlay; uniform vec4 uClip; uniform float uReal;
-float sh1(vec2 p) { vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float sn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh1(i), sh1(i + vec2(1, 0)), f.x), mix(sh1(i + vec2(0, 1)), sh1(i + vec2(1, 1)), f.x), f.y); }
-// realistic sea: swell, wind waves and ripples as directional sines; returns the slope (dh/dx, dh/dz); short waves fade with distance
-vec2 waveGrad(vec2 p, float dist, float calm) {
-  vec2 g = vec2(0.0);
-  #define WV(dx, dy, L, A, S) { vec2 d = normalize(vec2(dx, dy)); float k = 6.2832 / L; float w = A * 0.75 * (1.0 - smoothstep(L * 22.0, L * 70.0, dist)) * (0.35 + 1.3 * sn(p / (L * 5.0) + vec2(L, -L))); g += w * k * cos(dot(d, p) * k + uTime * S + sn(p / (L * 3.0)) * 3.0) * d; }
-  WV(1.0, 0.3, 52.0, 0.42, 0.85) WV(-0.45, 1.0, 29.0, 0.2, 1.2) WV(0.75, -0.8, 14.0, 0.075, 1.75) WV(-0.9, -0.25, 7.5, 0.035, 2.45) WV(0.25, 0.95, 3.7, 0.013, 3.4) WV(0.95, 0.45, 2.1, 0.006, 4.5)
-  return g * calm;
-}
-float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * sn(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
-float caustic(vec2 p, float t) {   // two drifting interference patterns, sharpened: bright lines of focused sunlight on the seabed
-  float c = sin(p.x * 1.7 + t * 0.9 + sin(p.y * 1.3 + t * 0.6) * 1.6) * sin(p.y * 1.9 - t * 0.7 + sin(p.x * 1.1 - t * 0.5) * 1.4);
-  float d = sin((p.x + p.y) * 1.2 + t * 0.8 + sin(p.x * 0.7) * 2.0);
-  return pow(clamp(1.0 - abs(c + d * 0.5), 0.0, 1.0), 6.0);
-}
-float wh(vec2 p) { return 0.105 * sin(dot(p, vec2(0.055, 0.021)) + uTime * 0.9) + 0.064 * sin(dot(p, vec2(-0.028, 0.066)) + uTime * 1.25) + 0.031 * sin(dot(p, vec2(0.10, -0.047)) + uTime * 1.8); }
-` + sh.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
-  vec2 suv = vec2((vW.x - uBox.x) / uBox.z, (uBox.y + vW.z) / uBox.w);
-  vec3 sm = (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) ? texture2D(uMap, suv).rgb : vec3(0.0);
-  if (uOverlay > 0.5 && max(max(sm.r,sm.g),sm.b)<0.01) discard;
-  float lagoon = smoothstep(0.03, 1.0, sm.b), shore = sm.r, reef = sm.g;
-  // Continuous wind-driven normals in every preset; high adds short-wave turbulence.
-  float dist = length(vW - cameraPosition), fade = 1.0 - smoothstep(350.0, 3500.0, dist);
-  vec2 p0=vW.xz;
-  vec2 gr = (vec2(.019,.008)*cos(dot(p0,vec2(.115,.038))+uTime*.42)
-     + vec2(-.014,.026)*cos(dot(p0,vec2(-.19,.34))+uTime*.86)
-     + vec2(.018,-.014)*cos(dot(p0,vec2(.72,-.56))+uTime*1.6)*fade)
-     * mix(1.0,.38,lagoon);
-  if (uReal > 1.5 && dist < 850.0 && cameraPosition.y < 130.0) gr += waveGrad(p0,dist,mix(.55,.24,lagoon))*fade;
-  vec3 nW=normalize(vec3(-gr.x,1.,-gr.y));
-  float tone=.92+.14*sn(p0*.0035);
-  vec3 col = mix(uDeep, uLagoon, lagoon);
-  float channels=sn(vW.xz*.0011+16.0);col=mix(col,col*vec3(.76,.96,1.08),channels*.45);
-  col = mix(col, uShallow, smoothstep(0.25, 0.95, shore) * 0.85);
-  if (uReal > 0.5 && (lagoon > 0.005 || shore > 0.005 || reef > 0.005)) {
-    // water depth (m) from the map: open ocean, atoll lagoon, island shelf, reef crest
-    float inAtoll = smoothstep(0.08, 0.5, sm.b), isl = smoothstep(0.58, 1.0, sm.b);
-    float depth = mix(260.0, 32.0, inAtoll);
-    depth = mix(depth, 7.0, isl);
-    depth = mix(depth, 0.8, pow(smoothstep(0.05, 1.0, shore), 0.7));
-    depth = mix(depth, 1.6, smoothstep(0.35, 0.95, reef));
-    depth *= 0.78 + 0.44 * sn(vW.xz * 0.004);                         // the lagoon floor is not flat
-    // seabed: white sand with ripples, coral heads, seagrass; detail fades with distance
-    float det = 1.0 - smoothstep(350.0, 2400.0, dist);
-    vec2 p = vW.xz;
-    vec3 bed = vec3(0.86, 0.80, 0.64);
-    if (depth < 35.0 && dist < 1750.0) {
-    float rip = sin(dot(p, vec2(0.83, 0.55)) * 1.4 + sn(p * 0.05) * 4.0) * 0.5 + 0.5;
-    bed *= 1.0 - 0.10 * rip * det - 0.12 * fbm(p * 0.02);
-    float coralZone = max(smoothstep(0.3, 0.9, reef), smoothstep(0.2, 0.5, shore) * (1.0 - smoothstep(0.75, 0.9, shore)) * 0.9) * (1.0 - smoothstep(0.85, 1.0, shore));
-    coralZone = max(coralZone, isl * (1.0 - smoothstep(0.3, 0.6, shore)) * 0.55);
-    float cn = fbm(p * 0.045 + 7.3), cm = smoothstep(0.52, 0.64, cn) * coralZone;
-    vec3 coral = mix(vec3(0.30, 0.25, 0.17), vec3(0.42, 0.26, 0.30), sn(p * 0.3)) * (0.75 + 0.35 * sn(p * 1.3 + 4.0) * det);
-    bed = mix(bed, coral, cm);
-    float grass = smoothstep(0.6, 0.72, fbm(p * 0.012 + 31.0)) * inAtoll * (1.0 - smoothstep(0.4, 0.8, shore)) * 0.7;
-    bed = mix(bed, vec3(0.22, 0.30, 0.16), grass);
-    }
-    float lightD = depth;
-    if(dist<800. && depth<18.) bed += caustic(p * 0.42, uTime * 1.3) * 0.32 * det * exp(-lightD * 0.25);
-    // light fading in water: red goes first, then green; what is left is the colour of the water itself
-    vec3 Tr = exp(-vec3(0.42, 0.075, 0.05) * lightD * 1.6);
-    vec3 scat = mix(vec3(0.004, 0.045, 0.16), vec3(0.01, 0.16, 0.24), inAtoll);
-    col = mix(col,bed * Tr + scat * (1.0 - Tr),smoothstep(0.0,.16,max(max(shore,reef),lagoon)));
-    // the reef edge drops off into deep blue; a darker band right outside it
-    col *= 1.0 - 0.09 * smoothstep(0.1, 0.4, reef) * (1.0 - smoothstep(0.6, 0.9, reef)) * (1.0 - inAtoll * 0.6);
-    tone = 0.96 + 0.06 * sn(p * 0.0035 + 3.1);
-  }
-  // foam: a breathing white edge on the beach, and broken surf along the reef
-  float n = sn(vW.xz * 0.08 + vec2(uTime * 0.05, 0.0));
-  float beach = smoothstep(0.80, 0.93, shore + 0.06 * sin(uTime * 1.3 + n * 6.0)) * (1.0 - step(0.995, shore));
-  if (uReal > 1.5 && shore > .65 && dist < 2000.0) { float lace = smoothstep(0.55, 0.85, sn(vW.xz * 0.35 + vec2(uTime * 0.15, -uTime * 0.1)) * sn(vW.xz * 0.9));
-    beach = smoothstep(0.84, 0.95, shore + 0.05 * sin(uTime * 1.1 + n * 6.0)) * (0.55 + 0.45 * lace) * (1.0 - step(0.997, shore)); }
-  float surf = smoothstep(0.62, 0.94, reef) * smoothstep(0.55, 0.8, sn(vW.xz * 0.11 + vec2(0.0, uTime * 0.25))) * 0.75;
-  // Fresnel and wide-scale patches give the ocean depth at grazing angles.
-  float grazing=pow(1.-max(dot(normalize(cameraPosition-vW),nW),0.),4.);
-  col=mix(col,col*vec3(.60,.77,.88),grazing*.32);
-  float windPatch=.88+.20*sn(p0*.012+vec2(uTime*.015,-3.));
-  diffuseColor.rgb = mix(col * tone * windPatch, vec3(0.78, 0.87, 0.89), clamp(beach + surf * 0.85, 0.0, 1.0));
-  if (uOverlay > 0.5) { float edge = min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)); diffuseColor.a = smoothstep(0.01, 0.48, max(max(sm.r, sm.g), sm.b)) * smoothstep(0.0, 0.03, edge);
-    vec2 cuv = vec2((vW.x - uClip.x) / uClip.z, (uClip.y + vW.z) / uClip.w); float cin = min(min(cuv.x, 1.0 - cuv.x), min(cuv.y, 1.0 - cuv.y)) * uClip.z;
-    diffuseColor.a *= 1.0 - smoothstep(-150.0, 50.0, cin); if (diffuseColor.a < 0.01) discard; }`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = mix(0.095, 0.26, smoothstep(300.0, 4000.0, length(vW - cameraPosition))) + .06*sn(vW.xz*.025);   // sharp sun glints near, softer far away`);
-  };
-  m.customProgramCacheKey = () => 'sea-v51';
-  if (map.overlay) { m.transparent = true; m.depthWrite = false; }
-  return m;
-}
-
+// A lightweight independent water shader, with shared texture and time-of-day state.
+Object.assign(SEA,{uSun:{value:SUN_DIR},uSunColor:{value:sun.color},uNight:{value:0},uSky:{value:HORIZON}});
+const OCEAN_FACTORY=createOceanFactory(THREE,SEA);
+function seaMaterial(base,map){return OCEAN_FACTORY.material(map);}
+ 
 // ------------------------------------------------------------------ palms: low-poly, textured, batched into a few draws
 function palmTextures() {
   const bark = document.createElement('canvas'); bark.width = 64; bark.height = 256; let g = bark.getContext('2d');
@@ -605,7 +511,7 @@ function buildPalms(matrices) {
 let OCEAN = null, fx = null, vis = null, PAINT = null, CONTACT = null;
 function buildOcean() {
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
-  const m = seaMaterial(null, { tex: blank, x0: -1e7, y1: -1e7, W: 1, H: 1 }); m.depthWrite = false;
+  const m = seaMaterial(null, { tex: blank, x0: -1e7, y1: -1e7, W: 1, H: 1 }); m.depthWrite = true;
   const g = new THREE.PlaneGeometry(70000, 70000, 1, 1); g.rotateX(-Math.PI / 2);
   OCEAN = new THREE.Mesh(g, m); OCEAN.position.y = WATER_Y - 0.3; OCEAN.renderOrder = -10; OCEAN.frustumCulled = false; scene.add(OCEAN);
 }
@@ -617,17 +523,18 @@ const AR = new RenderBudget();
 let reducedEffects=false;
 function renderResolution() {
   const g=GFX[gfxLevel] || GFX.medium;
-  renderer.setPixelRatio(pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH));
-  resize();
+  const ratio=pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH);
+  if(Math.abs(ratio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(ratio);
 }
 function visualBudget() {
   const g=GFX[gfxLevel] || GFX.medium;
   SEA.uReal.value=Math.max(0,g.water-(reducedEffects?1:0));
-  fx?.setQuality(g.cloud*(reducedEffects?.7:1));
+  fx?.setQuality(Math.min(TOUCH?.56:1,g.cloud*(reducedEffects?.7:1)));
   CONTACT?.setEnabled(gfxLevel!=='low'&&!reducedEffects);
-  if(VEG) VEG.setQuality(reducedEffects?'low':gfxLevel==='ultra'?'high':gfxLevel);
-  if(ATOLLS?.range){ATOLLS.range.detail=g.isl[0]*(reducedEffects?.7:1);ATOLLS.range.group=g.isl[1];}
-  APT_DETAIL=g.apt*(reducedEffects?.75:1);
+  if(VEG) VEG.setQuality(reducedEffects?'low':TOUCH?'medium':gfxLevel==='ultra'?'high':gfxLevel);
+  if(ATOLLS?.range){ATOLLS.range.detail=g.isl[0]*(reducedEffects?.7:1);ATOLLS.range.group=TOUCH?Math.min(g.isl[1],22000):g.isl[1];}
+  APT_DETAIL=Math.min(g.apt,TOUCH?6500:g.apt)*(reducedEffects?.75:1);
+  updateTrafficBudget();
 }
 function adaptRes(ts,target) {
   const elapsed=AR.last?Math.max(0,ts-AR.last):0;
@@ -2190,6 +2097,10 @@ $('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b
 // ---- graphics presets: sharpness, shadows, how far detail is drawn, how much traffic
 const GFX = PROFILES;
 const TRAF = [[0, 0], [3, 6], [6, 12]];
+function updateTrafficBudget(){
+  if(!TRAFFIC)return;const [np,nb]=TRAF[trafLevel];
+  TRAFFIC.setCounts(aiPlanes?Math.min(np,TOUCH?(reducedEffects?1:3):np):0,aiBoats?Math.min(nb,TOUCH?(reducedEffects?2:6):nb):0);
+}
 let gfxLevel = store.get('gfx', 'medium'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000, aiPlanes = store.get('aiPlanes', true), aiBoats = store.get('aiBoats', true);
 if (!GFX[gfxLevel]) gfxLevel='medium';
 function applyGfx(usePresetShadows=false) {
@@ -2203,10 +2114,10 @@ function applyGfx(usePresetShadows=false) {
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
-  const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), gfxLevel==='ultra'?16:gfxLevel==='high'?8:gfxLevel==='medium'?4:1);
+  const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), TOUCH?(gfxLevel==='low'?1:4):gfxLevel==='ultra'?16:gfxLevel==='high'?8:gfxLevel==='medium'?4:1);
   scene.traverse(o=>{if(!o.material)return; for(const m of [].concat(o.material)){for(const key of ['map','normalMap','roughnessMap']){const t=m[key];if(t && t.anisotropy!==aniso){t.anisotropy=aniso;t.needsUpdate=true;}}}});
   visualBudget();
-  if (TRAFFIC) { const [np, nb] = TRAF[trafLevel]; TRAFFIC.setCounts(aiPlanes ? np : 0, aiBoats ? nb : 0); }
+  updateTrafficBudget();
 }
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; AR.reset(); reducedEffects=false; store.set('gfx', gfxLevel); store.set('shadows', GFX[gfxLevel].shadows); applyGfx(true); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
 $('trafChips').onclick = e => { const b = e.target.closest('[data-traf]'); if (!b) return; trafLevel = +b.dataset.traf; store.set('traffic', trafLevel); applyGfx(); renderMenu(); };
@@ -2522,7 +2433,8 @@ function frame(ts) {
     for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down
       const spin = P.actions[P.spec.spin], target = P === ac && flying() && !st.crashed ? (st.engOff ? 0 : st.engStart > 0 ? 0.7 * (1 - st.engStart / 5) : 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2) : 0;
       P.spinTS += (target - P.spinTS) * Math.min(1, dt * (target > P.spinTS ? 1.5 : 0.6)); if (spin) spin.timeScale = P.spinTS < 0.01 ? 0 : P.spinTS;
-      P.mixer.update(dt);
+      if(P===ac||P.root.visible){P.mixer.update(dt+(P.deferredAnimation||0));P.deferredAnimation=0;}
+      else {P.deferredAnimation=(P.deferredAnimation||0)+dt;if(P.deferredAnimation>=.25){P.mixer.update(P.deferredAnimation);P.deferredAnimation=0;}}
       if(P.detailGroup)P.detailGroup.visible=P.root.position.distanceTo(camera.position)<220;
       const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if (P.interior[0] && P.interior[0].visible === far) P.interior.forEach(m => m.visible = !far);
     }
@@ -2538,7 +2450,7 @@ function frame(ts) {
     CONTACT?.update(dt,Object.values(planes),camera,fx?.env.night||0);
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     followSun(focus,flying()&&ac?ac.spec.span:0);
-    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt; SKY.position.copy(camera.position);
+    WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt;SEA.uNight.value=fx?.env.night||0;SEA.uSky.value.copy(scene.fog.color); SKY.position.copy(camera.position);
     for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
     TERMINAL?.update(camera.position);if(view.mode!=='walk')TERMINAL?.updateDoors(null,dt);
@@ -2555,7 +2467,7 @@ function frame(ts) {
     if (MISSIONS) MISSIONS.update(dt); if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
-  if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = !started || (!TOUCH&&gfxLevel!=='medium') || AR.frames%(st.agl>200?4:2)===0;
+  if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = !started || (!TOUCH&&gfxLevel!=='medium') || AR.frames%(st.agl>100?5:3)===0;
   renderer.render(scene, camera);
 }
 renderStart(); frame();

@@ -19,8 +19,8 @@ for(let x=-3900;x<4000;x+=223)for(let z=-3900;z<4000;z+=317){
 assert.ok(index.at(0,0).includes(top));const extra=plane(12000,12000);assert.ok(index.at(12000,12000).includes(extra),'incremental indexing');
 assert.equal(flightNear('wing',40,1000),.3);assert.equal(flightNear('chase',80,400),9.6);assert.equal(flightNear('chase',15,0),1.7999999999999998);
 assert.ok(flightNear('chase',50,400)>5);
-const b=new RenderBudget();assert.ok(b.observeStall(1900,true));assert.equal(b.scale,.85);assert.equal(b.observeStall(10000,true),false);assert.equal(b.observeStall(900,false),false);
-assert.ok(pixelRatio(PROFILES.ultra,1180,820,2,1,true)**2*1180*820<=1600001);
+const b=new RenderBudget();assert.ok(b.observeStall(1900,true));assert.equal(b.scale,.75);assert.equal(b.observeStall(10000,true),true);assert.equal(b.scale,.55);assert.equal(b.observeStall(900,false),false);
+assert.ok(pixelRatio(PROFILES.ultra,1180,820,2,1,true)**2*1180*820<=1250001);
 
 // Canvas contract for the texture painters and vegetation atlas. The renderer's
 // shader hooks are invoked separately below using the actual Three shader library.
@@ -50,5 +50,5 @@ const html=fs.readFileSync('index.html','utf8');
 assert.match(html,/ground.push\(flat\(F.island,0,surface\)\)/);
 assert.doesNotMatch(html,/flat\(r, 0\.03/);
 assert.match(html,/GROUND_INDEX.at\(x,z\)/);
-assert.match(html,/v5\.1\.0/);
+assert.match(html,/scenery-v51\.js/);
 console.log('v5.1: spatial index equals full raycasts, camera depth, single terrain, canopy/mask hooks, incremental vegetation lifecycle, stall response and pixel cap passed.');

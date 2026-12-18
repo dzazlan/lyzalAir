@@ -4,7 +4,7 @@ for(const p of Object.values(PROFILES)){
  for(const [w,h] of [[1180,820],[820,1180],[1366,1024],[1920,1080]]){
    const r=pixelRatio(p,w,h,2,1,true);
    assert.ok(r<=2);
-   assert.ok(w*h*r*r<=Math.min(p.pixels,2200000)+1);
+   assert.ok(w*h*r*r<=Math.min(p.pixels,1250000)+1);
    assert.ok(pixelRatio(p,w,h,2,.55,true)<=r);
  }
 }
@@ -16,14 +16,14 @@ for(const hz of [60,90,120]){
 const b=new RenderBudget();
 for(let t=50;t<16000;t+=50)b.sample(t,30);
 assert.equal(b.scale,.55);
-for(let t=16000;t<135000;t+=1000/30)b.sample(t,30);
+for(let t=16000;t<230000;t+=1000/30)b.sample(t,30);
 assert.equal(b.scale,1);
-b.sample(200000,30);
+b.sample(300000,30);
 assert.equal(b.scale,1);
 b.reset();assert.equal(b.frames,0);assert.equal(b.scale,1);
 assert.equal(targetFPS(PROFILES.high,true),30);
 assert.equal(targetFPS(PROFILES.ultra,true),30);
-assert.equal(targetFPS(PROFILES.low,true),60);
+assert.equal(targetFPS(PROFILES.low,true),30);
 assert.equal(targetFPS(PROFILES.high,false),60);
 for(let t=50;t<17000;t+=50){b.sample(t,60);b.observeCadence(50,60,true);}
 assert.equal(b.target(60,true),30,'sustained tablet overload falls back to 30 FPS');

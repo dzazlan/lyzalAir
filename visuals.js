@@ -3,7 +3,7 @@
 // Changes only materials and adds a few decorative meshes; coordinates, physics and controls are untouched.
 import { createTextureFactory } from './TextureFactory.js?v=5.1.0';
 
-import { canopyTile,paintAirportGround } from './scenery-v51.js?v=5.3.0';
+import { canopyTile,paintAirportGround } from './scenery-v51.js?v=5.5.0';
 
 export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND, groups = [] }) {
   const TF = createTextureFactory(THREE, renderer), T = TF.T;
@@ -26,15 +26,15 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
       float seam_=1.-smoothstep(.001,.005,edge_);float slab_=wn_(floor((vWP_.xz+vec2(2.7,4.2))/5.5));
       diffuseColor.rgb*=(.92+.14*slab_)*(1.-.30*seam_);
       ` }],
-    Grass: [T.grass, 7, { roughness:.97,baseColor:'#eee9d8',photoTile:2.2,bumpScale:.09,key:'grass', extra: `
+    Grass: [T.grass, 7, { roughness:.97,baseColor:'#b7e6a4',photoTile:2.2,bumpScale:.09,key:'grass', extra: `
         { // airport grass: mowing stripes, dry patches, lush darker clumps
           float d_ = length(vWP_ - cameraPosition), det_ = 1.0 - smoothstep(150.0, 2500.0, d_);
           float stripe_ = smoothstep(0.25,0.75,fract(vWP_.x / 14.0)) * 0.04 * (1.0 - smoothstep(600.0, 4000.0, d_));
           float dry_ = smoothstep(0.55, 0.8, wn_(vWP_.xz * 0.012) * 0.7 + wn_(vWP_.xz * 0.05) * 0.3);
           float lush_ = smoothstep(0.6, 0.85, wn_(vWP_.xz * 0.03 + 9.0));
           diffuseColor.rgb *= 1.0 - stripe_;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.12, 0.62), dry_ * 0.7);
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.85, 0.62), lush_ * 0.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.04, 0.78), dry_ * 0.35);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 1.02, 0.76), lush_ * 0.5);
           diffuseColor.rgb *= 0.85 + 0.25 * wn_(vWP_.xz * 0.07);
           diffuseColor.rgb *= 0.94 + 0.10 * wn_(vWP_.xz * 0.9) * det_;
         }` }], Sand: [T.sand, 6, { roughness:.94,baseColor:'#fff8e8',photoTile:2.8,bumpScale:.06 }], FND_Sand: [T.sand, 6, { roughness:.96,baseColor:'#fff8e8',photoTile:2.8,bumpScale:.06 }], FND_Beach: [T.sand, 5, { roughness:.96,baseColor:'#fff8e8',photoTile:2.5,bumpScale:.06 }],

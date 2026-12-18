@@ -12,5 +12,5 @@ assert.equal(propStrikes(p,new T.Vector3(0,1,0),2).length,0);
 const html=fs.readFileSync('index.html','utf8'),fx=fs.readFileSync('fx.js','utf8'),sc=fs.readFileSync('scenery-v51.js','utf8');
 assert.match(html,/if\(belly&&!water\)/);assert.match(html,/strikePropellers\(ac/);assert.match(html,/st\.bellySlide\)return toast/);
 assert.doesNotMatch(fx,/discMat|discTex|fx\.discs/);assert.match(fx,/scrapeAcc/);assert.match(sc,/mask\.b/);
-assert.match(JSON.parse(fs.readFileSync('release.json')).version,/^5\.(?:3|4)\.[01]$/);
+assert.match(JSON.parse(fs.readFileSync('release.json')).version,/^5\.(?:3|4|5)\.[01]$/);
 console.log('Gear-up rollout 45 m/s:',a,'; 30/120 Hz consistent, no reversal, zero stationary wear, correct prop contacts, no synthetic discs.');

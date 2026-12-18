@@ -20,7 +20,7 @@ assert.ok(index.at(0,0).includes(top));const extra=plane(12000,12000);assert.ok(
 assert.equal(flightNear('wing',40,1000),.3);assert.equal(flightNear('chase',80,400),9.6);assert.equal(flightNear('chase',15,0),1.7999999999999998);
 assert.ok(flightNear('chase',50,400)>5);
 const b=new RenderBudget();assert.ok(b.observeStall(1900,true));assert.equal(b.scale,.75);assert.equal(b.observeStall(10000,true),true);assert.equal(b.scale,.55);assert.equal(b.observeStall(900,false),false);
-assert.ok(pixelRatio(PROFILES.ultra,1180,820,2,1,true)**2*1180*820<=1250001);
+assert.ok(pixelRatio(PROFILES.ultra,1180,820,2,1,true)**2*1180*820<=1800001);
 
 // Canvas contract for the texture painters and vegetation atlas. The renderer's
 // shader hooks are invoked separately below using the actual Three shader library.
@@ -37,7 +37,7 @@ const mat=new T.MeshStandardMaterial(), grass=new T.Texture(), sand=new T.Textur
 paintAirportGround(T,mat,mask,grass,sand,canopy);
 const sh={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
 mat.onBeforeCompile(sh);assert.equal(sh.uniforms.uLandMask.value,mask.tex);assert.equal(sh.uniforms.uLandGrass.value,grass);
-assert.match(sh.fragmentShader,/mix\(grass,crowns/);assert.match(sh.vertexShader,/vLandWorld=/);
+assert.match(sh.fragmentShader,/mix\(grass\*vec3/);assert.match(sh.vertexShader,/vLandWorld=/);
 const scene=new T.Scene();const veg=initVegetation({THREE:T,scene,uTime:{value:0}});
 const ring=[[-100,-100],[100,-100],[100,100],[-100,100],[-100,-100]];
 veg.addChunk('test',[{shape:ring,veg:[ring],height:()=>0.1,kind:'airport',airport:true}],0,0,150);

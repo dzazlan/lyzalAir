@@ -47,7 +47,7 @@ for(const m of airport.children){
   assert.ok(shader.uniforms.uWScale.value>0);assert.match(shader.fragmentShader,/vWP_/);
  }
 }
-assert.equal(airport.children[0].material.color.getHexString(),'eee9d8');
+assert.equal(airport.children[0].material.color.getHexString(),'b7e6a4');
 const airShader={uniforms:{},vertexShader:Real.ShaderLib.standard.vertexShader,fragmentShader:Real.ShaderLib.standard.fragmentShader};
 livery.onBeforeCompile(airShader);assert.equal(airShader.uniforms.originalLivery.value,42);assert.match(airShader.fragmentShader,/airGrain_/);assert.equal(livery.customProgramCacheKey(),'original-livery:v5-air-paint');
 const cscene=new T.Scene(),cam=new T.PerspectiveCamera(),air={root:new T.Group(),spec:{span:19.8},noseZ:10,gearH:2};

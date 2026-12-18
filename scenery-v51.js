@@ -79,9 +79,9 @@ export function paintAirportGround(THREE,m,mask,grass,sand,canopy){
       vec3 sand=texture2D(uLandSand,p*.34).rgb;
       vec3 grass=texture2D(uLandGrass,p*.28).rgb;
       vec3 crowns=texture2D(uLandCanopy,p*.018).rgb;
-      vec3 ground=mix(grass,crowns*1.25,aerial*.86);
+      vec3 ground=mix(grass*vec3(.8,1.24,.75),crowns*1.35,aerial*.86);
       float interior=smoothstep(.12,.85,mask.b);
-      vec3 turf=grass*vec3(1.13,1.06,.84);
+      vec3 turf=mix(grass*vec3(.79,1.27,.65),vec3(.14,.36,.09),.32);
       float mowing=.95+.05*smoothstep(-.18,.18,sin(p.x*.095+p.y*.018));
       turf*=mowing*(.87+.26*texture2D(uLandCanopy,p*.003).g);
       diffuseColor.rgb=mix(mix(sand,turf,interior),ground,forest);

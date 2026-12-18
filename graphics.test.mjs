@@ -4,7 +4,7 @@ for(const p of Object.values(PROFILES)){
  for(const [w,h] of [[1180,820],[820,1180],[1366,1024],[1920,1080]]){
    const r=pixelRatio(p,w,h,2,1,true);
    assert.ok(r<=2);
-   assert.ok(w*h*r*r<=Math.min(p.pixels,1250000)+1);
+   assert.ok(w*h*r*r<=Math.min(p.pixels,1800000)+1);
    assert.ok(pixelRatio(p,w,h,2,.55,true)<=r);
    assert.ok(pixelRatio(p,w,h,2,.55,true)>=Math.min(1,r)-1e-9);
  }

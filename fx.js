@@ -11,14 +11,14 @@ export function initFX(ctx) {
   const v3 = () => new THREE.Vector3();
   const tmp = v3(), tmp2 = v3();
   const env = {
-    hour: store.get('tod', 16.25), clouds: store.get('clouds', 'scattered'), windKt: store.get('windKt', 10), windFrom: 60,
+    hour: store.get('tod', 10.5), clouds: store.get('clouds', 'scattered'), windKt: store.get('windKt', 10), windFrom: 60,
     lights: Object.assign({ nav: true, beacon: true, strobe: true, landing: true }, store.get('lights', {})),
     night: 0, sunElev: 50, time: 0,
   };
 
   // ------------------------------------------------------------ sky dome: sky colours, sun disc and glow, moon and stars
   const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
+    side: THREE.BackSide, depthWrite: false, fog: false, toneMapped:false,
     uniforms: { uSunDir: { value: v3() }, uMoonDir: { value: v3() }, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
                 uSunCol: { value: new THREE.Color() }, uNight: { value: 0 }, uTime: { value: 0 }, uSunVis: { value: 1 } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -58,8 +58,8 @@ export function initFX(ctx) {
     [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.15 }],
     [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
     [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
-    [25, { z: '#3275b7', h: '#b8d3e4', s: '#ffe0b7', si: 2.55, hs: '#c6dff4', hg: '#867967', hi: 0.75, ex: 0.96 }],
-    [70, { z: '#286ab0', h: '#a8cce4', s: '#fff2df', si: 2.65, hs: '#bad9ee', hg: '#737e65', hi: 0.85, ex: 0.94 }],
+    [25, { z: '#328fe2', h: '#c1e6fa', s: '#fff4e4', si: 2.75, hs: '#e0f3ff', hg: '#95a694', hi: 1.36, ex: 1.15 }],
+    [70, { z: '#2088de', h: '#bce8fa', s: '#fff9ed', si: 2.85, hs: '#e4f5ff', hg: '#a0af96', hi: 1.48, ex: 1.18 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -110,7 +110,7 @@ export function initFX(ctx) {
     hemi.color.copy(k.hs); hemi.groundColor.copy(k.hg); hemi.intensity = k.hi;
     // Keep shadows readable without washing out each surface. The environment
     // supplies indirect fill; contrast comes from the directional sun.
-    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * (ctx.compact?1.1:.72);
+    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * (ctx.compact?1.18:.85);
     scene.environmentIntensity=.72+.15*env.night;
     scene.fog.color.copy(k.h); fogBase.copy(k.h);
     skyMat.uniforms.uSunDir.value.copy(dir); skyMat.uniforms.uMoonDir.value.copy(moon);
@@ -119,7 +119,7 @@ export function initFX(ctx) {
     glare.material.opacity = Math.max(0, Math.min(1, (elev + 1) / 6)) * 0.9; glare.material.color.copy(k.s);
     for (const m of glassMats) { m.emissive.set('#ffd28a'); m.emissiveIntensity = env.night * 1.4; }
     cloudMat.uniforms.uSun.value.copy(k.s).multiplyScalar(Math.min(1.3, k.si / 2.2)); cloudMat.uniforms.uAmb.value.copy(k.hs).multiplyScalar(k.hi * 0.72);
-    glowMat.uniforms.uBright.value = 0.35 + env.night * 0.9;
+    glowMat.uniforms.uBright.value = 0.16 + env.night * 1.1;
     refreshEnv(k, dir);
   }
 
@@ -385,7 +385,7 @@ export function initFX(ctx) {
   }
   const SMOKE = new THREE.Color(0.85, 0.85, 0.85), SPRAY = new THREE.Color(0.95, 0.98, 1);
   const SCRAPE=new THREE.Color(.25,.24,.23), SPARK=new THREE.Color(1,.59,.15);
-  let wasGround = true, lastVy = 0, sprayAcc = 0, scrapeAcc=0;
+  let wasGround = true, lastVy = 0, sprayAcc = 0, scrapeAcc=0, skidAcc=0;
   const scrapePos=v3(),scrapeVel=v3();
   function updateParticles(dt) {
     const ac = ctx.ac(), st = ctx.st;
@@ -409,6 +409,10 @@ export function initFX(ctx) {
           emit(scrapePos,scrapeVel,spark?.13:.65,spark?-.05:1.8,spark?.35:.95,spark?.95:.48,spark?SPARK:SCRAPE,spark?9.81:-.3);
         }
       }else scrapeAcc=0;
+      if(st.ground&&!st.bellySlide&&!st.surfWater&&!st.crashed&&st.skid>1.8&&spd>8){
+        skidAcc+=dt*Math.min(12,st.skid*2);
+        while(skidAcc>=1){skidAcc--;const p=scrapePos.copy(ac.root.position).addScaledVector(fwd,-ac.noseZ*.15).addScaledVector(side,(Math.random()-.5)*ac.spec.span*.22);p.y=ctx.groundAt(p.x,p.z).y+.2;scrapeVel.copy(st.vel).multiplyScalar(.12);scrapeVel.y=.6;emit(p,scrapeVel,.55,2.1,.8,.42,SMOKE);}
+      }else skidAcc=0;
       if (ac.spec.sea && st.surfWater && st.ground && !st.crashed && spd > 4) {                                                         // spray off the floats
         sprayAcc += dt * Math.min(40, spd * 1.2);
         while (sprayAcc > 1) { sprayAcc--; const sgn = Math.random() < 0.5 ? -1 : 1;

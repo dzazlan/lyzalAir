@@ -4,7 +4,7 @@
 import { mergeGeometries } from './lib/jsm/utils/BufferGeometryUtils.js';
 
 export function buildAtolls(ctx) {
-  const { THREE, scene, world, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, veg: VEGS } = ctx;
+  const { THREE, scene, world, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, makeSurf, veg: VEGS } = ctx;
   const W2T = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
   const mats = {
     sand: Object.assign(new THREE.MeshStandardMaterial({ color: '#eadfbd', roughness: 0.92 }), { name: 'FND_Sand' }),
@@ -45,7 +45,7 @@ export function buildAtolls(ctx) {
     const n = ring.length, cx = ring.reduce((s_, p) => s_ + p[0], 0) / n, cy = ring.reduce((s_, p) => s_ + p[1], 0) / n;
     const pos = [], colr = [], idx = []; const vegR = I.veg || [], townR = I.town;
     const L_ = c => c.map(v => Math.pow(v, 2.2));   // colours below are screen colours; the renderer wants linear light
-    const sandC = L_([0.88, 0.84, 0.74]), floorA = L_([0.24, 0.33, 0.13]), floorB = L_([0.33, 0.43, 0.17]), grassC = L_([0.5, 0.62, 0.26]), soilC = L_([0.38, 0.31, 0.2]), townC = L_([0.82, 0.78, 0.66]);
+    const sandC = L_([0.88, 0.84, 0.74]), floorA = L_([0.29, 0.49, 0.19]), floorB = L_([0.39, 0.58, 0.24]), grassC = L_([0.48, 0.72, 0.30]), soilC = L_([0.38, 0.31, 0.2]), townC = L_([0.82, 0.78, 0.66]);
     let rows = 0;
     for (const d of LEVELS) {
       for (let i = 0; i < n; i++) {
@@ -214,6 +214,7 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     G.updateMatrixWorld(true);
     // the atoll's lagoon water
+    if(makeSurf)G.add(makeSurf(A.islands.map(I=>I.shape||I.island)));
     const map = atollSeaMap(A);
     const lg = new THREE.PlaneGeometry(map.W, map.H); lg.rotateX(-Math.PI / 2);
     const sea = new THREE.Mesh(lg, seaMaterial(null, map)); sea.position.copy(W2T(map.x0 + map.W / 2, map.y1 - map.H / 2, WATER_Y)); sea.receiveShadow = false; sea.renderOrder = -6; scene.add(sea);

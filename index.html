@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v5.4.0</div>
+        <div id="buildVersion">v5.5.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -284,17 +284,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </script>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { initFX } from './fx.js?v=5.4.0';
-import { applySurfaces } from './visuals.js?v=5.3.0';
+import { initFX } from './fx.js?v=5.5.0';
+import { applySurfaces } from './visuals.js?v=5.5.0';
 import { initPaint } from './paint.js';
-import { buildAtolls } from './islands.js?v=5.1.0';
+import { buildAtolls } from './islands.js?v=5.5.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js?v=5.2.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
-import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.3.0';
+import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.5.0';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
-import { createOceanFactory } from './ocean-v52.js?v=5.3.0';
+import { createOceanFactory } from './ocean-v52.js?v=5.5.0';
+import { surfFactory } from './shore-surf.js?v=5.5.0';
+import { surfaceGrip,tireStep } from './ground-roll.js?v=5.5.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
 import { refit } from './fleet.js?v=4.2.1';
@@ -306,8 +308,8 @@ import { addAirframeDetail } from './airframe-detail.js?v=4.2.1';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=5.1.0';
 import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
 import { initContactShadows } from './cinematic.js?v=5.4.0';
-import { obstacleIndex, tabletLimits } from './stability.js?v=5.4.0';
-import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.4.0';
+import { obstacleIndex, tabletLimits } from './stability.js?v=5.5.0';
+import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.5.0';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
 import { computeBoundsTree, acceleratedRaycast } from './lib/bvh/index.module.js';
@@ -340,7 +342,7 @@ const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to g
 // ------------------------------------------------------------------ renderer, scene
 const canvas = $('c');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>1;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, alpha: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio(PROFILES.medium, innerWidth, innerHeight, devicePixelRatio, 1, TOUCH));   // iPads: a little softer, much lighter on memory
 let contextLost = false, renderFailed=false, restoredCount=0;
 const recovery=document.createElement('div');
@@ -368,7 +370,7 @@ canvas.addEventListener('webglcontextrestored', () => {
     actx?.resume().catch(()=>{});toast('Graphics recovered — flight resumed',1800);
   }catch(e){console.error('Graphics recovery',e);showRecovery('Graphics could not recover. Reload the game.');}
 });
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = !TOUCH && store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
@@ -461,6 +463,7 @@ function seaMap(shore) {
 // A lightweight independent water shader, with shared texture and time-of-day state.
 Object.assign(SEA,{uSun:{value:SUN_DIR},uSunColor:{value:sun.color},uNight:{value:0},uSky:{value:HORIZON}});
 const OCEAN_FACTORY=createOceanFactory(THREE,SEA);
+const makeSurf=surfFactory(THREE,SEA,WATER_Y);
 function seaMaterial(base,map){return OCEAN_FACTORY.material(map);}
  
 // ------------------------------------------------------------------ palms: low-poly, textured, batched into a few draws
@@ -542,7 +545,8 @@ const AR = new RenderBudget();
 let reducedEffects=false;
 function renderResolution() {
   const g=GFX[gfxLevel] || GFX.medium;
-  const ratio=pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH);
+  const normalRatio=pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH);
+  const ratio=TOUCH&&restoredCount>0?Math.min(normalRatio,Math.sqrt(1350000/Math.max(1,innerWidth*innerHeight))):normalRatio;
   if(Math.abs(ratio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(ratio);
 }
 addEventListener('resize',renderResolution);
@@ -576,7 +580,7 @@ async function loadWorld() {
   WORLD = await fetch('world.json').then(r => r.json()).catch(() => null); if (!WORLD) return;
   for (const F of WORLD.airports) { APTS.push(F); buildAirportIsland(F); F.detail.forEach(o => o.visible = false); F.group.visible = false; await new Promise(r => setTimeout(r, 0)); }
   getVEG();
-  try { ATOLLS = buildAtolls({ THREE, scene, world: WORLD, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, veg: VEG }); } catch (e) { console.error('atolls', e); }
+  try { ATOLLS = buildAtolls({ THREE, scene, world: WORLD, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, makeSurf, veg: VEG }); } catch (e) { console.error('atolls', e); }
 }
 function runwayTexture(R) {
   const W = 128, H = 4096, mpx = R.length / H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -682,7 +686,7 @@ function buildAirportIsland(F) {
   const world = r => r.map(([x, y]) => [x + F.origin_X, y + F.origin_Y]);
   const map = seaMap({ shore: [world(F.island)], reef: [world(F.lagoon)] });
   const lg = new THREE.PlaneGeometry(map.W, map.H); lg.rotateX(-Math.PI / 2);
-  map.overlay = true; const lagoon = new THREE.Mesh(lg, seaMaterial(null, map)); lagoon.position.copy(B2T(map.x0 + map.W / 2, map.y1 - map.H / 2, WATER_Y)); lagoon.receiveShadow = false; lagoon.renderOrder = -5; scene.add(lagoon); F.lagoonMesh = lagoon;
+  map.overlay = true; const lagoon = new THREE.Mesh(lg, seaMaterial(null, map)); lagoon.position.copy(B2T(map.x0 + map.W / 2, map.y1 - map.H / 2, WATER_Y)); lagoon.receiveShadow = false; lagoon.renderOrder = -5; scene.add(lagoon); F.lagoonMesh = lagoon; G.add(makeSurf([F.island]));
 }
 
 async function loadAirport(onp) {
@@ -691,7 +695,7 @@ async function loadAirport(onp) {
   airport = g.scene; scene.add(airport);
   const shore = await fetch('shore.json').then(r => r.json()).catch(() => null);
   const map = shore ? seaMap(shore) : null;
-  if (map) map.overlay = true;   // the open ocean is drawn underneath; this only adds Velana's beaches, lagoon and reef
+  if (map) { map.overlay = true; scene.add(makeSurf(shore.shore)); }   // the open ocean is drawn underneath; this only adds Velana's beaches, lagoon and reef
   // old one-object-per-palm trees are swapped for batched low-poly palms
   airport.updateMatrixWorld(true);
   const palms = []; airport.traverse(o => { if (/^Palm_\d+/.test(o.name) && !/^Palm_\d+/.test(o.parent?.name || '')) palms.push(o); });
@@ -821,7 +825,7 @@ function groundAt(x, z, fromY = 400) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = fromY + 50;
   const h = ray.intersectObjects(GROUND_INDEX.at(x,z), false)[0];
   if (!h || h.point.y < WATER_Y + 0.05) return { y: WATER_Y, water: true };
-  return { y: h.point.y, water: false };
+  return { y: h.point.y, water: false, surface: h.object.material?.name || h.object.name };
 }
 
 // ------------------------------------------------------------------ aircraft
@@ -968,7 +972,7 @@ function parkAtStand(P) {
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) { st.bellySlide=false; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function setPose(pos, headingDeg, ground = true) { st.bellySlide=false; st.skid=0; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
@@ -1424,7 +1428,7 @@ function physics(dt, inp) {
   windAt(fx && fx.env, st.t, st.agl || 0, WIND);
   const VA = tmp2.copy(st.vel).sub(WIND), V = VA.length();     // airspeed: what the wings feel
   st.ias = V;
-  const surfY = (() => { const g = groundAt(st.pos.x, st.pos.z, st.pos.y + 3); st.surfWater = g.water; return g.y; })();
+  const surfY = (() => { const g = groundAt(st.pos.x, st.pos.z, st.pos.y + 3); st.surfWater = g.water; st.surface=g.surface; return g.y; })();
   st.water=ac.water=onFloats(st,ac);
   if(!st.water)st.floatMotion=null;
   const damage=damageState(ac);
@@ -1434,7 +1438,7 @@ function physics(dt, inp) {
   if (st.ground) {
     // --- on wheels or floats
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
-    let u = st.vel.dot(fh);
+    let u = st.vel.dot(fh); const initialU=u;
     const uA = u - WIND.dot(fh);                                    // airspeed along the runway (a headwind helps)
     const a = st.pitch, CL = clAt(a)*(1-.45*(damageState(ac).wingL+damageState(ac).wingR)), qd = 0.5 * RHO * uA * uA, L = qd * s.S * CL * Math.sign(uA || 1);
     const N = Math.max(0, W - L);
@@ -1444,11 +1448,11 @@ function physics(dt, inp) {
     if(belly&&!water){
       if(!st.bellySlide){st.bellySlide=ac.bellySlide=true;st.engOff=true;st.thr=0;st.rev=false;}
       st.thr=0;st.rev=false;st.engOff=true;st.abActive=false;st.rollout=null;
-      const slide=skidStep(Math.max(0,u),N/m,dt);
+      const speed=Math.hypot(st.vel.x,st.vel.z),slide=skidStep(speed,N/m,dt);
       const steer=Math.max(-1,Math.min(1,inp.rud-inp.x));
       st.yaw+=steer*Math.min(.075,slide.speed*.0025)*dt;
       st.pitch+=(0-st.pitch)*Math.min(1,dt*3.2);
-      st.vel.set(Math.sin(st.yaw),0,Math.cos(st.yaw)).multiplyScalar(slide.speed);
+      st.vel.y=0; st.vel.multiplyScalar(speed>0?slide.speed/speed:0); st.skid=slide.speed;
       st.pos.addScaledVector(st.vel,dt);
       st.q.setFromEuler(new THREE.Euler(-st.pitch,st.yaw,0,'YXZ'));
       st.pos.y=surfY+H;strikePropellers(ac,tmp.set(0,1,0).applyQuaternion(qi.copy(st.q).invert()),slide.speed);st.vs=0;st.stall=false;st.separation=st.buffet=0;
@@ -1458,7 +1462,8 @@ function physics(dt, inp) {
     }
     let F = thrustN(Math.abs(uA)) - qd * s.S * (s.cd0 + s.k * CL * CL + 0.05 * st.flaps / 3 + 0.015) * Math.sign(uA);
     const vrM = s.vr / KT, hump = Math.exp(-(((Math.abs(u) - 0.42 * vrM) / (0.2 * vrM)) ** 2));
-    const mu = water ? 0.05 + 0.2 * hump : belly ? .30 : .018 + .09*damage.gear**2;          // floats: drag hump, then up on the step
+    const grip=surfaceGrip(st.surface,water);
+    const mu = water ? 0.05 + 0.2 * hump : grip.rolling + .09*damage.gear**2;          // floats: drag hump, then up on the step
     F -= mu * N * Math.sign(u);
     if (inp.brake && !water) F -= 0.45 * N * Math.sign(u);
     else if (st.abActive && !water && u > 0.5) {                     // autobrake: hold the chosen deceleration
@@ -1486,7 +1491,8 @@ function physics(dt, inp) {
     const vr = s.vr / KT;
     if (pull > 0.1 && uA > 0.85 * vr) st.pitch = Math.min(11 * D2R, st.pitch + 4 * D2R * pull * dt);
     else st.pitch = Math.max(0, st.pitch - 3 * D2R * dt);
-    st.vel.copy(fh).multiplyScalar(u);
+    const roll=tireStep(st.vel.x,st.vel.z,st.yaw,u-initialU,N/m,grip.grip*(1-.55*damage.gear),dt);
+    st.vel.set(roll.x,0,roll.z);st.skid=roll.slip;
     st.pos.addScaledVector(st.vel, dt);
     if (water) {
       const pose = wavePose(waterHeight, st.pos.x, st.pos.z, SEA.uTime.value, st.yaw,
@@ -1588,7 +1594,7 @@ function physics(dt, inp) {
     + (damage.engineL-damage.engineR)*.16*(st.eng?.n??0);
   if (Math.abs(inp.rud) > 0.02) {   // rudder: a flat turn, the nose and the flight path swing round together, no bank
     const yq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inp.rud * (1-damage.tail) * 0.16 * Math.min(1, eff) * dt);
-    st.q.premultiply(yq); st.vel.applyQuaternion(yq);
+    st.q.premultiply(yq);
   }
   st.w.lerp(new THREE.Vector3(-qRate, rRate, pRate), Math.min(1, dt * 6));
   const wl = st.w.length();
@@ -1640,7 +1646,7 @@ function physics(dt, inp) {
       st.pos.y=surfY+ac.bellyProfile.height;
       st.abActive=false;st.rollout=null;
     }
-    st.vel.copy(fh).multiplyScalar(uTd);
+    st.vel.y=0; st.skid=lateral.length();
     toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
 }
@@ -2173,7 +2179,7 @@ function applyGfx(usePresetShadows=false) {
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
-  const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), TOUCH?(gfxLevel==='low'?1:4):gfxLevel==='ultra'?16:gfxLevel==='high'?8:gfxLevel==='medium'?4:1);
+  const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), TOUCH?(gfxLevel==='low'?2:8):gfxLevel==='ultra'?16:gfxLevel==='high'?8:gfxLevel==='medium'?4:1);
   scene.traverse(o=>{if(!o.material)return; for(const m of [].concat(o.material)){for(const key of ['map','normalMap','roughnessMap']){const t=m[key];if(t && t.anisotropy!==aniso){t.anisotropy=aniso;t.needsUpdate=true;}}}});
   visualBudget();
   updateTrafficBudget();
@@ -2578,7 +2584,7 @@ const allReady = (async () => {
     fx = initFX({ THREE, scene, camera, renderer, sun, hemi, compact:TOUCH, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND: APTS, groundAt, SUN_DIR, extraLights,
       ac: () => ac, flying, st, planes: () => Object.values(planes) });
   } catch (e) { console.error('fx', e); }
-  CONTACT=initContactShadows({scene,groundAt});window.__v5Graphics=()=>({fps:AR.fps,resolutionScale:AR.scale,target:AR.target(targetFPS(GFX[gfxLevel],TOUCH),TOUCH),reducedEffects,pixelRatio:renderer.getPixelRatio(),shadowMaps:renderer.shadowMap.enabled,contextLost,renderFailed,restoredCount,materials:vis?.authored||[],contact:CONTACT.stats(),gpu:renderer.info.render,memory:renderer.info.memory});
+  CONTACT=initContactShadows({scene,groundAt});window.__v5Graphics=()=>({fps:AR.fps,resolutionScale:AR.scale,target:AR.target(targetFPS(GFX[gfxLevel],TOUCH),TOUCH),reducedEffects,pixelRatio:renderer.getPixelRatio(),shadowMaps:renderer.shadowMap.enabled,antialias:renderer.getContext().getContextAttributes()?.antialias,contextLost,renderFailed,restoredCount,materials:vis?.authored||[],contact:CONTACT.stats(),gpu:renderer.info.render,memory:renderer.info.memory});
   try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
   OBSTACLES.refresh(); applyGfx(); loadReady = true; prog(1);

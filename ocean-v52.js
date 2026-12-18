@@ -53,7 +53,7 @@ void main(){
   vec3 halfVector=normalize(v+uSun);
   float gloss=pow(max(dot(n,halfVector),0.),mix(40.,110.,nearWave));
   col+=uSunColor*gloss*(.09+nearWave*.40)*(1.-uNight*.9);
-  float foam=smoothstep(.82,.98,mask.r)*(1.-smoothstep(.985,1.,mask.r))*(.42+.45*a.b);
+  float foam=smoothstep(.60,.85,mask.r)*(1.-smoothstep(.91,1.,mask.r))*.25*smoothstep(.45,.8,a.b);
   float breaks=reef*smoothstep(.64,.83,a.b)*nearWave*.12;
   col=mix(col,vec3(.69,.86,.83),clamp(foam+breaks,0.,.48));
   col*=mix(1.,.16,uNight);
@@ -101,8 +101,8 @@ export function createOceanFactory(T,state){
   const wave=waveTexture(T);
   function material(map){
     const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),...state,uWave:{value:wave},uMap:{value:map.tex},uBox:{value:new T.Vector4(map.x0,map.y1,map.W,map.H)},
-      uOverlay:{value:map.overlay?1:0},uDeep:{value:new T.Color('#064b78')},uReef:{value:new T.Color('#159fae')},uShallow:{value:new T.Color('#9ae8cd') }};
-    return new T.ShaderMaterial({name:'LyzalOcean52',uniforms,vertexShader:OCEAN_VERT,fragmentShader:OCEAN_FRAG,fog:true,transparent:!!map.overlay,depthWrite:!map.overlay});
+      uOverlay:{value:map.overlay?1:0},uDeep:{value:new T.Color('#075991')},uReef:{value:new T.Color('#04a9bc')},uShallow:{value:new T.Color('#91f0d6') }};
+    return new T.ShaderMaterial({name:'LyzalOcean52',uniforms,vertexShader:OCEAN_VERT,fragmentShader:OCEAN_FRAG,fog:true,toneMapped:false,transparent:!!map.overlay,depthWrite:!map.overlay});
   }
   return {material,wave};
 }

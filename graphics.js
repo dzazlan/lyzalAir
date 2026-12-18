@@ -2,7 +2,7 @@
 // Simulation time is independent of render cadence.
 export const PROFILES = {
   low:    {pr:1,    shadows:false,map:512, isl:[3500,18000],apt:6000, water:0,cloud:.55, fps:60,pixels:1350000},
-  medium: {pr:1.35, shadows:true,map:1024,isl:[6000,26000],apt:9000, water:1,cloud:.8, fps:30,pixels:2100000},
+  medium: {pr:1.45, shadows:true,map:1024,isl:[6000,26000],apt:9000, water:1,cloud:.8, fps:30,pixels:2100000},
   high:   {pr:1.75, shadows:true,map:1536,isl:[8500,30000],apt:10500,water:2,cloud:1, fps:60,pixels:3500000},
   ultra:  {pr:2.0,  shadows:true,map:2048,isl:[10000,34000],apt:12500,water:2,cloud:1,fps:60,pixels:4500000}
 };
@@ -10,7 +10,7 @@ export const PROFILES = {
 // repeatedly forcing a 60 FPS high/ultra cadence and lowering resolution.
 export function targetFPS(profile,touch=false){return touch?30:profile.fps;}
 export function pixelRatio(profile, width, height, dpr, scale=1, touch=false) {
-  const limit=touch?Math.min(profile.pixels,1250000):profile.pixels;
+  const limit=touch?Math.min(profile.pixels,1800000):profile.pixels;
   const base=Math.min(dpr,profile.pr,Math.sqrt(limit/Math.max(1,width*height)));
   // Tablet resolution stays fixed. Adaptive scale controls scene detail instead.
   return Math.max(.3,touch?base:base*scale);

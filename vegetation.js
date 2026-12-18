@@ -5,7 +5,8 @@
 // Wind sways fronds and leaves in the vertex shader.
 export function initVegetation(ctx) {
   const { THREE, scene, uTime, exclude = () => false } = ctx;
-  const D = { near: 210, mid: 1500, far: 7500, bush: 150, ground: 130 };     // level-of-detail distances (m), scaled by quality
+  const compact=!!ctx.compact;
+  const D = compact?{near:65,mid:750,far:4000,bush:75,ground:65}:{ near: 210, mid: 1500, far: 7500, bush: 150, ground: 130 };     // level-of-detail distances (m), scaled by quality
   let Q = 1, groundOn = true;
 
   // ------------------------------------------------------------ texture atlas: bark | palm frond | fern | grass
@@ -234,6 +235,7 @@ export function initVegetation(ctx) {
   // ------------------------------------------------------------ pools: one instanced mesh per design and level of detail
   const pools = [];
   function pool(geo, mat, cap, shadow, depthMat) {
+    if(compact)cap=Math.max(64,Math.floor(cap*.24));
     const im = new THREE.InstancedMesh(geo, mat, cap); im.count = 0; im.frustumCulled = false; im.castShadow = !!shadow; im.receiveShadow = true;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
     if (depthMat) im.customDepthMaterial = depthMat;
@@ -261,7 +263,7 @@ export function initVegetation(ctx) {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     let seed = Math.floor(Math.abs(x0 * 13.7 + y0 * 7.3)) % 2147483646 + 1; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const out = []; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const step = 3.4, palmBias = I.kind === 'resort' ? 1.5 : I.kind === 'village' ? 0.8 : 1;
+    const step = compact?4.6:3.4, palmBias = I.kind === 'resort' ? 1.5 : I.kind === 'village' ? 0.8 : 1;
     let work=0;
     for (let gy = y0; gy <= y1; gy += step) for (let gx = x0; gx <= x1; gx += step) {
       if(++work%96===0)yield;
@@ -333,7 +335,7 @@ export function initVegetation(ctx) {
     const climbed=Math.abs(cam.y-lastY);
     // Keep draw buffers stable between refreshes. Even newly completed chunks
     // are batched at most four times a second.
-    if(now-lastT<.25)return;
+    if(now-lastT<(compact?.45:.25))return;
     if(!dirty&&moved<35&&climbed<35&&now-lastT<.85)return;
     if(!dirty&&moved<6&&climbed<8)return;
     lastX=cam.x;lastZ=cam.z;lastY=cam.y;lastT=now;dirty=false;
@@ -350,12 +352,12 @@ export function initVegetation(ctx) {
         const K = KIND[kind]; let lv;
         // Ground clutter is replaced by the aerial canopy texture; keep the
         // most visible palms and trees as silhouettes, without large high-LOD buffers.
-        if(aerial&&(K.ground||kind===11))continue;
+        if((aerial||compact)&&(K.ground||kind===11&&aerial))continue;
         if(high && kind<11 && d2>n1 && i%3!==0)continue;
         if (K.ground) { if (!groundOn || d2 > ng) continue; lv = 0; }
         else if (kind === 11) lv = d2 < nb ? 0 : d2 < n1 ? 1 : -1;
         else lv = d2 < n0 ? 0 : d2 < n1 ? 1 : d2 < n2 ? 2 : -1;
-        if (lv < 0) continue; if(aerial&&lv===0&&!K.ground)lv=1; const P = K.lod[lv]; if (!P || P.n >= P.cap) continue;
+        if (lv < 0) continue; if((aerial||compact)&&lv===0&&!K.ground&&kind<11)lv=1; const P = K.lod[lv]; if (!P || P.n >= P.cap) continue;
         const im = P.im; im.instanceMatrix.array.set(A.subarray(o, o + 16), P.n * 16);
         im.instanceColor.array[P.n * 3] = A[o + 16]; im.instanceColor.array[P.n * 3 + 1] = A[o + 17]; im.instanceColor.array[P.n * 3 + 2] = A[o + 18]; P.n++;
       }

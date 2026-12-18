@@ -77,7 +77,7 @@ export function initFX(ctx) {
   const SUN_DIR = ctx.SUN_DIR;   // index.html places the sun light along this vector every frame
   const baseDensity = scene.fog.density || 0.000105;
   // ---- environment map for reflections: a tiny sky-and-ground scene rendered through PMREM, refreshed with the time of day
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = ctx.compact?null:new THREE.PMREMGenerator(renderer);
   const envMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     uniforms: { uZ: { value: new THREE.Color() }, uH: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uD: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -91,6 +91,7 @@ export function initFX(ctx) {
   const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), envMat));
   let envRT = null, envTimer = 0;
   function refreshEnv(k, dir) {
+    if(!pmrem)return;
     envMat.uniforms.uZ.value.copy(k.z); envMat.uniforms.uH.value.copy(k.h); envMat.uniforms.uG.value.set('#5f6f60').multiplyScalar(0.25 + 0.75 * (1 - env.night));
     envMat.uniforms.uS.value.copy(k.s).multiplyScalar(Math.max(0, Math.min(1, (env.sunElev + 2) / 6))); envMat.uniforms.uD.value.copy(dir);
     clearTimeout(envTimer);
@@ -109,7 +110,7 @@ export function initFX(ctx) {
     hemi.color.copy(k.hs); hemi.groundColor.copy(k.hg); hemi.intensity = k.hi;
     // Keep shadows readable without washing out each surface. The environment
     // supplies indirect fill; contrast comes from the directional sun.
-    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.72;
+    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * (ctx.compact?1.1:.72);
     scene.environmentIntensity=.72+.15*env.night;
     scene.fog.color.copy(k.h); fogBase.copy(k.h);
     skyMat.uniforms.uSunDir.value.copy(dir); skyMat.uniforms.uMoonDir.value.copy(moon);
@@ -350,6 +351,7 @@ export function initFX(ctx) {
   function updatePlanes(dt) {
     const ac = ctx.ac(), flying = ctx.flying(), st = ctx.st;
     for (const P of ctx.planes()) {
+      if(ctx.compact&&P!==ac&&!planeFX.has(P))continue;
       const fx = planeFX.get(P) || setupPlane(P);
       const live = P === ac && flying, col = fx.lights.geometry.attributes.color;
       const t = env.time, strobe = (t % 1.3 < 0.06) || (t % 1.3 > 0.16 && t % 1.3 < 0.22), beacon = 0.5 + 0.5 * Math.sin(t * 6.3);
@@ -369,11 +371,11 @@ export function initFX(ctx) {
   }
 
   // ------------------------------------------------------------ particles: tyre smoke on touchdown, spray on the water (pooled)
-  const NP = 220, pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pGrow = new Float32Array(NP);
+  const NP = ctx.compact?100:220, pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pGrow = new Float32Array(NP);
   const pCol = new Float32Array(NP * 3), pGravity=new Float32Array(NP);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pg.setAttribute('size', new THREE.BufferAttribute(pSize, 1)); pg.setAttribute('alpha', new THREE.BufferAttribute(pAlpha, 1)); pg.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uScale: { value: 600 } },
-    vertexShader: 'attribute float size; attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(size*uScale/-mv.z, 1.0, 220.0); vA = alpha; vC = color; }',
+    vertexShader: 'attribute float size; attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(size*uScale/-mv.z, 1.0, 110.0); vA = alpha; vC = color; }',
     fragmentShader: 'varying float vA; varying vec3 vC; void main(){ vec2 p = gl_PointCoord*2.-1.; float r = dot(p,p); if (r>1.) discard; gl_FragColor = vec4(vC, vA*(1.-r)*(1.-r)); }' });
   const particles = new THREE.Points(pg, pMat); particles.frustumCulled = false; particles.renderOrder = 9; scene.add(particles);
   let pNext = 0;

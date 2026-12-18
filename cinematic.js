@@ -33,14 +33,14 @@ export function initContactShadows({scene,groundAt}){
    if(clock-v.stamp>.22||Math.hypot(p.x-v.x,p.z-v.z)>2){
     v.ground=groundAt(p.x,p.z);v.stamp=clock;v.x=p.x;v.z=p.z;
    }
-   const g=v.ground,clearance=p.y-(P.gearH||0)-g.y,alpha=g.water?0:contactOpacity(clearance,d,night);
+   const g=v.ground,clearance=p.y-(P.bellySlide?P.bellyProfile?.height||P.gearH:P.gearH||0)-g.y,alpha=g.water?0:contactOpacity(clearance,d,night);
    v.mesh.visible=alpha>.01;
    if(!v.mesh.visible)continue;
    const span=P.spec.span,length=Math.max(3,(P.noseZ||span*.5)*2);
    v.mesh.scale.set(span*1.05,1,length*1.14);
    f.set(0,0,1).applyQuaternion(P.root.quaternion);
    v.mesh.rotation.y=Math.atan2(f.x,f.z);
-   v.mesh.position.set(p.x,g.y+.032,p.z);v.mesh.material.opacity=alpha;
+   v.mesh.position.set(p.x,g.y+.10,p.z);v.mesh.material.opacity=alpha;
   }
  }
  return {update,setEnabled(on){enabled=on;for(const v of cache.values())if(!on)v.mesh.visible=false;},dispose(){for(const v of cache.values()){v.mesh.removeFromParent();v.mesh.material.dispose();}geometry.dispose();map.dispose();cache.clear();},stats(){return {allocated:cache.size,visible:[...cache.values()].filter(v=>v.mesh.visible).length};}};

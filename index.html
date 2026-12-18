@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v5.3.1</div>
+        <div id="buildVersion">v5.4.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -271,7 +271,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 
 <script src="menu-update.js?v=4.2.0"></script>
-<script src="engine_audio.js?v=5.3.1"></script>
+<script src="engine_audio.js?v=5.4.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -284,14 +284,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </script>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { initFX } from './fx.js?v=5.3.0';
+import { initFX } from './fx.js?v=5.4.0';
 import { applySurfaces } from './visuals.js?v=5.3.0';
 import { initPaint } from './paint.js';
 import { buildAtolls } from './islands.js?v=5.1.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js?v=5.2.0';
-import { initVegetation } from './vegetation.js?v=5.3.0';
+import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.3.0';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory } from './ocean-v52.js?v=5.3.0';
@@ -299,14 +299,15 @@ import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
 import { refit } from './fleet.js?v=4.2.1';
 import { correctAirframe } from './airframe-shape.js?v=4.2.1';
-import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js?v=4.1.0';
+import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js?v=5.4.0';
 import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=4.2.1';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=5.1.0';
 import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
-import { initContactShadows } from './cinematic.js?v=5.1.0';
-import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.3.1';
+import { initContactShadows } from './cinematic.js?v=5.4.0';
+import { obstacleIndex, tabletLimits } from './stability.js?v=5.4.0';
+import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.4.0';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
 import { computeBoundsTree, acceleratedRaycast } from './lib/bvh/index.module.js';
@@ -341,20 +342,34 @@ const canvas = $('c');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>1;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio(PROFILES.medium, innerWidth, innerHeight, devicePixelRatio, 1, TOUCH));   // iPads: a little softer, much lighter on memory
-let contextLost = false;
+let contextLost = false, renderFailed=false, restoredCount=0;
+const recovery=document.createElement('div');
+recovery.style.cssText='position:fixed;inset:0;background:#132d3be8;z-index:9999;display:none;align-items:center;justify-content:center;text-align:center;color:white;padding:24px;font:600 20px system-ui';
+const recoveryCard=document.createElement('div'), recoveryText=document.createElement('p'), recoveryReload=document.createElement('button');
+recoveryReload.textContent='Reload game';recoveryReload.style.cssText='padding:14px 24px;border:0;border-radius:12px;background:#f7fafc;color:#123c50;font:700 18px system-ui';
+recoveryReload.onclick=()=>location.reload();recoveryCard.append(recoveryText,recoveryReload);recovery.append(recoveryCard);document.body.append(recovery);
+function showRecovery(message){recoveryText.textContent=message;recovery.style.display='flex';}
+function hideRecovery(){recovery.style.display='none';}
 canvas.addEventListener('webglcontextlost', e => {
-  e.preventDefault(); contextLost = true;
-  store.set('gfx','low'); store.set('shadows',false);
+  e.preventDefault();contextLost=true;
   try{store.set('lastGraphicsLoss',{phase:st?.ground?'ground':'air',plane:ac?.id||null,at:Date.now()});}catch{store.set('lastGraphicsLoss',{at:Date.now()});}
-  window.__lzShow?.('Graphics context lost. Reload to restart in Performance mode.');
-  $('start').hidden = false;
+  showRecovery('Graphics paused. Trying to recover your flight…');
+  try{actx?.suspend().catch(()=>{});}catch{}
 });
 canvas.addEventListener('webglcontextrestored', () => {
-  // Restart from the saved low preset rather than resume with invalid GPU resources.
-  window.__lzShow?.('Graphics recovered. Reload the page to restart in Performance mode.');
+  // Three restores its cached GPU resources. Keep the simulation paused
+  // during loss and resume the same flight once the context is ready.
+  try{
+    if(!loadReady||restoredCount>=2){showRecovery('Graphics recovered. Reload to start a fresh flight.');return;}
+    restoredCount++;AR.reset();AR.scale=.55;reducedEffects=true;acc=0;lastTs=0;
+    input.keys={};input.x=input.y=input.rud=0;st.brake=false;
+    if(TOUCH){renderer.shadowMap.enabled=false;sun.castShadow=false;scene.environment=null;}
+    applyGfx();contextLost=false;renderFailed=false;hideRecovery();
+    actx?.resume().catch(()=>{});toast('Graphics recovered — flight resumed',1800);
+  }catch(e){console.error('Graphics recovery',e);showRecovery('Graphics could not recover. Reload the game.');}
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !TOUCH && store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -375,13 +390,14 @@ let SKY = null;
 const hemi = new THREE.HemisphereLight('#dff4ff', '#a39d8f', 1.1); scene.add(hemi);
 const headLamp = new THREE.PointLight('#fff2dc', 0, 14, 1.6); scene.add(headLamp);   // soft cabin light around the walker
 const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
-sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
+sun.castShadow = !TOUCH; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 600 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
 const shadowFocus=new THREE.Vector3(),shadowAcross=new THREE.Vector3(),shadowUp=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0);
 let shadowExtent=60;
 function followSun(focus,span=0){
+  if(TOUCH){sun.position.copy(focus).addScaledVector(SUN_DIR,300);sun.target.position.copy(focus);return;}
   // A tight, snapped light frustum avoids shadow crawling as the player moves.
   const extent=Math.max(42,Math.min(76,span*.95+27));
   if(Math.abs(extent-shadowExtent)>1){
@@ -413,6 +429,7 @@ const loadGLB = (url, onp) => new Promise((res, rej) => loader.load(url, res, e 
 let LAYOUT = null, airport = null, TERMINAL = null;
 const groundMeshes = [], airportWalk = [], blockMeshes = []; let walkMeshes = [];
 const GROUND_INDEX=groundIndex(THREE,groundMeshes);
+const OBSTACLES=obstacleIndex(THREE,blockMeshes);
 const B2T = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 // 3D models are stored as the artifact's assets; local test server uses ./models/
 const ASSET = { 'Velana': '1b225acbf822169db723a3bf823f9747', 'A330-200': '83eccf5bf692230a5cda6a59d3ecf6c0', 'A320': '325fa07a3ea8f426d88a360def840f08',
@@ -520,7 +537,7 @@ function buildOcean() {
 
 // ------------------------------------------------------------------ Sh. Funadhoo: island, lagoon, town and its domestic airport (VRCF)
 let farCullT = 0;
-// adaptive resolution: if frames get slow the picture is drawn a little softer, and sharpened again when there is time to spare
+// Desktop adapts resolution; tablets reduce scene complexity instead.
 const AR = new RenderBudget();
 let reducedEffects=false;
 function renderResolution() {
@@ -528,28 +545,30 @@ function renderResolution() {
   const ratio=pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH);
   if(Math.abs(ratio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(ratio);
 }
+addEventListener('resize',renderResolution);
+let lastDetailTier=null;
 function visualBudget() {
-  const g=GFX[gfxLevel] || GFX.medium;
-  SEA.uReal.value=Math.max(0,g.water-(reducedEffects?1:0));
-  fx?.setQuality(Math.min(TOUCH?.56:1,g.cloud*(reducedEffects?.7:1)));
-  CONTACT?.setEnabled(gfxLevel!=='low'&&!reducedEffects);
-  if(VEG) VEG.setQuality(reducedEffects?'low':TOUCH?'medium':gfxLevel==='ultra'?'high':gfxLevel);
-  if(ATOLLS?.range){ATOLLS.range.detail=g.isl[0]*(reducedEffects?.7:1);ATOLLS.range.group=TOUCH?Math.min(g.isl[1],22000):g.isl[1];}
-  APT_DETAIL=Math.min(g.apt,TOUCH?6500:g.apt)*(reducedEffects?.75:1);
+  const g=GFX[gfxLevel] || GFX.medium, t=tabletLimits(AR.scale);
+  SEA.uReal.value=TOUCH?0:Math.max(0,g.water-(reducedEffects?1:0));
+  fx?.setQuality(TOUCH?Math.min(t.cloud,g.cloud):g.cloud);
+  CONTACT?.setEnabled(TOUCH?store.get('softShadows',true):store.get('shadows',true));
+  if(VEG) VEG.setQuality(TOUCH?t.veg:reducedEffects?'low':gfxLevel==='ultra'?'high':gfxLevel);
+  if(ATOLLS?.range){ATOLLS.range.detail=TOUCH?Math.min(g.isl[0],t.detail):g.isl[0]*(reducedEffects?.7:1);ATOLLS.range.group=TOUCH?Math.min(g.isl[1],t.group):g.isl[1];}
+  APT_DETAIL=TOUCH?Math.min(g.apt,t.apt):g.apt;
   updateTrafficBudget();
 }
 function adaptRes(ts,target) {
   const elapsed=AR.last?Math.max(0,ts-AR.last):0;
-  const changed=AR.sample(ts,target);
-  const stalled=AR.observeStall(elapsed,TOUCH);
+  const changed=AR.sample(ts,target),stalled=AR.observeStall(elapsed,TOUCH);
   if(changed||stalled){
-    renderResolution();
-    const next=stalled||(reducedEffects?AR.scale<.95:AR.scale<.90);
-    if(next!==reducedEffects){reducedEffects=next;visualBudget();}
+    if(!TOUCH)renderResolution();
+    const tier=TOUCH?tabletLimits(AR.scale).planes:AR.scale<.9?1:2;
+    reducedEffects=tier<2;
+    if(tier!==lastDetailTier){lastDetailTier=tier;visualBudget();}
   }
   if(elapsed<300)AR.observeCadence(elapsed,target,TOUCH);
 }
-function getVEG() { if (!VEG) { try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime, exclude: terminalVegetationExcluded }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); } } return VEG; }
+function getVEG() { if (!VEG) { try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime, compact:TOUCH, exclude: terminalVegetationExcluded }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); } } return VEG; }
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
@@ -1115,7 +1134,7 @@ function damagePart(P,key,amount,velocity){
   for(const m of P.scars||[])if(m.userData.scar===key)m.removeFromParent();
   const piece=breakAway(P,key,scene);
   if(piece){
-    if(debris.length>=96){const old=debris.shift();scene.remove(old.mesh);}
+    if(debris.length>=(TOUCH?16:96)){const old=debris.shift();scene.remove(old.mesh);}
     const kick=new THREE.Vector3(key.endsWith('L')?3:key.endsWith('R')?-3:0,2,-1).applyQuaternion(P.root.quaternion);
     const wing=key.startsWith('wing'),side=key.endsWith('R')?-1:1;
     debris.push({P,mesh:piece,v:velocity.clone().multiplyScalar(wing?.78:.62).add(kick),
@@ -1168,11 +1187,12 @@ function updateWake(dt){
 function updateImpactMotion(dt){
   if(!st.crashed||!impactMotion)return;
   const w=impactMotion;w.acc=Math.min(.12,w.acc+dt);
-  while(w.acc>=STEP){
-    stepWreck(w,st.pos,st.q,STEP,(x,z,y)=>groundAt(x,z,Math.max(400,y)),damageState(ac),(key,speed,water)=>{
+  const step=TOUCH?1/45:STEP;
+  while(w.acc>=step){
+    stepWreck(w,st.pos,st.q,step,(x,z,y)=>groundAt(x,z,Math.max(400,y)),damageState(ac),(key,speed,water)=>{
       const severity=impactDamage(key,.5*ac.spec.m*speed*speed,ac.spec.m);
       if(severity>.02)damagePart(ac,key,severity*(water?.65:1),w.vel);
-    });w.acc-=STEP;
+    });w.acc-=step;
   }
   st.surfWater=w.water;
 }
@@ -1192,7 +1212,7 @@ function startImpact(water, speed, ignition=false) {
   const tex = new THREE.CanvasTexture(cv), group = new THREE.Group(), parts = [];
   group.position.copy(st.pos); if(water) group.position.y = WATER_Y + .06;
   scene.add(group);
-  const count = gfxLevel === 'low' ? 20 : gfxLevel === 'ultra' ? 84 : 48;
+  const count = TOUCH?10:gfxLevel === 'low' ? 20 : gfxLevel === 'ultra' ? 84 : 48;
   for(let i=0;i<count;i++){
     const smoke = !water && i%3===0, fire = !water && !smoke && ignition;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:water?0xc8f4ff:smoke?0x45464a:fire?0xff8a29:0xbba58c,transparent:true,depthWrite:false,blending:fire?THREE.AdditiveBlending:THREE.NormalBlending}));
@@ -1376,8 +1396,8 @@ function checkAircraftCollision(before,elapsed=0) {
  if(contact&&receiveContact(contact,before))return true;
  if(distance<.001)return false;
  const dir=delta.divideScalar(distance),span=ac.spec.span;
- const offsets=ac.sceneryProbes||=(airframeProbes(ac).filter((p,i)=>i<5||i%3===0).slice(0,24));
- const targets=st.agl<150?blockMeshes:[];let best=null;
+ const offsets=ac.sceneryProbes||=(airframeProbes(ac).filter((p,i)=>i<5||i%(TOUCH?5:3)===0).slice(0,TOUCH?15:24));
+ const targets=st.agl<150?OBSTACLES.query(before,st.pos,Math.max(span*.6,ac.noseZ*1.4)+2):[];if(!targets.length)return false;let best=null;
  impactRay.firstHitOnly=false;
  for(const [key,x,y,z] of offsets){if(damageState(ac)[key]>=1&&key!=='body')continue;const origin=new THREE.Vector3(x,y,z).applyQuaternion(st.q).add(before);impactRay.set(origin,dir);impactRay.far=distance;const hit=impactRay.intersectObjects(targets,true).find(h=>!h.object.userData.damageOriginal&&h.object.visible);if(hit&&(!best||hit.distance<best.hit.distance))best={hit,key};}
  if(!best)return false;
@@ -2125,7 +2145,7 @@ function renderMenu() {
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   $('optAB').textContent = 'Autobrake: ' + ['OFF', 'LOW', 'MEDIUM', 'MAX'][st.autobrake || 0]; $('optAB').setAttribute('aria-pressed', !!st.autobrake);
   document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
-  $('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').setAttribute('aria-pressed', renderer.shadowMap.enabled);
+  $('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
 $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
@@ -2137,17 +2157,18 @@ const GFX = PROFILES;
 const TRAF = [[0, 0], [3, 6], [6, 12]];
 function updateTrafficBudget(){
   if(!TRAFFIC)return;const [np,nb]=TRAF[trafLevel];
-  TRAFFIC.setCounts(aiPlanes?Math.min(np,TOUCH?(reducedEffects?1:3):np):0,aiBoats?Math.min(nb,TOUCH?(reducedEffects?2:6):nb):0);
+  TRAFFIC.setCounts(aiPlanes?Math.min(np,TOUCH?tabletLimits(AR.scale).planes:np):0,aiBoats?Math.min(nb,TOUCH?tabletLimits(AR.scale).boats:nb):0);
 }
-let gfxLevel = store.get('gfx', 'medium'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000, aiPlanes = store.get('aiPlanes', true), aiBoats = store.get('aiBoats', true);
+let gfxLevel = store.get('gfx', 'high'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000, aiPlanes = store.get('aiPlanes', true), aiBoats = store.get('aiBoats', true);
 if (!GFX[gfxLevel]) gfxLevel='medium';
 function applyGfx(usePresetShadows=false) {
   const g = GFX[gfxLevel] || GFX.medium;
-  const shadows=usePresetShadows?g.shadows:store.get('shadows',g.shadows);
+  const wantedShadows=usePresetShadows?g.shadows:store.get('shadows',true);
+  const shadows=!TOUCH&&wantedShadows;
   const shadowSize=TOUCH?Math.min(g.map,gfxLevel==='ultra'?1536:1024):g.map;
   renderResolution();
   if (renderer.shadowMap.enabled !== shadows || sun.shadow.mapSize.x !== shadowSize) {
-    renderer.shadowMap.enabled = shadows; store.set('shadows', shadows);
+    renderer.shadowMap.enabled = shadows; store.set('shadows', wantedShadows);
     if (sun.shadow.mapSize.x !== shadowSize) { sun.shadow.mapSize.set(shadowSize, shadowSize); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
@@ -2157,7 +2178,7 @@ function applyGfx(usePresetShadows=false) {
   visualBudget();
   updateTrafficBudget();
 }
-$('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; AR.reset(); reducedEffects=false; store.set('gfx', gfxLevel); store.set('shadows', GFX[gfxLevel].shadows); applyGfx(true); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
+$('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; AR.reset(); reducedEffects=false; store.set('gfx', gfxLevel); store.set('shadows', TOUCH?true:GFX[gfxLevel].shadows); applyGfx(true); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
 $('trafChips').onclick = e => { const b = e.target.closest('[data-traf]'); if (!b) return; trafLevel = +b.dataset.traf; store.set('traffic', trafLevel); applyGfx(); renderMenu(); };
 $('optAIPlanes').onclick = () => { aiPlanes = !aiPlanes; store.set('aiPlanes', aiPlanes); applyGfx(); renderMenu(); toast(aiPlanes ? 'AI planes on' : 'AI planes off', 1000); };
 $('optBoats').onclick = () => { aiBoats = !aiBoats; store.set('aiBoats', aiBoats); applyGfx(); renderMenu(); toast(aiBoats ? 'Boats on' : 'Boats off', 1000); };
@@ -2181,7 +2202,10 @@ $('feelChips').onclick = e => {
 };
 $('optAssist').onclick = () => { assist = !assist; store.set('assist', assist); renderMenu(); };
 $('optInvert').onclick = () => { invert = !invert; store.set('invert', invert); renderMenu(); if (flying()) showControls('fly'); };
-$('optShadows').onclick = () => { renderer.shadowMap.enabled = !renderer.shadowMap.enabled; store.set('shadows', renderer.shadowMap.enabled);
+$('optShadows').onclick = () => {
+  const key=TOUCH?'softShadows':'shadows',wanted=!store.get(key,true);store.set(key,wanted);
+  if(TOUCH){CONTACT?.setEnabled(wanted);renderMenu();return;}
+  renderer.shadowMap.enabled=wanted;
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); renderMenu(); };
 const holdBtn = (el, on) => { el.addEventListener('pointerdown', e => { e.preventDefault(); on(true); el.classList.add('on'); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { on(false); el.classList.remove('on'); })); };
@@ -2400,7 +2424,7 @@ window.__sim = { scene, st, view, planes, get car() { return car; }, cars, toggl
 // ------------------------------------------------------------------ main loop
 const clock = new THREE.Clock(); let acc = 0, bgFrame = 0;
 // physics runs in fixed 1/120 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
-const STEP = 1 / 120, prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
+const STEP = 1 / (TOUCH?60:120), prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
 function hud() {
   const spd = st.crashed ? 0 : (st.ias ?? st.vel.length()) * KT, vs = st.crashed ? 0 : st.vs;   // after a crash the gauges drop to zero instead of freezing
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
@@ -2447,7 +2471,8 @@ $('inspectFleet').onclick=async()=>{
 };
 function frame(ts) {
   requestAnimationFrame(frame);
-  if(document.hidden||contextLost)return;
+  if(document.hidden||contextLost||renderFailed)return;
+  try{
   ts=ts||performance.now();
   if(hangar){if(hangar.draw(renderer))return;hangar=null;}
   const target=started?AR.target(targetFPS(GFX[gfxLevel]||GFX.medium,TOUCH),TOUCH):15;
@@ -2496,8 +2521,8 @@ function frame(ts) {
     adaptRes(ts,target);
     if (performance.now() - farCullT > 500) {   // parked planes and vehicles are specks beyond a few km: skip drawing them (each is dozens of parts)
       farCullT = performance.now(); const cp = camera.position;
-      for (const id in planes) { const P = planes[id]; if (!P || P === ac) continue; const v = P.root.position.distanceTo(cp) < 4500; if (P.root.visible !== v) P.root.visible = v; }
-      for (const c of cars) { if (c === car) continue; const v = c.g.position.distanceTo(cp) < 2500; if (c.g.visible !== v) c.g.visible = v; }
+      for (const id in planes) { const P = planes[id]; if (!P || P === ac) continue; const v = P.root.position.distanceTo(cp) < (TOUCH?1900:4500); if (P.root.visible !== v) P.root.visible = v; }
+      for (const c of cars) { if (c === car) continue; const v = c.g.position.distanceTo(cp) < (TOUCH?650:2500); if (c.g.visible !== v) c.g.visible = v; }
     }
     if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
     if (st.engStart > 0) { st.engStart -= dt; if (st.engStart <= 0) { st.engStart = 0; toast('Engines running', 1200); } if (!$('swPanel').hidden) renderSwitches(); }
@@ -2505,8 +2530,9 @@ function frame(ts) {
     if (MISSIONS) MISSIONS.update(dt); if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
-  if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = !started || (!TOUCH&&gfxLevel!=='medium') || AR.frames%(reducedEffects?12:st.agl>100?5:3)===0;
+  if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
+  }catch(e){renderFailed=true;console.error("Game frame stopped",e);showRecovery("The game encountered an error. Reload to restart.");}
 }
 renderStart(); frame();
 // load the airport, then every plane, behind the start menu
@@ -2549,13 +2575,13 @@ const allReady = (async () => {
   try { vis = await applySurfaces({ THREE, renderer, scene, airport, funadhoo: FND && FND.group, planes: Object.values(planes), groundAt, B2T, LAYOUT, FND: APTS, groups: APTS.map(F => F.group).concat(ATOLLS ? ATOLLS.atolls.map(a => a.G) : [], TERMINAL?[TERMINAL.root]:[]) }); extraLights = vis.extraLights; }
   catch (e) { console.error('surfaces', e); }
   try {
-    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND: APTS, groundAt, SUN_DIR, extraLights,
+    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, compact:TOUCH, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND: APTS, groundAt, SUN_DIR, extraLights,
       ac: () => ac, flying, st, planes: () => Object.values(planes) });
   } catch (e) { console.error('fx', e); }
-  CONTACT=initContactShadows({scene,groundAt});window.__v5Graphics=()=>({fps:AR.fps,resolutionScale:AR.scale,target:AR.target(targetFPS(GFX[gfxLevel],TOUCH),TOUCH),reducedEffects,materials:vis?.authored||[],contact:CONTACT.stats(),gpu:renderer.info.render,memory:renderer.info.memory});
+  CONTACT=initContactShadows({scene,groundAt});window.__v5Graphics=()=>({fps:AR.fps,resolutionScale:AR.scale,target:AR.target(targetFPS(GFX[gfxLevel],TOUCH),TOUCH),reducedEffects,pixelRatio:renderer.getPixelRatio(),shadowMaps:renderer.shadowMap.enabled,contextLost,renderFailed,restoredCount,materials:vis?.authored||[],contact:CONTACT.stats(),gpu:renderer.info.render,memory:renderer.info.memory});
   try { PAINT = initPaint({ THREE, planes, FLEET, view, toast, camera, onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
-  applyGfx(); loadReady = true; prog(1);
+  OBSTACLES.refresh(); applyGfx(); loadReady = true; prog(1);
 })();
 allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
 </script>

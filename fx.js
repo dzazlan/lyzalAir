@@ -58,8 +58,8 @@ export function initFX(ctx) {
     [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.15 }],
     [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
     [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
-    [25, { z: '#3275b7', h: '#c3d7de', s: '#ffe0b7', si: 2.95, hs: '#c6dff4', hg: '#867967', hi: 0.75, ex: 0.96 }],
-    [70, { z: '#286ab0', h: '#b7d2df', s: '#fff2df', si: 3.15, hs: '#bad9ee', hg: '#737e65', hi: 0.85, ex: 0.94 }],
+    [25, { z: '#3275b7', h: '#b8d3e4', s: '#ffe0b7', si: 2.55, hs: '#c6dff4', hg: '#867967', hi: 0.75, ex: 0.96 }],
+    [70, { z: '#286ab0', h: '#a8cce4', s: '#fff2df', si: 2.65, hs: '#bad9ee', hg: '#737e65', hi: 0.85, ex: 0.94 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -109,7 +109,7 @@ export function initFX(ctx) {
     hemi.color.copy(k.hs); hemi.groundColor.copy(k.hg); hemi.intensity = k.hi;
     // Keep shadows readable without washing out each surface. The environment
     // supplies indirect fill; contrast comes from the directional sun.
-    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.54;
+    renderer.toneMappingExposure = k.ex; hemi.intensity = k.hi * 0.72;
     scene.environmentIntensity=.72+.15*env.night;
     scene.fog.color.copy(k.h); fogBase.copy(k.h);
     skyMat.uniforms.uSunDir.value.copy(dir); skyMat.uniforms.uMoonDir.value.copy(moon);
@@ -342,25 +342,11 @@ export function initFX(ctx) {
       for (let i = 0; i < pa.count; i++) { const f = Math.pow(1 - Math.min(1, pa.getZ(i) / 60), 2); cc.set([f, f * 0.96, f * 0.86], i * 3); } coneG.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }
     const cone = new THREE.Mesh(coneG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true }));
     cone.position.copy(L[7].p); cone.userData.fx = true; root.add(cone);
-    // propeller blur discs, faded in as the props speed up
-    const discs = [];
-    for (const pr of props) {
-      const b = new THREE.Box3(); pr.traverse(o => { if (!o.isMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) b.expandByPoint(tmp.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv)); });
-      if (b.isEmpty()) continue; const sz = b.getSize(v3()), ctr = b.getCenter(v3());
-      const axis = sz.x < sz.y && sz.x < sz.z ? 'x' : sz.y < sz.z ? 'y' : 'z', rad = Math.max(sz.x, sz.y, sz.z) / 2;
-      if (rad < 0.4) continue;
-      const d = new THREE.Mesh(new THREE.CircleGeometry(rad, 40), discMat()); d.renderOrder = 7;
-      d.position.copy(ctr);
-      if (axis === 'x') d.rotation.y = Math.PI / 2; else if (axis === 'y') d.rotation.x = Math.PI / 2;
-      d.userData.fx = true; root.add(d); discs.push(d);
-    }
-    const fx = { lights, L, cone, discs, lnd: L[7].p.clone() };
+    // Real animated blades remain visible. No fake circular mesh or rim:
+    // it resembled a metal hoop and was especially obvious from behind.
+    const fx = { lights, L, cone, lnd: L[7].p.clone() };
     planeFX.set(P, fx); return fx;
   }
-  const discTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-    const gr = g.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(40,40,40,0)'); gr.addColorStop(0.18, 'rgba(40,40,40,0.25)'); gr.addColorStop(0.8, 'rgba(60,60,60,0.35)'); gr.addColorStop(0.9, 'rgba(240,240,240,0.55)'); gr.addColorStop(0.97, 'rgba(60,60,60,0.25)'); gr.addColorStop(1, 'rgba(60,60,60,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-  function discMat() { return new THREE.MeshBasicMaterial({ map: discTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }); }
   function updatePlanes(dt) {
     const ac = ctx.ac(), flying = ctx.flying(), st = ctx.st;
     for (const P of ctx.planes()) {
@@ -379,36 +365,48 @@ export function initFX(ctx) {
       fx.cone.material.opacity = lnd * night * 0.1;
       if (live) { if (spotOn !== P) { P.root.add(spot, spot.target); spot.position.copy(fx.lnd); spot.target.position.copy(fx.lnd).add(tmp2.set(0, -12, 120)); spotOn = P; } spot.intensity = lnd * night * 260; }
       else if (spotOn === P && !live) spot.intensity = 0;
-      const sp = P.spinTS || 0, op = Math.max(0, Math.min(1, (sp - 0.9) / 1.4)) * 0.85;
-      for (const d of fx.discs) { d.material.opacity = op; d.visible = op > 0.01; d.rotation.z += dt * 4; }
     }
   }
 
   // ------------------------------------------------------------ particles: tyre smoke on touchdown, spray on the water (pooled)
   const NP = 220, pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pGrow = new Float32Array(NP);
-  const pCol = new Float32Array(NP * 3);
+  const pCol = new Float32Array(NP * 3), pGravity=new Float32Array(NP);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pg.setAttribute('size', new THREE.BufferAttribute(pSize, 1)); pg.setAttribute('alpha', new THREE.BufferAttribute(pAlpha, 1)); pg.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uScale: { value: 600 } },
     vertexShader: 'attribute float size; attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(size*uScale/-mv.z, 1.0, 220.0); vA = alpha; vC = color; }',
     fragmentShader: 'varying float vA; varying vec3 vC; void main(){ vec2 p = gl_PointCoord*2.-1.; float r = dot(p,p); if (r>1.) discard; gl_FragColor = vec4(vC, vA*(1.-r)*(1.-r)); }' });
   const particles = new THREE.Points(pg, pMat); particles.frustumCulled = false; particles.renderOrder = 9; scene.add(particles);
   let pNext = 0;
-  function emit(p, v, size, grow, life, alpha, col) {
+  function emit(p, v, size, grow, life, alpha, col, gravity=col.r>.9?6:-.3) {
     const i = pNext; pNext = (pNext + 1) % NP;
-    pPos.set([p.x, p.y, p.z], i * 3); pVel.set([v.x, v.y, v.z], i * 3); pSize[i] = size; pGrow[i] = grow; pLife[i] = life; pMax[i] = life; pAlpha[i] = alpha; pCol.set([col.r, col.g, col.b], i * 3);
+    pPos.set([p.x, p.y, p.z], i * 3); pVel.set([v.x, v.y, v.z], i * 3); pSize[i] = size; pGrow[i] = grow; pLife[i] = life; pMax[i] = life; pAlpha[i] = alpha; pGravity[i]=gravity; pCol.set([col.r, col.g, col.b], i * 3);
   }
   const SMOKE = new THREE.Color(0.85, 0.85, 0.85), SPRAY = new THREE.Color(0.95, 0.98, 1);
-  let wasGround = true, lastVy = 0, sprayAcc = 0;
+  const SCRAPE=new THREE.Color(.25,.24,.23), SPARK=new THREE.Color(1,.59,.15);
+  let wasGround = true, lastVy = 0, sprayAcc = 0, scrapeAcc=0;
+  const scrapePos=v3(),scrapeVel=v3();
   function updateParticles(dt) {
     const ac = ctx.ac(), st = ctx.st;
     if (ac && ctx.flying()) {
       const fwd = v3().set(0, 0, 1).applyQuaternion(ac.root.quaternion), side = v3().set(1, 0, 0).applyQuaternion(ac.root.quaternion), spd = st.vel.length();
-      if (st.ground && !wasGround && !st.surfWater && (lastVy < -0.6 || spd > 25)) {        // touchdown: a puff from each main wheel
+      if (st.ground && !wasGround && !st.bellySlide && !st.surfWater && (lastVy < -0.6 || spd > 25)) {        // touchdown: a puff from each main wheel
         for (const sgn of [-1, 1]) for (let k = 0; k < 8; k++) {
           const p = ac.root.position.clone().addScaledVector(side, sgn * ac.spec.span * 0.11).addScaledVector(fwd, -ac.noseZ * 0.15); p.y = ctx.groundAt(p.x, p.z).y + 0.3;
           emit(p, v3().copy(st.vel).multiplyScalar(0.25).add(v3().set((Math.random() - 0.5) * 2, 0.6 + Math.random(), (Math.random() - 0.5) * 2)), 1.2, 4.5, 1.6 + Math.random(), 0.55, SMOKE);
         }
       }
+      if(st.bellySlide&&st.ground&&!st.surfWater&&!st.crashed&&spd>2){
+        scrapeAcc+=dt*Math.min(26,spd*1.05);
+        while(scrapeAcc>=1){
+          scrapeAcc--;
+          scrapePos.copy(ac.root.position).addScaledVector(fwd,-ac.noseZ*.14).addScaledVector(side,(Math.random()-.5)*1.2);
+          scrapePos.y=ctx.groundAt(scrapePos.x,scrapePos.z).y+.12;
+          const spark=Math.random()<.72;
+          scrapeVel.copy(fwd).multiplyScalar(-2-Math.random()*3).addScaledVector(side,(Math.random()-.5)*3);
+          scrapeVel.y=spark?1+Math.random()*2:.45+Math.random();
+          emit(scrapePos,scrapeVel,spark?.13:.65,spark?-.05:1.8,spark?.35:.95,spark?.95:.48,spark?SPARK:SCRAPE,spark?9.81:-.3);
+        }
+      }else scrapeAcc=0;
       if (ac.spec.sea && st.surfWater && st.ground && !st.crashed && spd > 4) {                                                         // spray off the floats
         sprayAcc += dt * Math.min(40, spd * 1.2);
         while (sprayAcc > 1) { sprayAcc--; const sgn = Math.random() < 0.5 ? -1 : 1;
@@ -419,7 +417,7 @@ export function initFX(ctx) {
     }
     for (let i = 0; i < NP; i++) { if (pLife[i] <= 0) { pAlpha[i] = 0; continue; }
       pLife[i] -= dt; const t = 1 - pLife[i] / pMax[i];
-      pVel[i * 3 + 1] -= (pCol[i * 3] > 0.9 ? 6 : -0.3) * dt;        // spray falls back, smoke drifts up
+      pVel[i * 3 + 1] -= pGravity[i] * dt;        // spray falls back, smoke drifts up
       for (let a = 0; a < 3; a++) { pVel[i * 3 + a] *= 1 - dt * 1.2; pPos[i * 3 + a] += pVel[i * 3 + a] * dt; }
       pSize[i] += pGrow[i] * dt; pAlpha[i] = Math.max(0, (1 - t)) * (pAlpha[i] > 0 ? 0.6 : 0); }
     pg.attributes.position.needsUpdate = pg.attributes.size.needsUpdate = pg.attributes.alpha.needsUpdate = pg.attributes.color.needsUpdate = true;

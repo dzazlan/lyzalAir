@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v5.2.0</div>
+        <div id="buildVersion">v5.3.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -284,16 +284,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </script>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { initFX } from './fx.js?v=5.2.0';
-import { applySurfaces } from './visuals.js?v=5.1.0';
+import { initFX } from './fx.js?v=5.3.0';
+import { applySurfaces } from './visuals.js?v=5.3.0';
 import { initPaint } from './paint.js';
 import { buildAtolls } from './islands.js?v=5.1.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js';
 import { initTraffic } from './traffic.js?v=5.2.0';
-import { initVegetation } from './vegetation.js?v=5.1.0';
-import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.1.0';
-import { createOceanFactory } from './ocean-v52.js?v=5.2.0';
+import { initVegetation } from './vegetation.js?v=5.3.0';
+import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.3.0';
+import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
+import { createOceanFactory } from './ocean-v52.js?v=5.3.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js';
 import { refit } from './fleet.js?v=4.2.1';
@@ -828,6 +829,7 @@ async function loadPlane(id, onp) {
   const box = new THREE.Box3().setFromObject(root);
   const gearH = data.ground_offset_m || -box.min.y;
   const P = { id, spec, root, mixer, actions, pivots, meshes, interior, gearH, waterH: data.water_offset_m || gearH, noseZ: box.max.z, doors: {}, doorInfo: {}, spinTS: 0, water: false };
+  P.bellyProfile=contactProfile(THREE,P);
   // doors: centre and sill in the plane's own frame (the model is still at the origin here)
   for (const n in actions) if (/_Open$/.test(n)) {
     const name = n.replace(/_Open$/, ''); P.doors[name] = false;
@@ -940,23 +942,25 @@ function nearestPlaneId() { let best = null, bd = 1e9; const from = view.mode ==
 function standOf(P) { return LAYOUT.stands.find(s => s.id === P.spec.stand) || LAYOUT.stands[0]; }
 function noseBack(P, x, y, h) { const yaw = (180 - h) * D2R; return B2T(x, y).sub(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(P.noseZ)); }
 function parkAtStand(P) {
+  if(P.bellySlide)repairAircraft(P);
   const s = standOf(P), p = noseBack(P, s.x, s.y, s.heading_deg);
   p.y = groundAt(p.x, p.z).y + P.gearH;
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) { st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function setPose(pos, headingDeg, ground = true) { st.bellySlide=false; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
 // hand the controls to plane P, starting from wherever it is standing
-function takeControl(P) { clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function takeControl(P) { st.bellySlide=!!P.bellySlide; clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
   st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.ground = true; st.water = P.water; st.thr = 0; st.flaps = 0; st.rev = false; st.ap = false; st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
   st.eng = { n: 0, rev: 0 }; st.app = null; st.rollout = null; st.abActive = false;
-  setGear(true, true, P);
+  setGear(!st.bellySlide, true, P);
+  if(st.bellySlide) st.engOff=true;
 }
 function spawn(where) {
   const sp = ac.spec; let hdg = 0, p;
@@ -1118,10 +1122,19 @@ function damagePart(P,key,amount,velocity){
       height:wing?.32:key==='gear'?.24:.5,rest:false});
   }
 }
+function strikePropellers(P,upLocal,speed){
+  if(speed<2)return;
+  const struck=P.bellyStruck??=new Set();
+  for(const prop of propStrikes(P.bellyProfile,upLocal,P.bellyProfile.height)){
+    if(struck.has(prop.node))continue;struck.add(prop.node);
+    damagePart(P,prop.key,Math.min(.88,.35+speed*.012),st.vel);
+    prop.node.traverse(m=>{if(m.isMesh&&!m.userData.damageBent){m.userData.damageBent=m.rotation.clone();m.rotation.x+=.25;m.rotation.y+=prop.key==='engineL'?.15:-.15;}});
+  }
+}
 function repairAircraft(P){if(!P)return;
   contactTimes.delete(P.root);
   for(const mark of P.scars||[])mark.removeFromParent();
-  P.scars=[];parkedMotion.delete(P);for(const m of P.meshes){if(m.userData.damageOriginal){m.visible=m.userData.damageOriginal.visible;delete m.userData.damageOriginal;}if(m.userData.damageBent){m.rotation.copy(m.userData.damageBent);delete m.userData.damageBent;}}for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}P.damage=null;P.wrecked=false;}
+  P.scars=[];parkedMotion.delete(P);for(const m of P.meshes){if(m.userData.damageOriginal){m.visible=m.userData.damageOriginal.visible;delete m.userData.damageOriginal;}if(m.userData.damageBent){m.rotation.copy(m.userData.damageBent);delete m.userData.damageBent;}}for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}P.damage=null;P.wrecked=false;P.bellySlide=false;P.bellyStruck=null;}
 function updateDebris(dt){
  for(const p of debris){
   if(p.rest)continue;
@@ -1394,8 +1407,8 @@ function physics(dt, inp) {
   st.water=ac.water=onFloats(st,ac);
   if(!st.water)st.floatMotion=null;
   const damage=damageState(ac);
-  const belly=!st.gear || damage.gear>=1;
-  const H = st.surfWater ? ac.waterH : ac.gearH*(belly?.58:1);
+  const belly=!st.gear || damage.gear>=1 || st.bellySlide;
+  const H = st.surfWater ? ac.waterH : (belly?ac.bellyProfile.height:ac.gearH);
   st.agl = Math.max(0, st.pos.y - H - surfY);
   if (st.ground) {
     // --- on wheels or floats
@@ -1406,6 +1419,22 @@ function physics(dt, inp) {
     const N = Math.max(0, W - L);
     const water = st.surfWater;
     if (water && !s.sea) { crash('Splash! This plane cannot land on water'); return; }
+    // The belly cannot taxi, reverse, deploy gear under load or take off again.
+    if(belly&&!water){
+      if(!st.bellySlide){st.bellySlide=ac.bellySlide=true;st.engOff=true;st.thr=0;st.rev=false;}
+      st.thr=0;st.rev=false;st.engOff=true;st.abActive=false;st.rollout=null;
+      const slide=skidStep(Math.max(0,u),N/m,dt);
+      const steer=Math.max(-1,Math.min(1,inp.rud-inp.x));
+      st.yaw+=steer*Math.min(.075,slide.speed*.0025)*dt;
+      st.pitch+=(0-st.pitch)*Math.min(1,dt*3.2);
+      st.vel.set(Math.sin(st.yaw),0,Math.cos(st.yaw)).multiplyScalar(slide.speed);
+      st.pos.addScaledVector(st.vel,dt);
+      st.q.setFromEuler(new THREE.Euler(-st.pitch,st.yaw,0,'YXZ'));
+      st.pos.y=surfY+H;strikePropellers(ac,tmp.set(0,1,0).applyQuaternion(qi.copy(st.q).invert()),slide.speed);st.vs=0;st.stall=false;st.separation=st.buffet=0;
+      damagePart(ac,'body',slide.wear,st.vel);
+      if(damage.body>=1)crash('Fuselage failure during slide');
+      return;
+    }
     let F = thrustN(Math.abs(uA)) - qd * s.S * (s.cd0 + s.k * CL * CL + 0.05 * st.flaps / 3 + 0.015) * Math.sign(uA);
     const vrM = s.vr / KT, hump = Math.exp(-(((Math.abs(u) - 0.42 * vrM) / (0.2 * vrM)) ** 2));
     const mu = water ? 0.05 + 0.2 * hump : belly ? .30 : .018 + .09*damage.gear**2;          // floats: drag hump, then up on the step
@@ -1582,6 +1611,14 @@ function physics(dt, inp) {
     // Severe sideways touchdown damages the landing gear instead of silently locking the aircraft to heading.
     const lateral=st.vel.clone().addScaledVector(fh,-uTd);lateral.y=0;
     if(!water&&lateral.length()>5&&uTd>12)damagePart(ac,'gear',Math.min(.85,(lateral.length()/15)**2),st.vel);
+    if(!water&&(belly||damage.gear>=1)){
+      st.bellySlide=ac.bellySlide=true; st.engOff=true;st.thr=0;st.rev=false; if(st.gear)setGear(false,true);
+      const upLocal=tmp.set(0,1,0).applyQuaternion(qi.copy(st.q).invert());
+      strikePropellers(ac,upLocal,uTd);
+      for(const key of ac.bellyProfile.engineContacts)damagePart(ac,key,Math.min(.82,.24+uTd*.011),st.vel);
+      st.pos.y=surfY+ac.bellyProfile.height;
+      st.abActive=false;st.rollout=null;
+    }
     st.vel.copy(fh).multiplyScalar(uTd);
     toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
@@ -2150,7 +2187,7 @@ const holdBtn = (el, on) => { el.addEventListener('pointerdown', e => { e.preven
 holdBtn($('bBrake'), v => st.brake = v);
 $('bRev').onclick = () => { if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
-$('bGear').onclick = () => { if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
+$('bGear').onclick = () => { if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair'); if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
 $('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = view.mode === 'chase' ? 0.15 : 0;
   flyby.set = false; toast({ chase: 'Chase camera', cockpit: 'Cockpit', wing: 'Wing view', tail: 'Tail camera', flyby: 'Fly-by camera', tower: 'Control tower' }[view.mode], 900); };
 
@@ -2164,7 +2201,7 @@ function renderSwitches() {
   $('swGrid').innerHTML = SWITCHES.map(([k, l]) => `<button class="sw${swState(k) ? ' on' : ''}${k === 'eng' && st.engStart > 0 ? ' busy' : ''}" data-sw="${k}"><i class="lamp"></i><i class="lever"></i><span>${k === 'eng' && st.engStart > 0 ? 'STARTING…' : l}</span></button>`).join('');
 }
 $('swGrid').onclick = e => { const b = e.target.closest('[data-sw]'); if (!b) return; const k = b.dataset.sw;
-  if (k === 'eng') { if (st.engOff) { st.engOff = false; st.engStart = 5; toast('Starting engines…', 1500); } else { st.engOff = true; st.engStart = 0; st.thr = 0; toast('Engines off', 1200); } }
+  if (k === 'eng') { if(st.bellySlide)return toast('Engines secured after belly landing'); if (st.engOff) { st.engOff = false; st.engStart = 5; toast('Starting engines…', 1500); } else { st.engOff = true; st.engStart = 0; st.thr = 0; toast('Engines off', 1200); } }
   else if (k === 'belt') { st.belt = !st.belt; chime(); toast(st.belt ? 'Seatbelt sign ON: please fasten your seatbelts' : 'Seatbelt sign off', 1600); }
   else if (k === 'park') { st.parkBrake = !st.parkBrake; toast(st.parkBrake ? 'Parking brake set' : 'Parking brake released', 1000); }
   else if (k === 'wipers') { st.wipers = !st.wipers; }
@@ -2427,7 +2464,7 @@ function frame(ts) {
       if(st.crashed){prevPos.copy(st.pos);prevQ.copy(st.q);updateImpactMotion(dt);}
       const a = st.crashed ? 1 : Math.min(1, acc / STEP);
       ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
-      landingCompression *= Math.exp(-dt*7); if(!st.crashed && st.ground && !st.surfWater)ac.root.position.y-=landingCompression;
+      landingCompression *= Math.exp(-dt*7); if(!st.crashed && st.ground && !st.surfWater && !st.bellySlide)ac.root.position.y-=landingCompression;
       animateSurfaces(st.crashed?{x:0,y:0,rud:0}:flyInp, dt);
     }
     for (const P of Object.values(planes)) {   // props spin only on the plane being flown; parked props wind down

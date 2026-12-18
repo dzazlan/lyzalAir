@@ -36,6 +36,12 @@ export function airportMask(THREE,F){
   const cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d');
   c.fillStyle='#000';c.fillRect(0,0,S,S);
   function fill(r,color){if(!r?.length)return;c.beginPath();r.forEach(([x,y],i)=>c[i?'lineTo':'moveTo']((x-x0)/w*S,(y-y0)/h*S));c.closePath();c.fillStyle=color;c.fill();}
+  // Interior sand/grass transition, painted into the existing mask channel.
+  // Clear runway strips remain mown grass, rather than featureless beige sand.
+  fill(F.island,'#0000ff');
+  c.save();c.scale(S/w,S/h);c.translate(-x0,-y0);c.beginPath();
+  F.island.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x,y));c.closePath();
+  c.strokeStyle='#000000';c.lineWidth=30;c.lineJoin='round';c.stroke();c.restore();
   for(const r of F.veg||[])fill(r,'#ff0000');
   fill(F.town,'#00ff00');
   const tex=new THREE.CanvasTexture(cv);tex.flipY=false;tex.colorSpace=THREE.NoColorSpace;
@@ -66,7 +72,7 @@ export function paintAirportGround(THREE,m,mask,grass,sand,canopy){
     sh.fragmentShader=`varying vec3 vLandWorld; uniform vec4 uLandBox; uniform sampler2D uLandMask,uLandGrass,uLandSand,uLandCanopy;
 `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec2 mapUV=(vec2(vLandWorld.x,-vLandWorld.z)-uLandBox.xy)/uLandBox.zw;
-      vec2 mask=texture2D(uLandMask,mapUV).rg;
+      vec3 mask=texture2D(uLandMask,mapUV).rgb;
       vec2 p=vLandWorld.xz;
       float forest=smoothstep(.08,.92,mask.r)*(1.-mask.g);
       float aerial=smoothstep(65.,320.,cameraPosition.y-vLandWorld.y);
@@ -74,8 +80,12 @@ export function paintAirportGround(THREE,m,mask,grass,sand,canopy){
       vec3 grass=texture2D(uLandGrass,p*.28).rgb;
       vec3 crowns=texture2D(uLandCanopy,p*.018).rgb;
       vec3 ground=mix(grass,crowns*1.25,aerial*.86);
-      diffuseColor.rgb=mix(sand,ground,forest);
+      float interior=smoothstep(.12,.85,mask.b);
+      vec3 turf=grass*vec3(1.13,1.06,.84);
+      float mowing=.95+.05*smoothstep(-.18,.18,sin(p.x*.095+p.y*.018));
+      turf*=mowing*(.87+.26*texture2D(uLandCanopy,p*.003).g);
+      diffuseColor.rgb=mix(mix(sand,turf,interior),ground,forest);
       diffuseColor.rgb=mix(diffuseColor.rgb,sand*vec3(.74,.75,.72),mask.g*.8);
     `);
-  };m.customProgramCacheKey=()=> 'airport-ground-mask-v51';m.needsUpdate=true;
+  };m.customProgramCacheKey=()=> 'airport-ground-mask-v53';m.needsUpdate=true;
 }

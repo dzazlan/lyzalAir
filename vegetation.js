@@ -275,14 +275,14 @@ export function initVegetation(ctx) {
       else {
         const forest = n1 > 0.5, clearing = n1 < 0.34, coast = d < 22 && !I.airport;
         if (coast) { if (r < 0.15 * palmBias) kind = d < 16 ? 5 + Math.floor(R() * 3) : Math.floor(R() * 5); else if (r < 0.45) kind = 11; else if (r < 0.55) kind = 13; }
-        else if (forest && !I.airport) { if (r < 0.10) kind = 8 + Math.min(2, Math.floor(n2 * 3)); else if (r < 0.17 * palmBias) kind = Math.floor(R() * 5); else if (r < 0.29) kind = 11; else if (r < 0.45) kind = 12; }
+        else if (forest) { if (r < 0.10) kind = 8 + Math.min(2, Math.floor(n2 * 3)); else if (r < 0.17 * palmBias) kind = Math.floor(R() * 5); else if (r < 0.29) kind = 11; else if (r < 0.45) kind = 12; }
         else if (clearing) { if (r < 0.03 * palmBias) kind = Math.floor(R() * 8); else if (r < 0.05) kind = 11; else if (r < 0.32) kind = 13; }
-        else { if (r < 0.11 * palmBias) kind = Math.floor(R() * 5); else if (r < 0.14 && !I.airport) kind = 8 + Math.floor(R() * 3); else if (r < 0.2) kind = 11; else if (r < 0.34) kind = 13; else if (r < 0.38) kind = 12; }
+        else { if (r < 0.11 * palmBias) kind = Math.floor(R() * 5); else if (r < 0.14) kind = 8 + Math.floor(R() * 3); else if (r < 0.2) kind = 11; else if (r < 0.34) kind = 13; else if (r < 0.38) kind = 12; }
       }
       if (kind < 0) continue;
       let yaw = R() * Math.PI * 2;
       if (kind >= 5 && kind <= 7) { yaw = Math.atan2(-(y - cy), x - cx) + (R() - 0.5) * 0.6; }   // leaning palms lean out over the beach (their lean is +x)
-      const s = kind < 8 ? 0.8 + R() * 0.4 : kind < 11 ? 0.75 + R() * 0.5 : kind === 11 ? 0.7 + R() * 0.7 : 0.7 + R() * 0.6;
+      const s = kind < 8 ? 0.70 + R() * 0.60 : kind < 11 ? 0.75 + R() * 0.5 : kind === 11 ? 0.7 + R() * 0.7 : 0.7 + R() * 0.6;
       out.push(kind, x, I.height(d, x, y, town) - 0.08, y, yaw, s, 0.88 + R() * 0.2, 0.9 + R() * 0.15, 0.85 + R() * 0.2);
     }
     return out;

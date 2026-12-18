@@ -3,7 +3,7 @@
 // Changes only materials and adds a few decorative meshes; coordinates, physics and controls are untouched.
 import { createTextureFactory } from './TextureFactory.js?v=5.1.0';
 
-import { canopyTile,paintAirportGround } from './scenery-v51.js?v=5.1.0';
+import { canopyTile,paintAirportGround } from './scenery-v51.js?v=5.3.0';
 
 export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND, groups = [] }) {
   const TF = createTextureFactory(THREE, renderer), T = TF.T;

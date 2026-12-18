@@ -23,5 +23,5 @@ assert.equal(mesh.userData,original);assert.equal(clone.children.length,1);asser
 assert.equal(clone.children[0].userData.livMat,undefined);
 const b=new RenderBudget();assert.ok(b.observeStall(12000,true));assert.equal(b.scale,.75);
 for(const p of Object.values(PROFILES)){assert.equal(targetFPS(p,true),30);assert.ok(pixelRatio(p,1180,820,2,1,true)**2*1180*820<=1250001);}
-const html=fs.readFileSync('index.html','utf8');assert.match(html,/v5\.(?:2|3)\.0/);assert.match(html,/createOceanFactory/);assert.match(html,/traffic.js\?v=5\.2\.0/);
+const html=fs.readFileSync('index.html','utf8');assert.match(html,/v5\.(?:2|3)\.[01]/);assert.match(html,/createOceanFactory/);assert.match(html,/traffic.js\?v=5\.2\.0/);
 console.log('v5.2: shared mipmapped wave texture, fog/depth/overlay, safe exterior-only AI clones, 12-second stall response and tablet budget pass.');

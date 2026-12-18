@@ -120,15 +120,19 @@ class EngineSound {
     // ---- noise sources (brown for rumble, pink for air)
     const noiseBuf = (kind) => {
       const cache=NOISE_CACHE.get(c)||{}; NOISE_CACHE.set(c,cache);
-      const len = c.sampleRate * 3; let buf=cache[kind];
+      const len = c.sampleRate * 12; let buf=cache[kind];
       if(!buf){buf = c.createBuffer(1, len, c.sampleRate);const d=buf.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0, last = 0;
       for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
         if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
         else { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; d[i] = (b0 + b1 + b2 + w * 0.04) * 1.5; } }
-      // fade the loop seam
-      for (let i = 0; i < 2000; i++) { const k = i / 2000; d[i] *= k; d[len - 1 - i] *= k; }
-      cache[kind]=buf;} const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.97 + Math.random() * 0.06; return s;
+      // Smooth the periodic boundary without a repeated volume dip.
+      const seam=Math.floor(c.sampleRate*.045);
+      for(let i=0;i<seam;i++){
+        const k=i/Math.max(1,seam-1), end=len-seam+i;
+        d[end]=d[end]*(1-k)+d[0]*k;
+      }
+      cache[kind]=buf;} const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.91 + Math.random() * 0.18; return s;
     };
     this.rum = noiseBuf('brown'); this.rumLP = c.createBiquadFilter(); this.rumLP.type = 'lowpass'; this.rumLP.frequency.value = 220; this.rumLP.Q.value = 0.5;
     this.rumG = c.createGain(); this.rum.connect(this.rumLP); this.rumLP.connect(this.rumG); this.rumG.connect(this.amp); this.nodes.push(this.rum);
@@ -153,7 +157,7 @@ class EngineSound {
     this.drift = 0; this.setThrottle(0, true);
   }
   start(fade = 1.2) {   // engines spool up: level rises over a second or so, never a jump
-    this.nodes.forEach(n => { try { n.start(); } catch (e) {} });
+    this.nodes.forEach(n => { try { if(n.buffer)n.start(0,Math.random()*n.buffer.duration);else n.start(); } catch (e) {} });
     this.env.gain.setTargetAtTime(1, this.ctx.currentTime, Math.max(0.25, fade / 3)); this.running = true;
   }
   stop(fade = 1.5) {   // shutdown: level falls smoothly, pitch sags a little
@@ -176,25 +180,26 @@ class EngineSound {
     this.drift += (Math.random() - 0.5) * 0.4; this.drift *= 0.96;
     const sp=this.spool??1, model=p.model, flight=this.flight||{};
     // Constant-speed props retain their governed RPM in flight even as thrust falls.
-    const governor=model&&!model.fan&&!flight.ground?Math.max(.72,t):t;
+    const governor=model&&!model.fan&&!flight.ground ? .45+.55*t : t;
     const rpm=model?(model.rpm[0]+(model.rpm[1]-model.rpm[0])*Math.pow(governor,.70))*Math.max(.10,sp):0;
     const f=model?(model.fan?rpm/60:rpm*model.blades/60):L(p.core,0.8);
     this.bladeFrequency=model?rpm*model.blades/60:f;
-    if(this.fan){this.fan.frequency.setTargetAtTime(this.bladeFrequency,T,kf);this.fanG.gain.setTargetAtTime((.004+.022*t)*sp,T,kg);}
+    if(this.fan){this.fan.frequency.setTargetAtTime(this.bladeFrequency,T,kf);this.fanG.gain.setTargetAtTime((.002+.024*t*t)*sp,T,kg);}
     const rev=flight.reverse?1:0,airflow=Math.min(1,(flight.speed||0)/105);
     this.voices.forEach((o, i) => o.frequency.setTargetAtTime(f * (1 + (i % 2 ? 1 : -1) * 0.0015 * (i + 1) + this.drift * 0.0008), T, kf));
     this.coreLP.frequency.setTargetAtTime(L(p.coreCut), T, kf);
-    this.coreG.gain.setTargetAtTime(L(p.coreGain)*(1+.18*rev), T, kg);
+    const load=.22+.78*Math.pow(t,1.35);
+    this.coreG.gain.setTargetAtTime(L(p.coreGain)*load*(1+.18*rev), T, kg);
     if(model)this.voiceGains.forEach((g,i)=>{const side=i<Math.ceil(model.engines/2)?'engineL':'engineR';const health=1-Math.min(1,Math.max(0,flight.damage?.[side]||0));g.gain.setTargetAtTime(1.05/Math.sqrt(model.engines)*health,T,kg);});
-    this.rumG.gain.setTargetAtTime(L(p.rumble), T, kg);
+    this.rumG.gain.setTargetAtTime(L(p.rumble)*load, T, kg);
     this.airBP.frequency.setTargetAtTime(L(p.air), T, kf);
     this.airLP.frequency.setTargetAtTime(L(p.air) * 2.4, T, kf);
-    this.airG.gain.setTargetAtTime(L(p.airGain, 1.1)*(1+.38*rev)+.045*airflow, T, kg);
+    this.airG.gain.setTargetAtTime(L(p.airGain, 1.1)*load*(1+.38*rev)+.045*airflow, T, kg);
     if (this.tur) {   // turbine follows RPM slowly and stays quiet; louder only a little at high power
       const tf = L(p.turbine.f, 0.9)*(model?Math.max(.22,sp):1), tg = L(p.turbine.gain, 1.3)*(model?1.3:1);
       this.turBP.frequency.setTargetAtTime(tf, T, now ? 0.001 : 1.2); this.turBP2.frequency.setTargetAtTime(tf * 1.01, T, now ? 0.001 : 1.2);
-      this.turG.gain.setTargetAtTime(tg * 3.2, T, now ? 0.001 : 1.4);
-      this.tone.frequency.setTargetAtTime(tf * 0.5, T, now ? 0.001 : 1.2); this.toneG.gain.setTargetAtTime(tg * 0.18, T, now ? 0.001 : 1.4);
+      this.turG.gain.setTargetAtTime(tg * 3.2 * load, T, now ? 0.001 : 1.4);
+      this.tone.frequency.setTargetAtTime(tf * 0.5, T, now ? 0.001 : 1.2); this.toneG.gain.setTargetAtTime(tg * 0.18 * load, T, now ? 0.001 : 1.4);
     }
     if (this.lfo) this.lfo.frequency.setTargetAtTime(L(p.throb.f), T, kf);
   }

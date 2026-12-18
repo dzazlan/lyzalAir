@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v5.3.0</div>
+        <div id="buildVersion">v5.3.1</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -271,7 +271,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 
 <script src="menu-update.js?v=4.2.0"></script>
-<script src="engine_audio.js?v=4.2.1"></script>
+<script src="engine_audio.js?v=5.3.1"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -306,7 +306,7 @@ import { addAirframeDetail } from './airframe-detail.js?v=4.2.1';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=5.1.0';
 import { createWreck, stepWreck } from './wreck.js?v=4.1.0';
 import { initContactShadows } from './cinematic.js?v=5.1.0';
-import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.2.0';
+import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.3.1';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from './lib/jsm/loaders/DRACOLoader.js';
 import { computeBoundsTree, acceleratedRaycast } from './lib/bvh/index.module.js';
@@ -345,12 +345,13 @@ let contextLost = false;
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault(); contextLost = true;
   store.set('gfx','low'); store.set('shadows',false);
+  try{store.set('lastGraphicsLoss',{phase:st?.ground?'ground':'air',plane:ac?.id||null,at:Date.now()});}catch{store.set('lastGraphicsLoss',{at:Date.now()});}
   window.__lzShow?.('Graphics context lost. Reload to restart in Performance mode.');
   $('start').hidden = false;
 });
 canvas.addEventListener('webglcontextrestored', () => {
   // Restart from the saved low preset rather than resume with invalid GPU resources.
-  location.reload();
+  window.__lzShow?.('Graphics recovered. Reload the page to restart in Performance mode.');
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -543,7 +544,7 @@ function adaptRes(ts,target) {
   const stalled=AR.observeStall(elapsed,TOUCH);
   if(changed||stalled){
     renderResolution();
-    const next=stalled||(reducedEffects?AR.scale<.90:AR.scale<.78);
+    const next=stalled||(reducedEffects?AR.scale<.95:AR.scale<.90);
     if(next!==reducedEffects){reducedEffects=next;visualBudget();}
   }
   if(elapsed<300)AR.observeCadence(elapsed,target,TOUCH);
@@ -1979,8 +1980,8 @@ function updateSound() {
   if (!engine || !ac) return;
   const spool = st.engOff ? 0 : st.engStart > 0 ? 1 - st.engStart / 5 : 1;   // switch panel: engines off / starting
   engine.setSpool(spool);
-  engine.setFlightState({reverse:st.rev||!!st.eng?.rev, speed:st.vel.length(),ground:st.ground,damage:ac.damage});
-  engine.setThrottle((0.12 + (st.eng ? Math.max(st.eng.n, st.eng.rev * 0.7) : st.thr) * 0.88));
+  engine.setFlightState({reverse:st.rev||((st.eng?.rev||0)>.15), speed:st.vel.length(),ground:st.ground,damage:ac.damage});
+  engine.setThrottle((st.engOff?0:st.eng?Math.max(st.eng.n,st.eng.rev*.7):st.thr));
   const inside = view.mode === 'cockpit' || view.mode === 'seat' || (view.mode === 'walk' && ac.root.position.distanceTo(walker.pos) < ac.spec.span * 0.4);
   muffle.frequency.setTargetAtTime(inside ? 750 : 12000, actx.currentTime, 0.25);
   const d = view.mode === 'tower' ? camera.position.distanceTo(ac.root.position) : view.mode === 'walk' ? walker.pos.distanceTo(ac.root.position) : view.mode === 'drive' ? car.g.position.distanceTo(ac.root.position) : 0;
@@ -2504,7 +2505,7 @@ function frame(ts) {
     if (MISSIONS) MISSIONS.update(dt); if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 500) * 500; OCEAN.position.z = Math.round(camera.position.z / 500) * 500; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
-  if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = !started || (!TOUCH&&gfxLevel!=='medium') || AR.frames%(st.agl>100?5:3)===0;
+  if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = !started || (!TOUCH&&gfxLevel!=='medium') || AR.frames%(reducedEffects?12:st.agl>100?5:3)===0;
   renderer.render(scene, camera);
 }
 renderStart(); frame();

@@ -6,6 +6,7 @@ for(const p of Object.values(PROFILES)){
    assert.ok(r<=2);
    assert.ok(w*h*r*r<=Math.min(p.pixels,1250000)+1);
    assert.ok(pixelRatio(p,w,h,2,.55,true)<=r);
+   assert.ok(pixelRatio(p,w,h,2,.55,true)>=Math.min(1,r)-1e-9);
  }
 }
 for(const hz of [60,90,120]){

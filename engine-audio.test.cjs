@@ -16,6 +16,8 @@ for(const [aircraft,id] of Object.entries(AIRCRAFT_SOUND)){
  const full=eng.bladeFrequency;eng.setSpool(.3);eng.setThrottle(.2);assert.ok(eng.bladeFrequency<full*.5);
  eng.setSpool(1);eng.setFlightState({ground:false,reverse:true,speed:50,damage:{engineL:1,engineR:0}});eng.setThrottle(.6);
  assert.equal(eng.voiceGains[0].gain.value,0);assert.ok(eng.voiceGains.at(-1).gain.value>0);
+ eng.setFlightState({ground:false,reverse:false,speed:50,damage:{}});eng.setThrottle(0);const idle=eng.coreG.gain.value,idleHz=eng.bladeFrequency;
+ eng.setThrottle(1);assert.ok(eng.coreG.gain.value>idle*4);assert.ok(eng.bladeFrequency>idleHz);
  eng.stop(.01);console.log(aircraft,id,'max blade/fan pass',full.toFixed(1),'Hz');
 }
 assert.equal(buffers,2,'noise buffers reused across all engines');

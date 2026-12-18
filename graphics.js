@@ -11,7 +11,9 @@ export const PROFILES = {
 export function targetFPS(profile,touch=false){return touch?30:profile.fps;}
 export function pixelRatio(profile, width, height, dpr, scale=1, touch=false) {
   const limit=touch?Math.min(profile.pixels,1250000):profile.pixels;
-  return Math.max(.3,Math.min(dpr,profile.pr,Math.sqrt(limit/Math.max(1,width*height)))*scale);
+  const base=Math.min(dpr,profile.pr,Math.sqrt(limit/Math.max(1,width*height)));
+  // Protect CSS-pixel sharpness where the existing pixel budget permits it.
+  return Math.max(.3,touch?Math.max(Math.min(1,base),base*scale):base*scale);
 }
 export class RenderBudget {
   constructor(){this.reset();}

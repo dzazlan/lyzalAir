@@ -81,3 +81,8 @@ extra=re.search(r"#include <map_fragment>\n(.*?)`\);",block,re.S).group(1)
 compile_src('#version 300 es\nprecision highp float;\n#define texture2D texture\nin vec3 vRunway;uniform sampler2D uRunwayDetail;uniform vec3 cameraPosition;out vec4 result;\nvoid main(){vec4 diffuseColor=vec4(1.);'+extra+'\nresult=diffuseColor;}',0x8B30,'Marked runway detail')
 extra=re.search(r"float airFade_=.*?roughnessFactor=clamp\(.*?;",visuals,re.S).group(0)
 compile_src('#version 300 es\nprecision highp float;\nin vec3 vAirFinish,vViewPosition;out vec4 result;\nvoid main(){float roughnessFactor=.28;'+extra+'\nresult=vec4(vec3(roughnessFactor),1.);}',0x8B30,'Aircraft paint roughness detail')
+# Single-surface airport composition shader.
+terrain51=open('scenery-v51.js').read()
+header=re.search(r'sh.fragmentShader=`(.*?)`\+sh.fragmentShader',terrain51,re.S).group(1)
+main=re.search(r"\.replace\('#include <color_fragment>',`#include <color_fragment>(.*?)`\)",terrain51,re.S).group(1)
+compile_src('#version 300 es\nprecision highp float;\n#define varying in\n#define texture2D texture\nuniform vec3 cameraPosition;out vec4 result;\n'+header+'\nvoid main(){vec4 diffuseColor=vec4(1.);'+main+'\nresult=diffuseColor;}',0x8B30,'Single airport surface shader')

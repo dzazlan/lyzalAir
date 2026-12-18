@@ -78,12 +78,12 @@ export function buildAtolls(ctx) {
   }
   const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, name: 'Island_Terrain' });
   const fallbackSurface=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);fallbackSurface.needsUpdate=true;
-  terrainMat.userData.surfaceMaps={grass:{value:fallbackSurface},sand:{value:fallbackSurface},enabled:{value:0}};
+  terrainMat.userData.surfaceMaps={grass:{value:fallbackSurface},sand:{value:fallbackSurface},canopy:{value:fallbackSurface},enabled:{value:0}};
   terrainMat.onBeforeCompile = sh => {   // fine grain on the sand and leaf litter, fading with distance (no tiling texture)
     const sm=terrainMat.userData.surfaceMaps;
-    Object.assign(sh.uniforms,{uGrassTile:sm.grass,uSandTile:sm.sand,uSurfaceDetail:sm.enabled});
+    Object.assign(sh.uniforms,{uGrassTile:sm.grass,uSandTile:sm.sand,uCanopyTile:sm.canopy,uSurfaceDetail:sm.enabled});
     sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = `varying vec3 vTW; uniform sampler2D uGrassTile,uSandTile;uniform float uSurfaceDetail;
+    sh.fragmentShader = `varying vec3 vTW; uniform sampler2D uGrassTile,uSandTile,uCanopyTile;uniform float uSurfaceDetail;
 float th1(vec2 p) { vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -94,6 +94,11 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     float st=dot(texture2D(uSandTile,vTW.xz*.37).rgb,vec3(.33));
     float detail=mix(clamp(st/.63,.65,1.35),clamp(gt/.18,.53,1.5),green);
     diffuseColor.rgb*=mix(1.,detail,1.-smoothstep(450.,1800.,tdist));
+  }
+  if(uSurfaceDetail>.5 && green>.025) {
+    float aerial=smoothstep(65.,350.,cameraPosition.y-vTW.y)*green;
+    vec3 trees=texture2D(uCanopyTile,vTW.xz*.018).rgb;
+    diffuseColor.rgb=mix(diffuseColor.rgb,trees*1.25,aerial*.82);
   }
   float grain = .5; if(tdist < 950.0) grain = tn(vTW.xz * 2.3) * 0.6 + tn(vTW.xz * 7.0) * 0.4;
   // Alternating pale coral sand and warm wet shoreline, fading before aliasing.
@@ -131,10 +136,10 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const layer = (fn) => { g.clearRect(0, 0, Wp, Hp); g.lineJoin = 'round'; fn(); return g.getImageData(0, 0, Wp, Hp).data; };
     const shores = A.islands.map(i => i.island), lagoons = A.islands.map(i => i.lagoon);
     const r = layer(() => { for (const [w, a] of [[110, 0.14], [70, 0.16], [40, 0.2], [20, 0.3], [8, 0.5]]) { path(shores); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); } path(shores); g.fillStyle = '#fff'; g.fill(); });
-    const gg = layer(() => { for (const [w, a] of [[60, 0.2], [30, 0.35], [12, 0.6]]) { path([A.rim]); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); }
+    const gg = layer(() => { for (const [w, a] of [[220,.05],[120,.09],[60,.14],[30,.22],[12,.32]]) { path([A.rim]); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); }
       for (const [w, a] of [[20, 0.25], [8, 0.5]]) { path(lagoons); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); } });
-    const b = layer(() => { path([A.rim]); g.fillStyle = 'rgba(255,255,255,0.52)'; g.fill(); for (const [w, a] of [[90, 0.15], [40, 0.2]]) { path([A.rim]); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); }
-      for (const [w, a] of [[80, 0.2], [40, 0.25]]) { path(lagoons); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); } path(lagoons); g.fillStyle = '#fff'; g.fill(); });
+    const b = layer(() => { path([A.rim]); g.fillStyle = 'rgba(255,255,255,0.52)'; g.fill(); for (const [w, a] of [[700,.05],[450,.08],[290,.11],[170,.15],[90,.20],[40,.24]]) { path([A.rim]); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); }
+      for (const [w, a] of [[420,.06],[260,.1],[160,.14],[80,.21],[40,.29]]) { path(lagoons); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w / res; g.stroke(); } path(lagoons); g.fillStyle = '#fff'; g.fill(); });
     const img = new Uint8Array(Wp * Hp * 4);
     for (let i = 0; i < Wp * Hp; i++) { img[i * 4] = r[i * 4 + 3]; img[i * 4 + 1] = gg[i * 4 + 3]; img[i * 4 + 2] = b[i * 4 + 3]; img[i * 4 + 3] = 255; }
     const t = new THREE.DataTexture(img, Wp, Hp); t.flipY = false; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;

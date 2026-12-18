@@ -10,7 +10,7 @@ export const PROFILES = {
 // repeatedly forcing a 60 FPS high/ultra cadence and lowering resolution.
 export function targetFPS(profile,touch=false){return touch&&profile.shadows?30:profile.fps;}
 export function pixelRatio(profile, width, height, dpr, scale=1, touch=false) {
-  const limit=touch?Math.min(profile.pixels,2200000):profile.pixels;
+  const limit=touch?Math.min(profile.pixels,1600000):profile.pixels;
   return Math.max(.3,Math.min(dpr,profile.pr,Math.sqrt(limit/Math.max(1,width*height)))*scale);
 }
 export class RenderBudget {
@@ -23,6 +23,10 @@ export class RenderBudget {
     if(!touch||requested!==60||this.fallback)return false;
     this.debt=(this.scale<=.75&&this.ema>20)?this.debt+Math.min(100,dt):Math.max(0,this.debt-dt*2);
     if(this.debt>2500){this.fallback=true;this.ema=0;this.slow=this.fast=0;this.next=0;return true;}return false;
+  }
+  observeStall(dt,touch){
+    if(!touch||dt<300||dt>3000)return false;
+    const old=this.scale;this.scale=Math.max(.55,Math.round((this.scale-.15)*100)/100);this.fast=this.slow=0;return old!==this.scale;
   }
   due(ts,target){
     const period=1000/target;

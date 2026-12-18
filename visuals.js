@@ -1,11 +1,14 @@
 // Lyzal Air Flight Sim, surface upgrade: procedural PBR textures on the airport, Funadhoo and the fleet,
 // rubber skid marks in the touchdown zones, and a tower mast with a red obstruction light.
 // Changes only materials and adds a few decorative meshes; coordinates, physics and controls are untouched.
-import { createTextureFactory } from './TextureFactory.js?v=5.0.0';
+import { createTextureFactory } from './TextureFactory.js?v=5.1.0';
+
+import { canopyTile,paintAirportGround } from './scenery-v51.js?v=5.1.0';
 
 export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo, planes, groundAt, B2T, LAYOUT, FND, groups = [] }) {
   const TF = createTextureFactory(THREE, renderer), T = TF.T;
   const authored=await TF.loadPhotographic();
+  let canopy=null;const getCanopy=()=>canopy||=(canopyTile(THREE));
   // material name -> [texture set, metres per tile, options]
   const RULES = {
     Terminal_V5_paving:[T.concrete,5,{roughness:.91,baseColor:'#e2d8c8',photoTile:3,bumpScale:.045}],
@@ -88,8 +91,11 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
   const upgrade = o => {
     if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
     const m = o.material, name = m.name;
+    if(name==='Airport_Ground_V51'&&m.userData.landMask){
+      if(!m.userData.landPainted){paintAirportGround(THREE,m,m.userData.landMask,T.grass().map,T.sand().map,getCanopy());m.userData.landPainted=true;}return;
+    }
     if(name==='Island_Terrain'&&m.userData.surfaceMaps&&authored.includes('grass')&&authored.includes('sand')){
-      m.userData.surfaceMaps.grass.value=T.grass().map;m.userData.surfaceMaps.sand.value=T.sand().map;m.userData.surfaceMaps.enabled.value=1;return;
+      m.userData.surfaceMaps.grass.value=T.grass().map;m.userData.surfaceMaps.sand.value=T.sand().map;m.userData.surfaceMaps.enabled.value=1;m.userData.surfaceMaps.canopy.value=getCanopy();return;
     }
     if(name==='LZ_Runway_Marked'&&authored.includes('asphalt')){
       if(!done.has(m.uuid)){

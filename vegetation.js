@@ -255,14 +255,16 @@ export function initVegetation(ctx) {
   function shoreDist(x, y, r) { let best = 1e9; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [ax, ay] = r[j], [bx, by] = r[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), ex = ax + dx * t - x, ey = ay + dy * t - y, d = ex * ex + ey * ey; if (d < best) best = d; } return Math.sqrt(best); }
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), Y = V(0, 1, 0);
-  function plantIsland(I, base) {
+  function* plantIsland(I, base) {
     // I: { shape (ring [x,y]), veg (rings), town (ring|null), kind, airport, height(d, x, y, town) }
     const ring = I.shape, xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     let seed = Math.floor(Math.abs(x0 * 13.7 + y0 * 7.3)) % 2147483646 + 1; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const out = []; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const step = 3.4, palmBias = I.kind === 'resort' ? 1.5 : I.kind === 'village' ? 0.8 : 1;
+    let work=0;
     for (let gy = y0; gy <= y1; gy += step) for (let gx = x0; gx <= x1; gx += step) {
+      if(++work%96===0)yield;
       const x = gx + (R() - 0.5) * step, y = gy + (R() - 0.5) * step;
       if (exclude(x,-y) || !inPoly(x, y, ring) || (I.keepOut && I.keepOut(x, y))) continue;
       const d = shoreDist(x, y, ring), town = I.town && inPoly(x, y, I.town), veg = !town && (I.veg || []).some(r => inPoly(x, y, r));
@@ -291,38 +293,54 @@ export function initVegetation(ctx) {
   function addChunk(key, islands, cx, cz, R) { chunks.set(key, { islands, cx, cz, R, data: null, n: 0, queue: null, live: false }); }
   // plants at given spots: [kind, x, height, y, yaw, scale, r, g, b] each (x, y are map metres; y north)
   function addPoints(key, pts, cx, cz, R) { chunks.set(key, { islands: [], pre: pts, cx, cz, R, data: null, n: 0, queue: null }); dirty = true; }
-  function build(c) {   // plant one island per call (spread over frames)
-    if (!c.queue) { c.queue = c.islands.slice(); c.parts = c.pre ? [c.pre] : []; }
-    const I = c.queue.shift(); if (I) c.parts.push(plantIsland(I, (c.cx * 0.001) % 7));
-    if (c.queue.length) return false;
-    const n = c.parts.reduce((a, p) => a + p.length / 9, 0), data = new Float32Array(n * STRIDE); let k = 0;
-    for (const p of c.parts) for (let i = 0; i < p.length; i += 9) {
-      const [kind, x, h, y, yaw, s, cr, cg, cb] = p.slice(i, i + 9);
+  function* build(c) {
+    // Yield while scanning the grid AND while packing instances. A large airport
+    // can no longer block the main thread for one entire island.
+    const parts=c.pre?[c.pre]:[];
+    for(const I of c.islands)parts.push(yield* plantIsland(I,(c.cx*.001)%7));
+    const n=parts.reduce((a,p)=>a+p.length/9,0),data=new Float32Array(n*STRIDE);let k=0,work=0;
+    for(const p of parts)for(let i=0;i<p.length;i+=9){
+      if(++work%128===0)yield;
+      const kind=p[i],x=p[i+1],h=p[i+2],y=p[i+3],yaw=p[i+4],s=p[i+5];
       if(exclude(x,-y))continue;
-      ps.set(x, h, -y); qq.setFromAxisAngle(Y, yaw); sc.setScalar(s); m4.compose(ps, qq, sc);
-      data.set(m4.elements, k * STRIDE); data[k * STRIDE + 16] = cr; data[k * STRIDE + 17] = cg; data[k * STRIDE + 18] = cb;
-      data[k * STRIDE + 19] = kind; data[k * STRIDE + 20] = x; data[k * STRIDE + 21] = -y; k++;
+      ps.set(x,h,-y);qq.setFromAxisAngle(Y,yaw);sc.setScalar(s);m4.compose(ps,qq,sc);
+      const o=k*STRIDE;data.set(m4.elements,o);data[o+16]=p[i+6];data[o+17]=p[i+7];data[o+18]=p[i+8];
+      data[o+19]=kind;data[o+20]=x;data[o+21]=-y;k++;
     }
-    c.data = data; c.n = k; c.parts = null; c.queue = null; return true;
+    c.data=data;c.n=k;c.queue=null;
   }
   // ------------------------------------------------------------ every few frames: choose a detail level for every plant near the camera
-  let lastX = 1e9, lastZ = 1e9, lastT = 0, dirty = true;
+  let lastX = 1e9, lastZ = 1e9, lastY=1e9,lastT = 0, dirty = true;
   function update(cam, now) {
-    // plant or free chunks
-    let budget = 3;
-    for (const c of chunks.values()) {
-      const d = Math.hypot(cam.x - c.cx, cam.z - c.cz) - c.R;
-      const want = d < D.far * Q + 500;
-      if (want && !c.data) { if (budget-- > 0 && build(c)) dirty = true; }
-      else if (!want && c.data && d > D.far * Q + 3000) { c.data = null; c.n = 0; dirty = true; }
+    // Nearest pending chunk first, with a strict cooperative work budget.
+    const pending=[];
+    for(const c of chunks.values()){
+      const d=Math.hypot(cam.x-c.cx,cam.z-c.cz)-c.R;
+      if(d<D.far*Q+500&&!c.data)pending.push({c,d});
+      else if(d>D.far*Q+3000){
+        if(c.data){c.data=null;c.n=0;dirty=true;}
+        if(c.queue){c.queue.return();c.queue=null;}
+      }
+    }
+    pending.sort((a,b)=>a.d-b.d);
+    const deadline=performance.now()+2.0;
+    for(const {c} of pending){
+      if(!c.queue)c.queue=build(c);
+      do {if(c.queue.next().done){dirty=true;break;}} while(performance.now()<deadline);
+      if(performance.now()>=deadline)break;
     }
     const moved = Math.hypot(cam.x - lastX, cam.z - lastZ);
-    if (!dirty && moved < 18 && now - lastT < 0.6) return;
-    if (!dirty && moved < 4) return;
-    lastX = cam.x; lastZ = cam.z; lastT = now; dirty = false;
+    const climbed=Math.abs(cam.y-lastY);
+    // Keep draw buffers stable between refreshes. Even newly completed chunks
+    // are batched at most four times a second.
+    if(now-lastT<.25)return;
+    if(!dirty&&moved<35&&climbed<35&&now-lastT<.85)return;
+    if(!dirty&&moved<6&&climbed<8)return;
+    lastX=cam.x;lastZ=cam.z;lastY=cam.y;lastT=now;dirty=false;
     for (const p of pools) p.n = 0;
     const n0 = (D.near * Q) ** 2, n1 = (D.mid * Q) ** 2, n2 = (D.far * Q) ** 2, nb = (D.bush * Q) ** 2, ng = (D.ground * Q) ** 2;
     const camY = Math.max(0, cam.y);
+    const aerial=camY>180,high=camY>420;
     for (const c of chunks.values()) {
       if (!c.data) continue;
       if (Math.hypot(cam.x - c.cx, cam.z - c.cz) - c.R > D.far * Q) continue;
@@ -330,15 +348,21 @@ export function initVegetation(ctx) {
       for (let i = 0; i < c.n; i++) {
         const o = i * STRIDE, kind = A[o + 19], dx = A[o + 20] - cam.x, dz = A[o + 21] - cam.z, d2 = dx * dx + dz * dz + camY * camY * 0.5;
         const K = KIND[kind]; let lv;
+        // Ground clutter is replaced by the aerial canopy texture; keep the
+        // most visible palms and trees as silhouettes, without large high-LOD buffers.
+        if(aerial&&(K.ground||kind===11))continue;
+        if(high && kind<11 && d2>n1 && i%3!==0)continue;
         if (K.ground) { if (!groundOn || d2 > ng) continue; lv = 0; }
         else if (kind === 11) lv = d2 < nb ? 0 : d2 < n1 ? 1 : -1;
         else lv = d2 < n0 ? 0 : d2 < n1 ? 1 : d2 < n2 ? 2 : -1;
-        if (lv < 0) continue; const P = K.lod[lv]; if (!P || P.n >= P.cap) continue;
+        if (lv < 0) continue; if(aerial&&lv===0&&!K.ground)lv=1; const P = K.lod[lv]; if (!P || P.n >= P.cap) continue;
         const im = P.im; im.instanceMatrix.array.set(A.subarray(o, o + 16), P.n * 16);
         im.instanceColor.array[P.n * 3] = A[o + 16]; im.instanceColor.array[P.n * 3 + 1] = A[o + 17]; im.instanceColor.array[P.n * 3 + 2] = A[o + 18]; P.n++;
       }
     }
-    for (const p of pools) { p.im.count = p.n; if (p.n) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }
+    for (const p of pools) { p.im.count = p.n; if (p.n) { const m=p.im.instanceMatrix,c=p.im.instanceColor;
+      m.clearUpdateRanges();m.addUpdateRange(0,p.n*16);m.needsUpdate=true;
+      c.clearUpdateRanges();c.addUpdateRange(0,p.n*3);c.needsUpdate=true; } }
   }
   function setQuality(level) { Q = level === 'low' ? 0.6 : level === 'high' ? 1.35 : 1; groundOn = level !== 'low'; dirty = true; }
   function stats() { return pools.reduce((a, p) => { a.instances += p.n; a.tris += p.n * (p.im.geometry.index ? p.im.geometry.index.count / 3 : 0); return a; }, { instances: 0, tris: 0, pools: pools.length }); }

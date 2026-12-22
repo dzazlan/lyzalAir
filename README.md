@@ -16,11 +16,11 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 - Lyzal Air livery (MENU → "Plane paint" switches to plain white).
 - Paint shop (MENU → Paint shop): pick a plane and paint it while the camera circles it. Colours for the body, belly, stripes, tail fin, tail stabiliser, wings and engines; a name and registration; a whole-side photo. The big editor (full screen, pinch to zoom) has a brush and rubber for either side or both, words in four styles drawn on top of the drawing, and pictures from the iPad with an optional background remover, placed as stickers or a tail logo. Every word and picture can be moved, resized, turned, kept to one side, brought to the front or deleted. Designs are saved on that iPad.
 
-## International terminal (v6.0.0)
+## International terminal (v6.0.0) and photo livery (v6.1.0)
 
 - **Explore terminal** opens a two-level terminal with check-in downstairs and international boarding upstairs. Three stairways connect the concourse. Actual docking bridges connect to parked jet doors at six gates.
 - Airbus and Boeing visitors arrive, taxi to compatible vacant gates, stop, connect and depart. Approach a parked visiting aircraft to board it, fly it or repaint it. The original lightweight 737-800 and 787-9 include a simplified walkable cabin.
-- **Paint shop → Import aircraft photo** estimates body and tail alignment from a side-on photo and applies the extractable design. Use one photo per side for lettering, or mirror the source through the both-sides option. Save the design for future AI aircraft of the same model with **Use this livery for AI flights**.
+- **Paint shop → Import aircraft photo** fits the tail to the selected aircraft’s fin outline first, separately positions isolated tail logos, and applies both sides by default. Fuselage lettering and graphics are detected as coherent contrast regions and kept readable on the opposite side. Check both side previews; use **Mark missed lettering** to correct regions the automatic detector misses. A second side photo can replace the approximation when the airline uses different designs on each side. Save the design for future AI aircraft of the same model with **Use this livery for AI flights**. Processing is local; this is image-based alignment, not OCR or a reconstruction of hidden details.
 - See [V6-RELEASE.md](V6-RELEASE.md) for details and validation limits.
 
 ## Files

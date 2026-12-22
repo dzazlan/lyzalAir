@@ -1,4 +1,4 @@
-import {analysePhoto,photoLayers} from './photo-livery.js';
+import {photoLayers} from './photo-livery.js?v=6.1.0';
 // paint.js - the Lyzal Air paint shop.
 // Paint any plane: colours for the body, belly, stripe, tail fin, tail stabiliser, wings and engines,
 // a name and registration, a free brush, a tail logo picture, a whole-side picture and stickers.
@@ -131,7 +131,7 @@ async function compose(P, d, out, paintSrc) {
   if (full) { c.save(); c.globalAlpha = d.fullAlpha ?? 1; eachHalf(h => fitImg(c, full, h, 0, 1, 0, 1, true)); c.restore(); }
   // Photo extraction layers use the model's own silhouette; they stay editable
   // underneath the brush and sticker objects. A second side photo can replace
-  // the mirrored approximation without altering the other side.
+  // the automatically corrected approximation without altering the other side.
   for(let h=0;h<2;h++){const extracted=await loadImg(d.extracted?.[h]);if(extracted)c.drawImage(extracted,0,h*HH,W,HH);}
   // the brush drawing
   const paint = paintSrc || await loadImg(d.paint);
@@ -353,7 +353,12 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
 #paint .dlg[hidden]{display:none}
 #paint .dlg>div{background:#0f2a3a;border-radius:18px;padding:16px;width:min(560px,92vw);max-height:90vh;overflow:auto;color:#fff}
 #paint .chk{background-color:#ddd;background-image:linear-gradient(45deg,#bbb 25%,transparent 25%,transparent 75%,#bbb 75%),linear-gradient(45deg,#bbb 25%,transparent 25%,transparent 75%,#bbb 75%);background-size:20px 20px;background-position:0 0,10px 10px;border-radius:10px}
-#pPicCan{display:block;max-width:100%;max-height:42vh;margin:0 auto}`;
+#pPicCan{display:block;max-width:100%;max-height:32vh;margin:0 auto}
+#pPicCan.marking{touch-action:none;cursor:crosshair}
+#paint .photoPreviews{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#paint .photoPreviews canvas{display:block;width:100%;height:auto;min-width:0}
+#paint .photoPreviews small{display:block;margin:4px 0}
+#paint .photoPreviews [hidden]{display:none!important}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'paint'; root.hidden = true;
   const sw = (id) => `<div class="sw" id="${id}">${PALETTE.map(c => `<b data-c="${c}" style="background:${c}"></b>`).join('')}<input type="color" value="#ffffff"></div>`;
@@ -424,7 +429,13 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <div id="picExtractOptions" hidden>
       <p class="note" id="picExtractHint">Use a full side-on photo with a simple background. Adjust removal strength if needed.</p>
       <div class="part"><span>Nose direction</span><select id="picNose"><option value="auto">Automatic</option><option value="left">Nose left</option><option value="right">Nose right</option></select></div>
-      <div class="part"><span>Paint sides</span><select id="picSides"><option value="one">Photo side only</option><option value="both">Both (mirrored markings)</option></select></div>
+      <div class="part"><span>Paint sides</span><select id="picSides"><option value="both">Both · readable markings</option><option value="one">Photo side only</option></select></div>
+      <div class="chips"><button id="picMark" aria-pressed="false">Mark missed lettering</button><button id="picClearMarks">Clear boxes</button></div>
+      <p class="note" id="picMarkHint" hidden>Drag a box around the entire missed name or logo on the photo above.</p>
+      <div class="photoPreviews">
+        <div id="picSide0"><small>Nose left</small><div class="chk"><canvas id="picPreview0"></canvas></div></div>
+        <div id="picSide1"><small>Nose right</small><div class="chk"><canvas id="picPreview1"></canvas></div></div>
+      </div>
       <div class="chips"><button class="go" data-as="extract">Extract and apply</button></div>
     </div>
     <p class="note">Or use the picture as:</p>
@@ -650,27 +661,72 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
 
   // ---- picture dialog (optional background removal)
   let picImg = null, picOut = null, picBg = false, extracting=false;
+  let picRegions=[],picDrag=null,picMarking=false,picAnalysis=null;
+  function setPicMarking(on){
+    picMarking=on;picDrag=null;$('picMark').setAttribute('aria-pressed',on);
+    $('picMarkHint').hidden=!on;$('pPicCan').classList.toggle('marking',on);drawPicPhoto();
+  }
+  const picOptions=()=>({templates:[template(P,0),template(P,1)],regions:picRegions});
+  function drawPicPhoto(){
+    if(!picOut)return;
+    const pc=$('pPicCan');pc.width=picOut.width;pc.height=picOut.height;
+    const x=pc.getContext('2d');x.drawImage(picOut,0,0);
+    x.strokeStyle='#16c9ef';x.lineWidth=Math.max(1,pc.width/350);
+    for(const r of [...picRegions,...(picDrag?[picDrag.box]:[])])x.strokeRect(r.l,r.t,r.r-r.l,r.b-r.t);
+  }
+  function renderAlignment(){
+    if(!extracting||!picOut)return;
+    try{
+      const result=photoLayers(picOut,P.livInfo,$('picNose').value,$('picSides').value==='both',{...picOptions(),previewOnly:true});
+      picAnalysis=result.analysis;
+      const state=result.tailAligned?(result.logoAligned?'Tail logo fitted separately.':'Tail fitted to the model outline.'):'Tail not detected. Try a cleaner side photo.';
+      const confidence=picAnalysis.confident?'':' Low-confidence outline; check nose direction and background removal.';
+      $('picExtractHint').textContent=state+(result.lettering.length?' '+result.lettering.length+' lettering / graphic regions corrected.':' No distinct body lettering found; mark missed words if needed.')+confidence+' Check both previews before applying.';
+      for(let h=0;h<2;h++){
+        const cv=result.previews[h],p=$('picPreview'+h);$('picSide'+h).hidden=!cv;
+        if(cv){p.width=cv.width;p.height=cv.height;const x=p.getContext('2d');x.drawImage(cv,0,0);x.globalCompositeOperation='destination-in';x.drawImage(template(P,h),0,0);x.globalCompositeOperation='source-over';}
+      }
+    }catch(e){
+      picAnalysis=null;$('picExtractHint').textContent=e.message;
+      for(let h=0;h<2;h++)$('picSide'+h).hidden=true;
+    }
+  }
   async function openPic(url,auto=false) {
     picImg = await loadImg(url); if (!picImg) return toast('That picture would not open', 1500);
-    extracting=auto;picBg=auto;$('picExtractOptions').hidden=!auto;$('picNose').value='auto';$('picSides').value='one';
+    extracting=auto;picBg=auto;picRegions=[];picDrag=null;picAnalysis=null;setPicMarking(false);$('picExtractOptions').hidden=!auto;$('picNose').value='auto';$('picSides').value='both';
     $('picBg').setAttribute('aria-pressed',picBg);$('picTolRow').hidden=!picBg;renderPic();$('pPicDlg').hidden=false;
   }
   function renderPic() {
     picOut = picBg ? removeBackground(picImg, +$('picTol').value) : (() => { const k = Math.min(1, 768 / Math.max(picImg.width, picImg.height)); const c = document.createElement('canvas');
       c.width = Math.round(picImg.width * k); c.height = Math.round(picImg.height * k); c.getContext('2d').drawImage(picImg, 0, 0, c.width, c.height); return c; })();
-    const pc = $('pPicCan'); pc.width = picOut.width; pc.height = picOut.height; const x = pc.getContext('2d'); x.clearRect(0, 0, pc.width, pc.height); x.drawImage(picOut, 0, 0);
-    if(extracting){const a=analysePhoto(x.getImageData(0,0,pc.width,pc.height).data,pc.width,pc.height);
-      $('picExtractHint').textContent=a?(a.confident?'Detected nose '+a.nose+'. Confirm the orientation and apply.':'Low-confidence outline. Try a cleaner side view or adjust background removal; confirm nose direction.'):'No aircraft outline found. Lower the background removal strength.';}
+    drawPicPhoto();renderAlignment();
   }
+  $('picNose').onchange=renderAlignment;$('picSides').onchange=renderAlignment;
+  $('picMark').onclick=()=>setPicMarking(!picMarking);
+  $('picClearMarks').onclick=()=>{picRegions=[];drawPicPhoto();renderAlignment();};
+  const photoPoint=e=>{const c=$('pPicCan'),r=c.getBoundingClientRect();return {x:Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),y:Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height))};};
+  $('pPicCan').onpointerdown=e=>{
+    if(!picMarking||!picAnalysis||picDrag)return;
+    e.preventDefault();const p=photoPoint(e);picDrag={id:e.pointerId,start:p,box:{l:p.x,r:p.x,t:p.y,b:p.y}};$('pPicCan').setPointerCapture(e.pointerId);
+  };
+  $('pPicCan').onpointermove=e=>{
+    if(!picDrag||picDrag.id!==e.pointerId)return;const p=photoPoint(e),a=picDrag.start;
+    picDrag.box={l:Math.floor(Math.min(p.x,a.x)),r:Math.ceil(Math.max(p.x,a.x)),t:Math.floor(Math.min(p.y,a.y)),b:Math.ceil(Math.max(p.y,a.y))};drawPicPhoto();
+  };
+  $('pPicCan').onpointerup=e=>{
+    if(!picDrag||picDrag.id!==e.pointerId)return;
+    const a=picDrag.box;picDrag=null;if(a.r-a.l>3&&a.b-a.t>3)picRegions.push(a);setPicMarking(false);renderAlignment();
+  };
+  $('pPicCan').onpointercancel=()=>{picDrag=null;drawPicPhoto();};
   $('picBg').onclick = () => { picBg = !picBg; $('picBg').setAttribute('aria-pressed', picBg); $('picTolRow').hidden = !picBg; renderPic(); };
   let tolT = 0; $('picTol').oninput = () => { clearTimeout(tolT); tolT = setTimeout(renderPic, 120); };
   $('picCancel').onclick = () => $('pPicDlg').hidden = true;
   root.querySelectorAll('[data-as]').forEach(b => b.onclick = () => {
     if(b.dataset.as==='extract'){
       try{
-        const result=photoLayers(picOut,P.livInfo,$('picNose').value,$('picSides').value==='both');
+        const result=photoLayers(picOut,P.livInfo,$('picNose').value,$('picSides').value==='both',picOptions());
         pushUndo();edit(d=>{d.extracted={...d.extracted,...result.layers};d.custom=true;});
-        $('pPicDlg').hidden=true;toast('Photo livery aligned. You can refine it in the editor.',2200);
+        $('pPicDlg').hidden=true;toast(result.tailAligned?'Photo livery aligned. Refine it in the editor if needed.':'Body imported; tail not detected. Try a clearer side-on photo.',2400);
       }catch(e){toast(e.message,2600);}return;
     }
     const url = picOut.toDataURL('image/png'); $('pPicDlg').hidden = true; pushUndo();

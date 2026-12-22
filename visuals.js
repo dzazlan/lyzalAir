@@ -143,7 +143,7 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
     };m.customProgramCacheKey=()=>key+':v5-air-paint';m.needsUpdate=true;
   }
   // ---- the fleet: realistic paint, metal, rubber and glass
-  for (const P of planes) {
+  function finishPlane(P) {
     P.root.traverse(o => {
       if (!o.isMesh) return;
       const mats = [o.material, o.userData.livMat, o.userData.plainMat].filter(Boolean);
@@ -166,6 +166,8 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
       if (!P.interior.includes(o)) { o.castShadow = true; o.receiveShadow = true; }
     });
   }
+
+  for(const P of planes)finishPlane(P);
 
   // ---- rubber deposits in each touchdown zone (transparent decals over the runway)
   const skid = TF.skidMarks();
@@ -198,7 +200,7 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
   let radar2 = null;
   if (funadhoo) funadhoo.traverse(o => { if (!radar2 && o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height > 10) radar2 = mast(towerTop(o)); });
   return {
-    extraLights: lights, authored,
+    extraLights: lights, authored, finishPlane,
     update(dt) { if (radar) radar.rotation.y += dt * 1.6; if (radar2) radar2.rotation.y += dt * 1.6; },
   };
 }

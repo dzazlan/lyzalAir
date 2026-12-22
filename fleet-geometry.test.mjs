@@ -12,7 +12,8 @@ import {contactProfile} from './belly.js';
 import {prepareAirframe} from './damage.js';
 import {buildTerminal,terminalVegetationExcluded} from './terminal.js';
 import {gateCenter,dockTarget,UPPER_FLOOR} from './airport-gates.js';
-const layout=JSON.parse(fs.readFileSync('velana_layout.json','utf8')),jets=[];
+import {skinAttribute,liveryLandmarks,silhouetteTriangles,under,FIN_NODE} from './livery-geometry.js';
+const layout=JSON.parse(fs.readFileSync('velana_layout.json','utf8')),jets=[],liveryBoxes=JSON.parse(fs.readFileSync('livery/liveries.json','utf8'));
 globalThis.self=globalThis;
 const require=createRequire(import.meta.url),D=await require('./draco/draco_decoder.js')({});
 const decoder=new D.Decoder();
@@ -42,6 +43,21 @@ for(const [id,ref] of Object.entries(AIRFRAME_REFERENCES)){
  assert.ok(Math.abs(size.x/ref.span-1)<.05,id+' span differs by more than 5%');
  const count=gl.animations.length;const result=correctAirframe(root,id);assert.ok(result.changed>0,id+' no nose correction');if(id.startsWith('ATR'))assert.equal(result.panes,6,id+' missing windshield panes');prepareAirframe(root,ref.span);
  const meshes=[];root.traverse(o=>{if(o.isMesh){o.geometry.computeBoundsTree();meshes.push(o);}});
+ // Project the actual GLB centerline rudder, including triangles that
+ // the previous all-three-vertices side filter discarded.
+ const skin=meshes.filter(m=>/^(Livery_White|DefaultWhite)$/.test(m.material.name)&&under(m,root,/^(Fuselage|Airframe|Stabilizer_V|Rudder|Dorsal_Fin|Belly_Fairing|Door_)/));
+ const uvBox=liveryBoxes[id==='Dash8-Amb'?'Dash8-200':id];
+ root.updateMatrixWorld(true);
+ for(const m of skin)m.geometry.setAttribute('liv',skinAttribute(T,m,uvBox,id==='KingAir350'?.86:Infinity));
+ const landmarks=liveryLandmarks(skin,root);
+ assert.ok(landmarks.finTop<landmarks.ftop&&landmarks.finU<.97,id+' fin UV landmarks');
+ const rudders=skin.filter(m=>under(m,root,/^Rudder/));
+ assert.ok(rudders.length,id+' true rudder');
+ for(const side of [0,1]){
+  let polygons=0,area=0;
+  silhouetteTriangles(rudders,side,1024,256,points=>{polygons++;for(let k=0;k<points.length;k++){const p=points[k],q=points[(k+1)%points.length];area+=p[0]*q[1]-q[0]*p[1];}});
+  assert.ok(polygons&&area>20,id+' full rudder on side '+side);
+ }
  const pivots={};root.traverse(o=>{if(o.name.endsWith('_Pivot'))pivots[o.name]=o;});
  const gearH=gl.scene.children[0]?.userData.ground_offset_m||-new T.Box3().setFromObject(root).min.y;
  const profile=contactProfile(T,{root,pivots,meshes,interior:[],gearH,spec:{jet:id.startsWith('A3')}});
@@ -67,6 +83,12 @@ for(const [id,ref] of Object.entries(AIRFRAME_REFERENCES)){
 const file=fs.readFileSync(new URL('./models/Velana.glb',import.meta.url));
 const airport=(await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')).scene;
 const scene=new T.Scene();scene.add(airport);scene.updateMatrixWorld(true);
+const groundMeshes=[];
+airport.traverse(o=>{if(o.isMesh&&/^(Pavement|Island|Causeway|Docks)/.test(o.name+'')||o.isMesh&&/^(Pavement|Island|Causeway|Docks)/.test(o.parent?.name||'')){o.geometry.computeBoundsTree();groundMeshes.push(o);}});
+for(const stand of layout.stands){
+ const ray=new T.Raycaster(new T.Vector3(stand.x,150,-stand.y),new T.Vector3(0,-1,0),0,170);
+ assert.ok(ray.intersectObjects(groundMeshes,false)[0]?.point.y>-1.7,stand.id+' ground parking');
+}
 const airportWalk=[],blockMeshes=[];
 airport.traverse(o=>{if(o.isMesh&&o.parent?.name==='Terminal_1'){o.geometry.computeBoundsTree();airportWalk.push(o);blockMeshes.push(o);}});
 assert.ok(airportWalk.length>=7,'legacy terminal collision surfaces found');

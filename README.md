@@ -23,6 +23,11 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 - **Paint shop → Import aircraft photo** fits the tail to the selected aircraft’s fin outline first, separately positions isolated tail logos, and applies both sides by default. Fuselage lettering and graphics are detected as coherent contrast regions and kept readable on the opposite side. Check both side previews; use **Mark missed lettering** to correct regions the automatic detector misses. A second side photo can replace the approximation when the airline uses different designs on each side. Save the design for future AI aircraft of the same model with **Use this livery for AI flights**. Processing is local; this is image-based alignment, not OCR or a reconstruction of hidden details.
 - See [V6-RELEASE.md](V6-RELEASE.md) for details and validation limits.
 
+## Fleet expansion (v6.2.0)
+- **Manage fleet & liveries** opens the paint shop from the main menu. Choose an existing Airbus, Boeing or turboprop model and **Add aircraft**, or **Copy selected aircraft** to start with its paint. Each additional aircraft has an individual ID, livery, real parking stand and flight selection. The fleet and liveries restore locally after reload.
+- Compatible free stands are reserved during creation, including AI arrival reservations. Remove an additional aircraft in the paint shop to release its stand. To protect device performance, extra fleet creation is limited to four on touch devices and eight on desktop, subject to available stands.
+- Complete rudders and vertical fins now appear on both sides of the paint editor and photo-import alignment preview, including thin centerline control surfaces.
+
 ## Files
 | Path | What |
 |---|---|

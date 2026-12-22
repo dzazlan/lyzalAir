@@ -1,4 +1,6 @@
 import {photoLayers} from './photo-livery.js?v=6.1.0';
+import {drawSkinSilhouette} from './livery-geometry.js?v=6.2.0';
+import {fleetLabel} from './fleet-custom.js?v=6.2.0';
 // paint.js - the Lyzal Air paint shop.
 // Paint any plane: colours for the body, belly, stripe, tail fin, tail stabiliser, wings and engines,
 // a name and registration, a free brush, a tail logo picture, a whole-side picture and stickers.
@@ -195,6 +197,7 @@ export function initPaint(ctx) {
   const { THREE, planes, FLEET, view, toast } = ctx;
   const designs = {};   // id -> design (null = original Lyzal Air)
   let P = null, side = 0, tool = 'brush', brushCol = '#e8202a', brushSize = 14, both = true;
+  let fleetBusy=false;
   let open = false, prevMode = 'walk', spin = true, saveT = 0, dirty = false;
   const undo = [];
   const paintLayer = document.createElement('canvas'); paintLayer.width = W; paintLayer.height = 2 * HH;
@@ -242,18 +245,7 @@ export function initPaint(ctx) {
     P.livTpl = P.livTpl || [];
     if (P.livTpl[h]) return P.livTpl[h];
     const c = document.createElement('canvas'); c.width = W; c.height = HH; const x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.beginPath();
-    for (const o of P.livMeshes || []) {
-      const a = o.geometry.attributes.liv; if (!a) continue;
-      const idx = o.geometry.index, n = idx ? idx.count : a.count;
-      for (let i = 0; i < n; i += 3) {
-        const t = [0, 1, 2].map(k => idx ? idx.getX(i + k) : i + k);
-        if (t.some(j => (a.getZ(j) >= 0 ? 0 : 1) !== h || a.getW(j) < 0.5)) continue;
-        t.forEach((j, k) => { const u = a.getX(j), v = Math.min(1, Math.max(0, a.getY(j))); const px = (h ? 1 - u : u) * W, py = v * HH; k ? x.lineTo(px, py) : x.moveTo(px, py); });
-        x.closePath();
-      }
-    }
-    x.fill();
+    drawSkinSilhouette(x,P.livMeshes||[],h,W,HH);
     return (P.livTpl[h] = c);
   }
 
@@ -365,6 +357,10 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   root.innerHTML = `<div class="pp">
     <div class="ph"><h1>Paint shop</h1><span class="saved" id="pSaved"></span><button class="go" id="pDone">Done</button></div>
     <div class="chips" id="pPlanes"></div>
+    <h2>Expand fleet</h2>
+    <div class="part"><span>Aircraft model</span><select id="pFleetModel" aria-label="Aircraft model"></select></div>
+    <div class="chips"><button class="go" id="pAddAircraft">Add aircraft</button><button id="pDuplicateAircraft">Copy selected aircraft</button><button id="pRemoveAircraft" hidden>Remove selected</button></div>
+    <p class="note" id="pFleetStatus"></p>
     <h2>Start from</h2>
     <div class="chips" id="pPresets"><button data-p="lyzal">Lyzal Air</button><button data-p="plain">All white</button><button data-p="ambulance">Air ambulance</button><button data-p="cargo">Cargo grey</button><button data-p="military">Military</button><button data-p="coastguard">Coast guard</button></div>
     <h2>Draw, write and add pictures</h2>
@@ -414,6 +410,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
       <div class="ctx" id="eTextRow" hidden>${sw('eTextCol')}<button id="eOutline">Outline</button></div>
     </div>
   </div>
+  <div class="dlg" id="pFleetBusy" hidden><div role="status"><h1 style="font-size:24px">Preparing aircraft…</h1><p>Loading the model and finding its parking position.</p></div></div>
   <div class="dlg" id="pTextDlg" hidden><div>
     <h1 style="font-size:24px">Words</h1>
     <input type="text" id="tIn" maxlength="40" placeholder="Type here">
@@ -443,6 +440,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   </div></div>`;
   document.body.appendChild(root);
   const $ = id => root.querySelector('#' + id);
+  for(const [id,spec] of Object.entries(ctx.fleetModels||FLEET))$('pFleetModel').add(new Option(spec.label,id));
   const can = $('pCan'), cx = can.getContext('2d');
   const eCan = $('eCan'), ex = eCan.getContext('2d');
   let sel = null, big = false;
@@ -455,7 +453,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   }
   function scheduleSave() { clearTimeout(saveT); $('pSaved').textContent = ''; saveT = setTimeout(save, 700); }
   async function save() {
-    if (!P) return; const d = designs[P.id];
+    clearTimeout(saveT);if (!P) return; const d = designs[P.id];
     if (d) { d.paint = paintEmpty() ? null : paintLayer.toDataURL('image/png'); await DB.set('d_' + P.id, d); } else await DB.del('d_' + P.id);
     $('pSaved').textContent = 'Saved'; dirty = false;
   }
@@ -465,9 +463,9 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   function refresh() { if (raf) return; raf = requestAnimationFrame(async () => { raf = 0; await redraw(); }); }
   async function redraw() {
     if (!P) return;
-    const d = designs[P.id];
-    if (d) { await compose(P, d, P.livCanvas || (texOf(P), P.livCanvas), paintLayer); texOf(P).needsUpdate = true; P.livU.value = texOf(P); applyParts(P, d); }
-    else { P.livU.value = P.livTexOrig; applyParts(P, null); }
+    const target=P,d=designs[target.id];
+    if (d) { await compose(target,d,target.livCanvas || (texOf(target),target.livCanvas),paintLayer);if(P!==target||!planes[target.id])return;texOf(target).needsUpdate=true;target.livU.value=texOf(target);applyParts(target,d); }
+    else { target.livU.value=target.livTexOrig;applyParts(target,null); }
     drawPreview(); if (big) drawBig(); syncUI();
   }
   function drawPreview() {
@@ -552,6 +550,8 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
 
   function syncUI() {
     const d = cur();
+    $('pFleetStatus').textContent=Object.values(planes).filter(p=>p.spec.owned).length+' / '+(ctx.fleetLimit||0)+' extra aircraft · '+P.spec.stand;
+    $('pRemoveAircraft').hidden=!P.spec.owned;
     root.querySelectorAll('#pPlanes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === P.id));
     root.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.side === side));
     root.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
@@ -595,10 +595,41 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => edit(d => { d[b.dataset.off] = null; d.custom = true; }));
   function aircraftButtons(){
     $('pPlanes').replaceChildren(...Object.values(planes).filter(p=>p.livU).map(p=>{
-      const b=document.createElement('button');b.dataset.id=p.id;b.textContent=p.spec.label.replace('Airbus ','').replace(' floatplane','')+(p.spec.visitor?' · '+p.spec.stand:'');return b;
+      const b=document.createElement('button');b.dataset.id=p.id;b.textContent=fleetLabel(p.spec).replace('Airbus ','').replace(' floatplane','');return b;
     }));
   }
-  $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b) { if (dirty) await save(); select(planes[b.dataset.id]); } };
+  $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b&&!fleetBusy) { if (dirty) await save(); await select(planes[b.dataset.id]); } };
+  async function addFleetAircraft(copy=false){
+    if(fleetBusy||!ctx.spawnAircraft||!P)return;
+    fleetBusy=true;$('pFleetBusy').hidden=false;root.querySelector('.pp').inert=true;
+    try{
+      if(dirty)await save();
+      const old=P,model=copy?(old.modelId||old.spec.model||old.id):$('pFleetModel').value;
+      const design=copy&&designs[old.id]?JSON.parse(JSON.stringify(designs[old.id])):null;
+      const created=await ctx.spawnAircraft(model);
+      if(copy){
+        // A null design is the source's original aircraft texture, not the
+        // plain-paint default of a newly created fleet entry.
+        designs[created.id]=design||PRESETS.lyzal();
+        await DB.set('d_'+created.id,designs[created.id]);await apply(created,designs[created.id]);
+      }else await restorePlane(created);
+      await select(created);toast(fleetLabel(created.spec)+' parked at '+created.spec.stand,2400);
+    }catch(e){toast(e.message||'Could not add aircraft',3200);}
+    finally{fleetBusy=false;$('pFleetBusy').hidden=true;root.querySelector('.pp').inert=false;}
+  }
+  $('pAddAircraft').onclick=()=>addFleetAircraft(false);
+  $('pDuplicateAircraft').onclick=()=>addFleetAircraft(true);
+  $('pRemoveAircraft').onclick=async()=>{
+    if(fleetBusy||!P?.spec.owned||!ctx.removeAircraft)return;
+    if(!confirm('Remove '+fleetLabel(P.spec)+' and its saved livery?'))return;
+    fleetBusy=true;
+    try{
+      if(dirty)await save();const old=P;ctx.removeAircraft(old);
+      delete designs[old.id];await DB.del('d_'+old.id);
+      await select(planes[old.modelId]||Object.values(planes).find(p=>p.livU));
+      toast('Aircraft removed; parking stand released',2200);
+    }catch(e){toast(e.message,2600);}finally{fleetBusy=false;}
+  };
   $('pPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return;
     pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null;
     if (b.dataset.p === 'lyzal' && !P.spec.livery) { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
@@ -621,7 +652,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   $('pSpin').onclick = () => { spin = !spin; syncUI(); };
   $('pIn').onclick = () => { view.dist = Math.max(P.spec.span * 0.35, view.dist * 0.85); };
   $('pOut').onclick = () => { view.dist = Math.min(P.spec.span * 3, view.dist * 1.18); };
-  $('pDone').onclick = () => close();
+  $('pDone').onclick = () => {if(!fleetBusy)close();};
   const zoomAt = (k, sx, sy) => { const r = $('eStage').getBoundingClientRect(); sx ??= r.width / 2; sy ??= r.height / 2;
     const ns = Math.max(r.width * 0.5 / W, Math.min(12, ev.s * k)); ev.ox = sx - (sx - ev.ox) * ns / ev.s; ev.oy = sy - (sy - ev.oy) * ns / ev.s; ev.s = ns; drawBig(); };
   $('eIn').onclick = () => zoomAt(1.4); $('eOut').onclick = () => zoomAt(1 / 1.4); $('eFit').onclick = () => { fitBig(); drawBig(); };
@@ -800,8 +831,8 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   eCan.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
 
   async function select(p) {
-    if(!p?.livU)return;P = p; aircraftButtons();undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
-    const d = designs[P.id]; const im = d && await loadImg(d.paint); if (im) pl.drawImage(im, 0, 0, W, 2 * HH);
+    if(!p?.livU)return;P = p;const model=p.modelId||p.spec.model||p.id;if((ctx.fleetModels||FLEET)[model])$('pFleetModel').value=model;aircraftButtons();undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
+    const d = designs[P.id]; const im = d && await loadImg(d.paint);if(P!==p)return; if (im) pl.drawImage(im, 0, 0, W, 2 * HH);
     view.dist = P.spec.span * 1.6; view.pitch = 0.22; dirty = false; $('pSaved').textContent = '';
     await redraw();
   }
@@ -855,6 +886,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   async function restorePlane(p){
     let d=await DB.get('d_'+p.id);
     if(!d&&p.spec.visitor)d=await DB.get('ai_'+typeOf(p));
+    if(!d&&p.spec.owned)d={...PRESETS.plain(),reg:'8Q-F'+String(p.spec.fleetSerial).padStart(2,'0')};
     if(!d&&p.spec.livery)d=PRESETS[p.spec.livery]();
     designs[p.id]=d||null;if(d)await apply(p,d);
   }

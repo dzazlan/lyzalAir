@@ -310,7 +310,7 @@ export function initFX(ctx) {
 
   // ------------------------------------------------------------ aircraft lights, propeller discs
   const navCols = { L: RED, R: GREEN, T: WHITE };
-  const planeFX = new Map();
+  const planeFX = new WeakMap();
   // one landing spotlight, moved to whichever plane is being flown (eight would slow every surface on an iPad)
   const spot = new THREE.SpotLight('#fff6e4', 0, 700, 0.32, 0.5, 1.2); scene.add(spot, spot.target); let spotOn = null;
   function setupPlane(P) {

@@ -43,5 +43,5 @@ export function initContactShadows({scene,groundAt}){
    v.mesh.position.set(p.x,g.y+.10,p.z);v.mesh.material.opacity=alpha;
   }
  }
- return {update,setEnabled(on){enabled=on;for(const v of cache.values())if(!on)v.mesh.visible=false;},dispose(){for(const v of cache.values()){v.mesh.removeFromParent();v.mesh.material.dispose();}geometry.dispose();map.dispose();cache.clear();},stats(){return {allocated:cache.size,visible:[...cache.values()].filter(v=>v.mesh.visible).length};}};
+ return {update,remove(P){const v=cache.get(P);if(v){v.mesh.removeFromParent();v.mesh.material.dispose();cache.delete(P);}},setEnabled(on){enabled=on;for(const v of cache.values())if(!on)v.mesh.visible=false;},dispose(){for(const v of cache.values()){v.mesh.removeFromParent();v.mesh.material.dispose();}geometry.dispose();map.dispose();cache.clear();},stats(){return {allocated:cache.size,visible:[...cache.values()].filter(v=>v.mesh.visible).length};}};
 }

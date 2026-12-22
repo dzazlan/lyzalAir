@@ -1,4 +1,5 @@
-﻿import * as T from './lib/three.module.min.js';
+﻿import {fleetLabel} from './fleet-custom.js?v=6.2.0';
+import * as T from './lib/three.module.min.js';
 export function openHangar(fleet,selected){
  const dialog=document.createElement('dialog');
  dialog.id='hangar';
@@ -16,8 +17,8 @@ export function openHangar(fleet,selected){
  <footer><small>Drag to look around &nbsp; / &nbsp; Scroll to zoom</small><button>Exterior</button><button>Flight deck</button><button>Cabin</button></footer>`;
  document.body.append(dialog);
  const start=document.getElementById('start'),select=dialog.querySelector('select');
- for(const [id,p] of Object.entries(fleet))select.add(new Option(p.spec.label,id));
- select.value=selected;
+ for(const [id,p] of Object.entries(fleet))select.add(new Option(fleetLabel(p.spec),id));
+ select.value=fleet[selected]?selected:Object.keys(fleet)[0];
  const stage=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.025,500);
  stage.background=new T.Color(0x7da6bc);
  const key=new T.DirectionalLight(0xfff5ec,2.1),fill=new T.HemisphereLight(0xf1faff,0xb6c8e0,2.1);
@@ -71,14 +72,15 @@ export function openHangar(fleet,selected){
     cam.fov=Math.min(108,78*zoom);
     if(mode===1){
       const screen=P.root.getObjectByName('Cockpit_LiveDisplays');
-      cam.position.set(0,screen.position.y+.39,screen.position.z-Math.max(.73,screen.geometry.parameters.width*.61));
+      if(screen)cam.position.set(0,screen.position.y+.39,screen.position.z-Math.max(.73,(screen.geometry.parameters?.width||1)*.61));
+      else cam.position.copy(P.seats[0].eye);
     }
     else{
      const seats=P.seats.slice(2).map(s=>s.p);
      const rear=seats.length?Math.min(...seats.map(s=>s.z)):-1;
-     cam.position.set(P.id==='A330-200'?.98:P.id==='TwinOtter'?.19:0,(seats[0]?.y??-.3)+(P.spec.jet?1.06:.79),rear+.15);
-     if(P.id==='Dash8-Amb')cam.position.set(0,.54,1.1);
-     if(P.id==='Do228-MPA')cam.position.set(.08,.38,-2.16);
+     cam.position.set((P.modelId||P.id)==='A330-200'?.98:(P.modelId||P.id)==='TwinOtter'?.19:0,(seats[0]?.y??-.3)+(P.spec.jet?1.06:.79),rear+.15);
+     if((P.modelId||P.id)==='Dash8-Amb')cam.position.set(0,.54,1.1);
+     if((P.modelId||P.id)==='Do228-MPA')cam.position.set(.08,.38,-2.16);
     }
     cam.rotation.set(pitch,Math.PI+yaw,0,'YXZ');
    }

@@ -9,7 +9,8 @@ import {computeBoundsTree,acceleratedRaycast} from './lib/bvh/index.module.js';
 import {AIRFRAME_REFERENCES,addAirframeDetail} from './airframe-detail.js';
 import {correctAirframe,AIRFRAME_SHAPES} from './airframe-shape.js';
 import {contactProfile} from './belly.js';
-import {prepareAirframe} from './damage.js';
+import {prepareAirframe,meshComponent} from './damage.js';
+import {deformStructure,restoreStructure} from './structural.js';
 import {buildTerminal,terminalVegetationExcluded} from './terminal.js';
 import {gateCenter,dockTarget,UPPER_FLOOR} from './airport-gates.js';
 import {skinAttribute,liveryLandmarks,silhouetteTriangles,under,FIN_NODE} from './livery-geometry.js';
@@ -61,6 +62,19 @@ for(const [id,ref] of Object.entries(AIRFRAME_REFERENCES)){
  const pivots={};root.traverse(o=>{if(o.name.endsWith('_Pivot'))pivots[o.name]=o;});
  const gearH=gl.scene.children[0]?.userData.ground_offset_m||-new T.Box3().setFromObject(root).min.y;
  const profile=contactProfile(T,{root,pivots,meshes,interior:[],gearH,spec:{jet:id.startsWith('A3')}});
+ if(id==='A320'||id==='ATR72-600'){
+   const P={root,meshes,gearH,noseZ:new T.Box3().setFromObject(root).max.z,spec:{span:ref.span}};
+   const wing=meshes.find(m=>meshComponent(P,m)==='wingL'&&m.geometry.attributes.position.count>20&&!m.geometry.attributes.position.isInterleavedBufferAttribute);
+   assert.ok(wing,id+' wing mesh for deformation');
+   const intact=wing.geometry,pos=Array.from(intact.attributes.position.array),idx=Array.from(intact.index.array);
+   assert.ok(deformStructure(P,'wingL',.68,true)>0,id+' actual wing bends');
+   assert.notDeepEqual(Array.from(wing.geometry.attributes.position.array),pos);
+   assert.deepEqual(Array.from(intact.attributes.position.array),pos);
+   assert.deepEqual(Array.from(intact.index.array),idx);
+   restoreStructure(P);assert.equal(wing.geometry,intact);
+   console.log(id,'actual wing progressive deformation and repair passed');
+ }
+
  assert.ok(Number.isFinite(profile.height)&&profile.height>0&&profile.height<=gearH,id+' valid belly height');
  assert.equal(profile.props.length,id.startsWith('A3')?0:id==='C-130J'?4:2,id+' propeller contact stations');
  assert.ok(profile.props.every(p=>p.radius>.2&&p.radius<4&&['engineL','engineR'].includes(p.key)),id+' prop radius/key');

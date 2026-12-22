@@ -385,6 +385,8 @@ export function initFX(ctx) {
   }
   const SMOKE = new THREE.Color(0.85, 0.85, 0.85), SPRAY = new THREE.Color(0.95, 0.98, 1);
   const SCRAPE=new THREE.Color(.25,.24,.23), SPARK=new THREE.Color(1,.59,.15);
+  const DAMAGE_SMOKE=new THREE.Color(.20,.22,.23),FIRE=new THREE.Color(1,.41,.075);
+  let damageAcc=0;
   let wasGround = true, lastVy = 0, sprayAcc = 0, scrapeAcc=0, skidAcc=0;
   const scrapePos=v3(),scrapeVel=v3();
   function updateParticles(dt) {
@@ -421,6 +423,20 @@ export function initFX(ctx) {
       }
       wasGround = st.ground; lastVy = st.vel.y;
     }
+    // Sustained smoke/fire at the damaged component rather than at the camera.
+    // The same fixed particle pool is reused and water extinguishes the flame.
+    const d=ac?.damage;
+    if(d&&!st.surfWater&&(d.engineL>.55||d.engineR>.55||d.body>.72)){
+      const rate=ctx.compact?7:13;damageAcc+=dt*rate;
+      while(damageAcc>=1){damageAcc--;
+        const key=d.body>.72?'body':d.engineL>=d.engineR?'engineL':'engineR';
+        const sign=key==='engineL'?1:key==='engineR'?-1:0;
+        scrapePos.set(sign*ac.spec.span*.18,ac.gearH*.08,-ac.noseZ*.12).applyQuaternion(ac.root.quaternion).add(ac.root.position);
+        const fire=d[key]>.86&&(st.crashed||st.ground)&&Math.random()<.27;
+        scrapeVel.set((Math.random()-.5)*1.7,1.2+Math.random()*1.7,(Math.random()-.5)*1.7).addScaledVector(st.vel,.12);
+        emit(scrapePos,scrapeVel,fire?1.1:1.8,fire?.8:2.9,fire?.65:4.3,fire?.78:.55,fire?FIRE:DAMAGE_SMOKE,-.7);
+      }
+    }else damageAcc=0;
     for (let i = 0; i < NP; i++) { if (pLife[i] <= 0) { pAlpha[i] = 0; continue; }
       pLife[i] -= dt; const t = 1 - pLife[i] / pMax[i];
       pVel[i * 3 + 1] -= pGravity[i] * dt;        // spray falls back, smoke drifts up

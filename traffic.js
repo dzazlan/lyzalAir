@@ -19,7 +19,7 @@ export function cloneTrafficTree(source){
   if(data.trim)clone.userData.trim=true;
   if(data.damageOriginal)clone.visible=data.damageOriginal.visible!==false;
   if(data.damageBent)clone.rotation.copy(data.damageBent);
-  if(clone.isMesh){clone.castShadow=true;clone.receiveShadow=false;}
+  if(clone.isMesh){if(source.structuralOriginal)clone.geometry=source.structuralOriginal;clone.castShadow=true;clone.receiveShadow=false;}
   for(const child of source.children){const c=cloneTrafficTree(child);if(c)clone.add(c);}
   return clone;
 }

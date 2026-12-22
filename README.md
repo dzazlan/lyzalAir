@@ -143,3 +143,49 @@ Rule: realistic does not mean loud or shrill.
   | Loudest peak | −1 dBFS | −5 dBFS or lower |
   | Loudness at take-off power | 5 dB apart between sounds | all within 0.3 dB |
   | Strongest whistle tone | −8 to −14 dB under the total (4–6 kHz) | −33 to −52 dB under the total |
+
+## v6.3.0 — Realism and Flight Lab
+
+An original Lyzal Air upgrade focused on damage, exploration and controllable
+test scenarios. The existing Maldives world, two-storey terminal, working
+jet bridges, livery editor, owned fleet and international AI arrivals remain.
+The automatic AI 737 is still disabled.
+
+- **Deformation:** component-level progressive plastic bending of wings,
+  gear, tail, engines, nose and fuselage before separation. Damage is calculated
+  with existing impact loads, then quantized to a few visual deformation
+  stages. Strong impacts can separate the nose/tail. Livery coordinates,
+  undamaged meshes and AI templates are preserved; repair restores the original
+  geometry. This is a mesh-deformation model coupled to rigid-body physics,
+  not a full node-and-spring soft-body simulator.
+- **Crash effects:** persistent pooled runway skid and belly-scrape decals,
+  impact scorch patches and sustained damage smoke/flame particles. Marks
+  persist during the session; Settings > Flight lab clears them. No terrain
+  excavation or modeled injury/survival prediction.
+- **Water and terrain:** a bounded camera-following wave mesh uses the same
+  phase as float physics; wave lighting and landscape color variation are
+  improved. Low/adaptive graphics can disable geometric wave displacement.
+  The optional fictional highland training island has collision-enabled
+  ridges, valleys, steep slopes and shoreline; it is not part of Maldives
+  geography. Select it under Start from, or try the highland survey mission.
+- **Flight Lab:** while stopped on dry ground, place another owned/parked
+  aircraft or airport vehicle 100, 250 or 500 metres ahead. Aircraft/vehicle
+  contacts use the existing swept collision and component damage system;
+  vehicles receive a bounded shove. Return targets to parking, inspect
+  component damage, jam/release the current gear position or simulate left
+  engine damage. No live bird-flock physics yet.
+- **Replay:** the last three minutes of the active flight are sampled at 10 Hz
+  into a fixed-size ring. Settings > Flight lab > Replay last flight supports
+  pause, scrubbing, four playback speeds, chase/side/fixed observer angles and
+  detached-piece poses. Returning restores live flight state. It records the
+  active aircraft's pose, gear time, detached assemblies and damage flags;
+  earlier partial deformation is approximated using stored intact/current
+  meshes, and the surrounding world and effects are not fully recorded.
+- **Flight controls:** cold-and-dark ramp start, functional cockpit dome-light
+  switch, pitch trim and speedbrake lift/drag effects, plus two new training
+  missions. The wing, tail and fly-by cameras now keep the flight controls live.
+
+Tests: run all `*.test.mjs` and `*.test.cjs` files with Node, including
+`v63.test.mjs` and the actual GLB geometry checks in `fleet-geometry.test.mjs`.
+Browser/iPad on-device performance and visual playtesting are separate from
+these headless checks.

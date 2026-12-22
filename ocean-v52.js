@@ -2,9 +2,14 @@
 // mipmapped spectral textures replace repetitive per-pixel analytic sine bands.
 export const OCEAN_VERT = `
 varying vec3 vWaterWorld;
+uniform float uTime,uOverlay,uWaveGeom;
 #include <fog_pars_vertex>
 void main(){
   vec4 world=modelMatrix*vec4(position,1.);
+  // Height and phase match the float/sea-contact model. Keep the distant
+  // mesh flat and lagoon overlays underneath the shore-surf detail.
+  float w=.105*sin(world.x*.055+world.z*.021+uTime*.9)+.064*sin(-world.x*.028+world.z*.066+uTime*1.25)+.031*sin(world.x*.1-world.z*.047+uTime*1.8);
+  world.y+=w*uWaveGeom*(1.-uOverlay)*(1.-smoothstep(280.,1200.,length(world.xz-cameraPosition.xz)));
   vWaterWorld=world.xyz;
   vec4 mvPosition=viewMatrix*world;
   gl_Position=projectionMatrix*mvPosition;
@@ -15,7 +20,7 @@ export const OCEAN_FRAG = `
 varying vec3 vWaterWorld;
 uniform sampler2D uWave,uMap;
 uniform vec4 uBox;
-uniform float uTime,uOverlay,uReal,uNight;
+uniform float uTime,uOverlay,uReal,uNight,uWaveGeom;
 uniform vec3 uSun,uSunColor,uDeep,uReef,uShallow,uSky;
 #include <fog_pars_fragment>
 void main(){
@@ -40,6 +45,12 @@ void main(){
   vec3 b=texture2D(uWave,vec2(p.x*.006+p.y*.014,p.y*.007-p.x*.013)+vec2(-uTime*.003,uTime*.004)).rgb;
   float nearWave=1.-smoothstep(180.,2200.,dist);
   vec2 slope=((a.rg-.5)*.32+(b.rg-.5)*.17)*nearWave*mix(1.,.38,lagoon);
+  if(uWaveGeom>.5 && dist<850.){
+    vec2 roll=vec2(.055,.021)*.105*cos(dot(p,vec2(.055,.021))+uTime*.9)
+      +vec2(-.028,.066)*.064*cos(dot(p,vec2(-.028,.066))+uTime*1.25)
+      +vec2(.1,-.047)*.031*cos(dot(p,vec2(.1,-.047))+uTime*1.8);
+    slope-=roll*3.*(1.-smoothstep(160.,850.,dist));
+  }
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   float macro=(a.b*.38+b.b*.62)-.5;
   vec3 col=mix(uDeep,uReef,lagoon);
@@ -100,9 +111,22 @@ export function waveTexture(T,size=128){
 export function createOceanFactory(T,state){
   const wave=waveTexture(T);
   function material(map){
-    const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),...state,uWave:{value:wave},uMap:{value:map.tex},uBox:{value:new T.Vector4(map.x0,map.y1,map.W,map.H)},
+    const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),uWaveGeom:{value:1},...state,uWave:{value:wave},uMap:{value:map.tex},uBox:{value:new T.Vector4(map.x0,map.y1,map.W,map.H)},
       uOverlay:{value:map.overlay?1:0},uDeep:{value:new T.Color('#075991')},uReef:{value:new T.Color('#04a9bc')},uShallow:{value:new T.Color('#91f0d6') }};
     return new T.ShaderMaterial({name:'LyzalOcean52',uniforms,vertexShader:OCEAN_VERT,fragmentShader:OCEAN_FRAG,fog:true,toneMapped:false,transparent:!!map.overlay,depthWrite:!map.overlay});
   }
   return {material,wave};
+}
+
+// A camera-following, nonuniform grid. Close vertices are eight metres apart;
+// the ocean reaches the horizon with only a few thousand triangles.
+export function oceanGrid(T,compact=false){
+ const positive=[];const step=compact?16:8;
+ for(let v=step;v<=240;v+=step)positive.push(v);
+ for(let v=300;v<=1200;v+=compact?90:60)positive.push(v);
+ positive.push(1500,2100,3200,5200,8500,15000,25000,35000);
+ const axis=[...positive.map(x=>-x).reverse(),0,...positive],n=axis.length,p=[],idx=[];
+ for(const z of axis)for(const x of axis)p.push(x,0,z);
+ for(let z=0;z<n-1;z++)for(let x=0;x<n-1;x++){const a=z*n+x;idx.push(a,a+n,a+1,a+1,a+n,a+n+1);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeBoundingSphere();return g;
 }

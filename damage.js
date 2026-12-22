@@ -1,4 +1,4 @@
-﻿import * as THREE from './lib/three.module.min.js';
+import * as THREE from './lib/three.module.min.js';
 
 const strength = {nose:18,body:25,wingL:10,wingR:10,engineL:13,engineR:13,gear:9,tail:11};
 export function impactDamage(key,energy,mass) {
@@ -69,7 +69,7 @@ export function breakAway(P,key,scene){
     for(let i=0;i<(g.index?.count??g.attributes.position.count);i++)
       box.expandByPoint(point.fromBufferAttribute(g.attributes.position,g.index?g.index.getX(i):i).applyMatrix4(m.matrixWorld));
     group.add(piece);
-    m.userData.damageOriginal={visible:true};
+    m.userData.damageOriginal={visible:true};m.userData.replayKey=key;
     m.visible=false;
   }
   if(!group.children.length) return null;

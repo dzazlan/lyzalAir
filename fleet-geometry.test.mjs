@@ -11,6 +11,8 @@ import {correctAirframe,AIRFRAME_SHAPES} from './airframe-shape.js';
 import {contactProfile} from './belly.js';
 import {prepareAirframe,meshComponent} from './damage.js';
 import {deformStructure,restoreStructure} from './structural.js';
+import {updateSoftFrame,resetSoftFrame} from './soft-airframe.js';
+import {damageCabin,repairCabin} from './cabin-damage.js';
 import {buildTerminal,terminalVegetationExcluded} from './terminal.js';
 import {gateCenter,dockTarget,UPPER_FLOOR} from './airport-gates.js';
 import {skinAttribute,liveryLandmarks,silhouetteTriangles,under,FIN_NODE} from './livery-geometry.js';
@@ -73,6 +75,19 @@ for(const [id,ref] of Object.entries(AIRFRAME_REFERENCES)){
    assert.deepEqual(Array.from(intact.index.array),idx);
    restoreStructure(P);assert.equal(wing.geometry,intact);
    console.log(id,'actual wing progressive deformation and repair passed');
+   P.interior=meshes.filter(m=>{let n=m;while(n&&n!==root){if(/^(Cabin_|Cockpit_|Lavatory|Galley)/.test(n.name))return true;n=n.parent;}return false;});P.damage={};
+   const sim={vel:new T.Vector3(0,0,65),w:new T.Vector3(),ground:false,crashed:false,t:0};
+   const t0=performance.now();
+   for(let i=0;i<24;i++)updateSoftFrame(P,sim,1/30,true);
+   const entries=[...P.softFrame.meshes.values()];assert.ok(entries.length&&P.softFrame.vertices>0,id+' elastic geometry');
+   assert.ok(entries.some(e=>e.key.startsWith('wing')&&e.geometry.attributes.position.array.some((v,i)=>Math.abs(v-e.source.attributes.position.array[i])>1e-5)),id+' actual dynamic wing deflection');
+   console.log(id,'elastic vertices',P.softFrame.vertices,'allocated',P.softFrame.allocated,'24 updates including init ms',Math.round(performance.now()-t0));
+   resetSoftFrame(P);assert.ok(entries.every(e=>e.mesh.geometry===e.source),id+' restored flex');
+   const cockpit=P.interior.filter(m=>{let n=m;while(n&&n!==root){if(/^Cockpit/.test(n.name))return true;n=n.parent;}return false;});
+   assert.ok(cockpit.length,id+' cockpit assets');assert.ok(damageCabin(P,'nose',.86,true)>0,id+' cabin deformed');
+   assert.ok(P.interior.some(m=>m.cabinSource&&m.geometry.attributes.position.array.some((v,i)=>Math.abs(v-m.cabinSource.attributes.position.array[i])>1e-5)));
+   console.log(id,'cabin meshes deformed',P.interior.filter(m=>m.cabinSource).length,'cockpit meshes deformed',cockpit.filter(m=>m.cabinSource).length);
+   repairCabin(P);assert.ok(P.interior.every(m=>!m.cabinSource));
  }
 
  assert.ok(Number.isFinite(profile.height)&&profile.height>0&&profile.height<=gearH,id+' valid belly height');

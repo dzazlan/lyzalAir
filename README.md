@@ -189,3 +189,52 @@ Tests: run all `*.test.mjs` and `*.test.cjs` files with Node, including
 `v63.test.mjs` and the actual GLB geometry checks in `fleet-geometry.test.mjs`.
 Browser/iPad on-device performance and visual playtesting are separate from
 these headless checks.
+
+## v6.4.0 — Flexible airframes, wreck interiors and systems
+
+Original enhancements to the Lyzal Air simulation, not assets from another game:
+
+- **Continuous structural solver:** a mass-weighted beam cage spanning the fuselage,
+  wings, engines, tail and landing gear solves damped spring constraints at 90 Hz.
+  Loads create reversible deflection; highly strained damaged beams yield and can
+  fracture. Active aircraft skinning interpolates adjacent node offsets and preserves
+  original index buffers and livery attributes. Swept collision probes and the
+  wreck's ground contact points also follow the cage. Permanent impact deformation
+  and detachable assemblies remain coupled to the existing rigid-flight and wreck
+  model. This is a coarse beam soft-body approximation, not a fully coupled
+  high-resolution finite-element airframe/airflow solver. Flight Lab > Airframe flex
+  disables continuous skinning on lower-powered devices; crash deformation remains.
+- **Cabin and cockpit destruction:** actual modeled glTF seat rows, cabin liners,
+  bins and cockpit surfaces buckle/shear in local impact zones. Severe damage can
+  dislodge a bounded set of actual surface fragments. Repair restores intact
+  geometry, including paint and interior. No injury simulation.
+- **Excavations:** sufficiently severe dry ground impacts create persistent concave
+  terrain geometry with a raised rim and texture variation. A material cut-out
+  exposes the actual bowl; ground and walking contacts raycast its surface.
+  Excavations are limited to five on compact devices or ten elsewhere and cannot
+  overlap. Use Flight Lab > Clear ground damage to restore the terrain.
+- **Bird encounters:** batched animated flocks use cohesion, separation and alignment.
+  Swept relative-motion contacts test aircraft component bounds, then route strike
+  damage into the existing physics. Spawn a flock during takeoff or flight in
+  Flight Lab, or enable the optional low-altitude ambient encounters. Component
+  bounds are a broad approximation rather than exact individual feathers.
+- **Fuel:** two normalized game-scale tanks, throttle-dependent consumption,
+  damage-dependent leakage, fire/heat state, fire damage, pooled mist and fire
+  particles, ground stains, reduced feed and eventual starvation. Fuel quantity
+  affects weight and thrust. Use Flight Lab to test a leak, inspect levels, or
+  refuel and repair a stopped, usable aircraft. Rates are game abstractions.
+- **Model and environment finish:** actual aircraft skin fasteners and drain
+  details, material-specific cockpit/seat/metal/rubber close-up finishes, volcanic
+  rock and vegetation texture detail on the highland island. The original
+  procedural Boeing models have added gear oleos/hubs, cabin bins, seat headrests,
+  armrests, ceiling lighting, cockpit displays, pilot seats and control details.
+  This is a detail pass, not a replacement of all aircraft with new high-poly assets.
+- Replay still records aircraft poses, detached parts, gear and damage flags;
+  it does not resimulate all historical elastic shapes, tank particles or terrain
+  changes. Actual iPad/WebGL visual performance requires on-device playtesting.
+
+Run all Node `*.test.mjs` and `*.test.cjs` files for regression coverage.
+`v64.test.mjs` also checks elastic recovery and beam fracture, isolated paint and
+damage buffers, terrain shader/collision, swept bird encounters, independent
+tanks and fire/empty-tank behavior. The A320 and ATR72 asset tests exercise actual
+dynamic wing and interior geometry.

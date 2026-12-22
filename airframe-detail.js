@@ -74,6 +74,18 @@ export function addAirframeDetail(P){
    if(q)add('body','metal',ellipsoid(q.toArray(),[.024,.07,.10]));
   }
  }
+ // Original flush access fasteners and lower-body drain mast, conformed
+ // to the actual fuselage by raycasts. No guessed engine rings or seams.
+ for(const side of [-1,1]){
+  for(const f of [.32,.37,.58,.63]){
+   const p=surface(box.max.z-len*f,side*1.30);
+   if(p)add('body','metal',ellipsoid(p.toArray(),[.018,.024,.024],5));
+  }
+  const port=surface(box.max.z-len*.19,side*1.75);
+  if(port)add('nose','dark',ellipsoid(port.toArray(),[.017,.035,.048],6));
+ }
+ const belly=surface(box.max.z-len*.56,Math.PI);
+ if(belly){const end=belly.clone().add(new T.Vector3(0,-Math.min(.105,rad*.09),-.10));add('body','metal',rod(belly,end,.014,5));}
  // Engine cowls use their original geometry; never add guessed circular lips.
  for(const [key,geos] of buckets){
   if(!geos.length)continue;

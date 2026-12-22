@@ -386,7 +386,7 @@ export function initFX(ctx) {
   const SMOKE = new THREE.Color(0.85, 0.85, 0.85), SPRAY = new THREE.Color(0.95, 0.98, 1);
   const SCRAPE=new THREE.Color(.25,.24,.23), SPARK=new THREE.Color(1,.59,.15);
   const DAMAGE_SMOKE=new THREE.Color(.20,.22,.23),FIRE=new THREE.Color(1,.41,.075);
-  let damageAcc=0;
+  let damageAcc=0,fuelAcc=0;const FUEL_MIST=new THREE.Color(.78,.77,.66);
   let wasGround = true, lastVy = 0, sprayAcc = 0, scrapeAcc=0, skidAcc=0;
   const scrapePos=v3(),scrapeVel=v3();
   function updateParticles(dt) {
@@ -426,7 +426,7 @@ export function initFX(ctx) {
     // Sustained smoke/fire at the damaged component rather than at the camera.
     // The same fixed particle pool is reused and water extinguishes the flame.
     const d=ac?.damage;
-    if(d&&!st.surfWater&&(d.engineL>.55||d.engineR>.55||d.body>.72)){
+    if(d&&!(st.surfWater&&st.ground)&&(d.engineL>.55||d.engineR>.55||d.body>.72)){
       const rate=ctx.compact?7:13;damageAcc+=dt*rate;
       while(damageAcc>=1){damageAcc--;
         const key=d.body>.72?'body':d.engineL>=d.engineR?'engineL':'engineR';
@@ -437,6 +437,21 @@ export function initFX(ctx) {
         emit(scrapePos,scrapeVel,fire?1.1:1.8,fire?.8:2.9,fire?.65:4.3,fire?.78:.55,fire?FIRE:DAMAGE_SMOKE,-.7);
       }
     }else damageAcc=0;
+    // Leaking tanks produce a separate liquid/mist trail; fire and smoke
+    // are driven by actual tank state. No additional particle draw calls.
+    const leaking=ac?.fuel?.tanks.filter(t=>t.level>0&&t.leak>0);
+    if(leaking?.length){
+      fuelAcc+=dt*(ctx.compact?9:16);
+      while(fuelAcc>=1){fuelAcc--;
+        const index=ac.fuel.tanks[0].level>0&&ac.fuel.tanks[0].leak>0&&(ac.fuel.tanks[1].leak<=0||Math.random()<.5)?0:1,tank=ac.fuel.tanks[index];
+        if(tank.level<=0||tank.leak<=0)continue;
+        const sign=index===0?1:-1;
+        scrapePos.set(sign*ac.spec.span*.22,-ac.gearH*.14,-ac.noseZ*.05).applyQuaternion(ac.root.quaternion).add(ac.root.position);
+        const fire=tank.fire&&!(st.surfWater&&st.ground)&&Math.random()<.35,smoke=tank.fire&&!fire&&!(st.surfWater&&st.ground);
+        scrapeVel.set((Math.random()-.5)*.7,fire||smoke?1.6+Math.random():-.8-Math.random(),(Math.random()-.5)*.7).addScaledVector(st.vel,fire||smoke?.16:.45);
+        emit(scrapePos,scrapeVel,fire?1.3:smoke?1.6:.3,fire?1.1:smoke?2.8:1.2,fire?.8:smoke?3.5:1.8,.65,fire?FIRE:smoke?DAMAGE_SMOKE:FUEL_MIST,fire||smoke?-.9:5);
+      }
+    }else fuelAcc=0;
     for (let i = 0; i < NP; i++) { if (pLife[i] <= 0) { pAlpha[i] = 0; continue; }
       pLife[i] -= dt; const t = 1 - pLife[i] / pMax[i];
       pVel[i * 3 + 1] -= pGravity[i] * dt;        // spray falls back, smoke drifts up

@@ -12,11 +12,11 @@ export function buildBoeing(id){
  const {length:L,radius:R,span,gearH,tail}=s, nose=L/2, floor=-R*.30, dZ=nose-(id==='B787-9'?7:5.1), front=dZ+.52,back=dZ-.52;
  const root=new T.Group(), body=new T.Group();root.add(body);body.userData.ground_offset_m=gearH;
  const white=new T.MeshStandardMaterial({name:'Livery_White',color:0xffffff,roughness:.45,metalness:.15,side:T.DoubleSide});
- const cabin=new T.MeshStandardMaterial({color:0xcbd7db,roughness:.7,side:T.DoubleSide});
- const dark=new T.MeshStandardMaterial({color:0x22333e,roughness:.38,metalness:.25});
- const metal=new T.MeshStandardMaterial({color:0x8898a4,roughness:.32,metalness:.72});
- const tire=new T.MeshStandardMaterial({color:0x21272b,roughness:.92});
- const seatMat=new T.MeshStandardMaterial({color:0x365d78,roughness:.9});
+ const cabin=new T.MeshStandardMaterial({name:'Cabin_Panel',color:0xcbd7db,roughness:.7,side:T.DoubleSide});
+ const dark=new T.MeshStandardMaterial({name:'Cockpit_Panel',color:0x22333e,roughness:.38,metalness:.25});
+ const metal=new T.MeshStandardMaterial({name:'Metal_Brushed',color:0x8898a4,roughness:.32,metalness:.72});
+ const tire=new T.MeshStandardMaterial({name:'Rubber_Tire',color:0x21272b,roughness:.92});
+ const seatMat=new T.MeshStandardMaterial({name:'Seat_Fabric',color:0x365d78,roughness:.9});
  const clips=[],seats=[];
  function mesh(p,name,g,m,x=0,y=0,z=0){const v=new T.Mesh(g,m);v.name=name;v.position.set(x,y,z);p.add(v);return v;}
  function box(p,name,m,x,y,z,w,h,d){return mesh(p,name,new T.BoxGeometry(w,h,d),m,x,y,z);}
@@ -71,7 +71,13 @@ export function buildBoeing(id){
  const gear=new T.Group();gear.name='Gear_Pivot';body.add(gear);
  for(const [x,z,w] of [[0,L*.32,.36],[-R*.83,-L*.08,.48],[R*.83,-L*.08,.48]]){
   box(gear,'Gear_Strut',metal,x,(-gearH-R*.6)/2,z,.16,gearH-R*.6,.17);
-  for(const sign of [-1,1]){const g=new T.CylinderGeometry(w,w,.32,14).rotateZ(Math.PI/2);mesh(gear,'Wheel',g,tire,x+sign*.25,-gearH+w,z);}
+  const chrome=new T.CylinderGeometry(.072,.072,(gearH-R*.6)*.42,10);
+  mesh(gear,'Gear_Oleo',chrome,metal,x,-gearH+w+(gearH-R*.6)*.28,z);
+  const torsion=new T.BoxGeometry(.115,.28,.12);const link=mesh(gear,'Gear_TorqueLink',torsion,metal,x,-gearH+w+.32,z+.14);link.rotation.x=.48;
+  for(const sign of [-1,1]){
+   const g=new T.CylinderGeometry(w,w,.32,14).rotateZ(Math.PI/2);mesh(gear,'Wheel',g,tire,x+sign*.25,-gearH+w,z);
+   const hub=new T.CylinderGeometry(w*.46,w*.46,.035,12).rotateZ(Math.PI/2);mesh(gear,'Wheel_Hub',hub,metal,x+sign*.42,-gearH+w,z);
+  }
  }
  clips.push(new T.AnimationClip('GearRetract',4,[new T.NumberKeyframeTrack('Gear_Pivot.position[y]',[0,4],[0,gearH*.72])]));
  // Batches avoid one mesh per window or seat on mobile.
@@ -87,17 +93,45 @@ export function buildBoeing(id){
  mesh(body,'Window_Glass',mergeGeometries(win),dark);win.forEach(g=>g.dispose());
  const interior=new T.Group();interior.name='Cabin_Interior';body.add(interior);
  box(interior,'Cabin_Floor',cabin,0,floor-.08,R*.4,R*1.87,.16,L-R*5.6);
- const rows=[],width=id==='B787-9'?3:2;
+ const rows=[],armrests=[],headrests=[],width=id==='B787-9'?3:2;
  for(let z=nose-R*4.7;z>-nose+R*5;z-=.91){
   if(Math.abs(z-dZ)<1.2)continue;
   for(const sign of [-1,1])for(let j=0;j<width;j++){
    const x=sign*(.62+j*.48);if(Math.abs(x)>.85*R)continue;
    rows.push(new T.BoxGeometry(.43,.14,.48).translate(x,floor+.48,z),new T.BoxGeometry(.43,.82,.12).translate(x,floor+.88,z-.24));
+   headrests.push(new T.BoxGeometry(.34,.21,.065).translate(x,floor+1.19,z-.157));
+   armrests.push(new T.BoxGeometry(.05,.075,.34).translate(x-sign*.225,floor+.70,z-.015));
    seats.push([x,floor+.55,z]);
   }
  }
  mesh(interior,'Cabin_Seats',mergeGeometries(rows),seatMat);rows.forEach(g=>g.dispose());
+ mesh(interior,'Cabin_SeatHeadrests',mergeGeometries(headrests),cabin);headrests.forEach(g=>g.dispose());
+ mesh(interior,'Cabin_Armrests',mergeGeometries(armrests),dark);armrests.forEach(g=>g.dispose());
+ // Bins, ceiling coves and baseboards are batched, keeping the original
+ // walkable center aisle, doors and seat locations.
+ const cabinLength=L-R*8.7,midZ=-R*.15,bins=[],trim=[];
+ for(const side of [-1,1]){
+   bins.push(new T.BoxGeometry(R*.31,.36,cabinLength).translate(side*R*.58,floor+(R<2?1.64:1.88),midZ));
+   trim.push(new T.BoxGeometry(R*.24,.045,cabinLength).translate(side*R*.52,floor+(R<2?1.44:1.67),midZ));
+   trim.push(new T.BoxGeometry(.035,.11,cabinLength).translate(side*R*.82,floor+.10,midZ));
+ }
+ mesh(interior,'Cabin_OverheadBins',mergeGeometries(bins),cabin);bins.forEach(g=>g.dispose());
+ const strip=new T.MeshStandardMaterial({name:'Cabin_LightStrip',color:0xd8e4f1,emissive:0x8ea5ba,emissiveIntensity:.48,roughness:.62});
+ mesh(interior,'Cabin_TrimAndLighting',mergeGeometries(trim),strip);trim.forEach(g=>g.dispose());
+ box(interior,'Cabin_Ceiling',cabin,0,floor+2.10,midZ,R*1.12,.065,cabinLength);
  box(interior,'Cockpit_Floor',cabin,0,floor-.08,nose-R*1.9,R*1.35,.16,R*2.2);
  box(interior,'Cockpit_Panel',dark,0,floor+.8,nose-R*1.1,R*1.1,.45,.52);
+ const cockpitScreens=new T.MeshStandardMaterial({name:'Cockpit_Display',color:0x173957,emissive:0x235a81,emissiveIntensity:.75,roughness:.22});
+ const pc=[],controls=[],seatsG=[];
+ for(const side of [-1,1]){
+   const x=side*R*.29,z=nose-R*1.75;
+   seatsG.push(new T.BoxGeometry(.46,.14,.45).translate(x,floor+.49,z),new T.BoxGeometry(.46,.86,.13).translate(x,floor+.91,z-.25));
+   for(let j=0;j<2;j++)pc.push(new T.BoxGeometry(R*.19,.24,.018).translate(x+(j-.5)*R*.21,floor+.91,nose-R*1.1-.273));
+   controls.push(new T.CylinderGeometry(.035,.035,.35,8).rotateX(.38).translate(x,floor+.67,nose-R*1.45));
+ }
+ mesh(interior,'Cockpit_PilotSeats',mergeGeometries(seatsG),seatMat);seatsG.forEach(g=>g.dispose());
+ mesh(interior,'Cockpit_Displays',mergeGeometries(pc),cockpitScreens);pc.forEach(g=>g.dispose());
+ mesh(interior,'Cockpit_Controls',mergeGeometries(controls),metal);controls.forEach(g=>g.dispose());
+ box(interior,'Cockpit_CenterConsole',dark,0,floor+.46,nose-R*1.80,.28,.75,R*.60);
  return {scene:root,animations:clips,seats,livBox:{zmin:-nose,zmax:nose,ymin:-R,ymax:tail+.25}};
 }

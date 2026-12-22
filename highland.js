@@ -27,5 +27,22 @@ export function buildHighland(T,water=-1.78,segments=112){
  }
  p.needsUpdate=true;g.setAttribute('color',new T.BufferAttribute(col,3));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();g.computeBoundsTree?.();
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,name:'Highland_Terrain'});
+ // Multi-scale original rock striations, grassy clumps and volcanic scree.
+ // Detail fades out smoothly before distant texture frequencies can alias.
+ mat.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec3 vHill;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vHill=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=`varying vec3 vHill;
+  float hillHash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  float hillNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hillHash(i),hillHash(i+vec2(1,0)),f.x),mix(hillHash(i+vec2(0,1)),hillHash(i+vec2(1,1)),f.x),f.y);}
+  `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float hillDist=length(vHill-cameraPosition);
+    float macro=hillNoise(vHill.xz*.009)*.6+hillNoise(vHill.xz*.041)*.4;
+    float fine=0.5,fade=1.-smoothstep(180.,1700.,hillDist);
+    if(fade>.01)fine=hillNoise(vHill.xz*.72)*.64+hillNoise(vHill.xz*2.5)*.36;
+    float stone=1.-smoothstep(.0,.12,diffuseColor.g-diffuseColor.r);
+    float bedding=.5+.5*sin(vHill.y*.25+hillNoise(vHill.xz*.04)*5.);
+    diffuseColor.rgb*=.82+.34*macro+(fine-.5)*.23*fade+(bedding-.5)*.14*stone*fade;
+    `);
+ };mat.customProgramCacheKey=()=> 'highland-v64-texture';
  const m=new T.Mesh(g,mat);m.position.set(HIGHLAND.x,0,HIGHLAND.z);m.name='Fictional highland training island';m.receiveShadow=true;m.updateMatrixWorld(true);return m;
 }

@@ -142,6 +142,29 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
       `);
     };m.customProgramCacheKey=()=>key+':v5-air-paint';m.needsUpdate=true;
   }
+  // Original material-specific close-up finish. Works on unwrapped and
+  // GLB meshes alike; retains any existing livery/lighting shader hooks.
+  function closeFinish(m,kind){
+    if(m.userData.v64Finish)return;m.userData.v64Finish=true;
+    const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
+    m.onBeforeCompile=function(sh,r){
+      previous.call(this,sh,r);
+      sh.vertexShader='varying vec3 vLzDetail;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLzDetail=position;');
+      const weave=kind==='fabric'?1:0,metal=kind==='metal'?1:0,rubber=kind==='rubber'?1:0;
+      sh.fragmentShader='varying vec3 vLzDetail;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        float detLz_=1.-smoothstep(8.,75.,length(vViewPosition));
+        vec3 qLz_=vLzDetail;
+        float grainLz_=fract(sin(dot(floor(qLz_*125.),vec3(12.9898,78.233,37.719)))*43758.5453);
+        float weaveLz_=.5+.5*sin(qLz_.x*390.)*sin(qLz_.z*355.);
+        float brushLz_=.5+.5*sin(qLz_.z*230.+grainLz_*2.);
+        float closeLz_=mix(grainLz_,weaveLz_,${weave.toFixed(1)})-.5;
+        closeLz_=mix(closeLz_,brushLz_-.5,${metal.toFixed(1)});
+        diffuseColor.rgb*=1.+detLz_*closeLz_*mix(.075,.13,${rubber.toFixed(1)});
+        `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+detLz_*closeLz_*.09,.08,1.);
+        `);
+    };m.customProgramCacheKey=()=>key+':v64-'+kind;m.needsUpdate=true;
+  }
   // ---- the fleet: realistic paint, metal, rubber and glass
   function finishPlane(P) {
     P.root.traverse(o => {
@@ -156,11 +179,13 @@ export async function applySurfaces({ THREE, renderer, scene, airport, funadhoo,
           m.roughness = 0.28; m.metalness = 0.02; m.envMapIntensity = 1.03;
           finishPaint(m);
         }
-        else if (/Wing_Gray/.test(n)) { m.roughness = 0.42; m.metalness = 0.2; }
-        else if (/^Metal|Metal_Dark|Spinner|Chrome|Steel/.test(n)) { m.roughness = 0.22; m.metalness = 0.85; }
-        else if (/Rubber|Tire|Tyre/.test(n)) { m.roughness = 0.9; m.metalness = 0; }
+        else if (/Wing_Gray/.test(n)) { m.roughness = 0.42; m.metalness = 0.2; closeFinish(m,'metal'); }
+        else if (/^Metal|Metal_Dark|Spinner|Chrome|Steel/.test(n)) { m.roughness = 0.22; m.metalness = 0.85; closeFinish(m,'metal'); }
+        else if (/Rubber|Tire|Tyre/.test(n)) { m.roughness = 0.9; m.metalness = 0; closeFinish(m,'rubber'); }
         else if (/Window_Glass|Cockpit_Glass|Glass/.test(n)) { m.roughness = 0.13; m.metalness = 0.22; m.envMapIntensity = 1.25; if (m.color.getHSL({}).l > 0.4) m.color.set('#22343f'); }
         else if (/Prop_Black/.test(n)) { m.roughness = 0.45; m.metalness = 0.35; }
+        else if (/Seat|Fabric|Carpet|Cushion|Upholstery/i.test(n)) {m.roughness=Math.max(.72,m.roughness);closeFinish(m,'fabric');}
+        else if (/Cabin|Cockpit|Panel|Plastic|Interior|Floor|Trim/i.test(n)) {closeFinish(m,'panel');}
         else if (/Headset/.test(n)) { m.color.set('#2b2f34'); m.roughness = 0.6; }   // pilots' headsets: dark, like the real ones
       }
       if (!P.interior.includes(o)) { o.castShadow = true; o.receiveShadow = true; }

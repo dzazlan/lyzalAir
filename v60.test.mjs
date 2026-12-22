@@ -4,7 +4,7 @@ import * as T from './lib/three.module.min.js';
 import {buildTerminal} from './terminal.js';
 import {UPPER_FLOOR,gateCenter,dockTarget,freeGates,taxiExit} from './airport-gates.js';
 import {buildBoeing,BOEING} from './international-jets.js';
-import {initTraffic} from './traffic.js';
+import {initTraffic,AI_INTERNATIONAL_TYPES,aiTrafficAllowed} from './traffic.js';
 import {analysePhoto} from './photo-livery.js';
 const layout=JSON.parse(fs.readFileSync('velana_layout.json','utf8'));
 const scene=new T.Scene(),walk=[],blocks=[],airport=new T.Group(),legacy=new T.Group();legacy.name='Terminal_1';airport.add(legacy);
@@ -49,10 +49,11 @@ const grad={addColorStop(){}};
 globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>({createRadialGradient:()=>grad,fillRect(){},fillStyle:''})})};
 const camera={position:new T.Vector3(-440,1.7,1400)},L={name:'Velana ILS18',hdg:180,thrX:0,thrY:1598,aimX:0,aimY:1350,aimY3:.05},ap={name:'Velana',len:3396};
 const tr=initTraffic({THREE:T,scene,planes:{},templates,FLEET:{'A320':{stand:'T1-3'},'A330-200':{stand:'T1-1'}},MIN_RWY:{},LAYOUT:layout,ILS:()=>[L],AIRPORTS:()=>[ap],places:()=>[],groundAt:()=>({y:.05,water:false}),WATER_Y:-1.78,camera,st:{pos:camera.position},flyingPlane:()=>false,repairAircraft(){},damagePart(){}});
-tr.setCounts(2,0);tr.update(.05);assert.equal(tr.parkedVisitors().length,1);assert.equal(tr.parkedVisitors()[0].c.id,'B737-800');
+tr.setCounts(2,0);tr.update(.05);assert.equal(tr.parkedVisitors().length,1);assert.equal(tr.parkedVisitors()[0].c.id,'B787-9');
+assert.deepEqual(AI_INTERNATIONAL_TYPES,['A320','A330-200','B787-9']);assert.equal(aiTrafficAllowed('B737-800'),false);assert.ok(BOEING['B737-800'],'737 remains available to players');
 const a=tr.parkedVisitors()[0];assert.ok(tr.hold(a));assert.ok(tr.finishClaim(a));assert.equal(tr.parkedVisitors().length,0);
 let incoming;
-for(let i=0;i<5500;i++){tr.update(.1);incoming=tr.parkedVisitors().find(a=>a.c.id==='B787-9');if(incoming)break;}
+for(let i=0;i<5500;i++){tr.update(.1);assert.ok(tr.planes.every(a=>a.c.id!=='B737-800'));incoming=tr.parkedVisitors().find(a=>a.c.id==='B787-9');if(incoming)break;}
 assert.ok(incoming,'Boeing widebody arrives and taxis to an available stand');
 const ss=layout.stands.find(s=>s.id===incoming.stand),cp=gateCenter(ss,incoming.c.noseZ);
 assert.ok(Math.hypot(incoming.c.root.position.x-cp.x,incoming.c.root.position.z-cp.z)<.01);
@@ -62,7 +63,7 @@ assert.equal(incoming.hdg,270);assert.ok(tr.hold(incoming));assert.ok(tr.finishC
 const tr2=initTraffic({THREE:T,scene,planes:{},templates,FLEET:{'A320':{stand:'T1-3'},'A330-200':{stand:'T1-1'}},MIN_RWY:{},LAYOUT:layout,ILS:()=>[L],AIRPORTS:()=>[ap],places:()=>[],groundAt:()=>({y:.05,water:false}),WATER_Y:-1.78,camera,st:{pos:camera.position},flyingPlane:()=>false,repairAircraft(){},damagePart(){}});
 tr2.setCounts(1,0);tr2.update(.05);const dep=tr2.parkedVisitors()[0];assert.ok(dep);
 camera.position.set(-440,1.7,1000);
-for(let i=0;i<1800&&dep.mode==='parked';i++)tr2.update(.1);
+for(let i=0;i<1800&&dep.mode==='parked';i++){tr2.update(.1);assert.ok(tr2.planes.every(a=>a.c.id!=='B737-800'));}
 assert.equal(dep.mode,'pushback');
 for(let i=0;i<400&&dep.mode==='pushback';i++)tr2.update(.1);
 assert.equal(dep.mode,'taxiOut');assert.equal(dep.stand,null);

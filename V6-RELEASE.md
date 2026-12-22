@@ -7,7 +7,7 @@
 - Enter from **Explore terminal**; walk upstairs and follow the numbered gates. Open the aircraft's forward-left door and walk or use **Board aircraft** at the sill.
 
 ## International AI traffic
-- Four rotating international jet types: Airbus A320/A330-200, Boeing 737-800/787-9. Boeing models are original lightweight procedural geometry, with simplified cabin, cockpit seats, functional forward-left door, fans and retractable gear.
+- As of v6.2.1, three rotating international jet types: Airbus A320/A330-200 and Boeing 787-9. The 737-800 remains available to the player fleet, but is excluded from autonomous traffic. Boeing models are original lightweight procedural geometry, with simplified cabin, cockpit seats, functional forward-left door, fans and retractable gear.
 - Visitor traffic starts with one already parked when approaching Velana, then schedules arrivals from the extended runway approach. Each eligible jet reserves a free compatible T1 gate before landing, follows runway exits and taxiway nodes, and stops at the exact stand position. Gate displays identify the simulated flight and origin.
 - After a turnaround, unclaimed aircraft push back, taxi to a departure runway and take off when traffic and the player's position allow. Existing AI traffic and tablet performance caps remain in effect.
 - Nearby parked visitors offer **Fly**, **Edit livery**, or **Board visitor**. These transfer that specific aircraft into the player's controllable parked fleet for the current session. Its livery is saved locally and can be reused by the same visitor type and gate.

@@ -1,3 +1,4 @@
+import {aiTrafficAllowed} from './traffic.js?v=6.2.1';
 import {photoLayers} from './photo-livery.js?v=6.1.0';
 import {drawSkinSilhouette} from './livery-geometry.js?v=6.2.0';
 import {fleetLabel} from './fleet-custom.js?v=6.2.0';
@@ -375,8 +376,8 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <h2>Extract livery from aircraft photo</h2>
     <p class="note">Upload a straight side-on aircraft photo. The importer removes the background, detects the nose and tail, and aligns the paint to this aircraft.</p>
     <div class="chips"><label class="file"><button tabindex="-1">Import aircraft photo</button><input type="file" accept="image/*" id="fExtract"></label><button id="xExtract">Remove extracted paint</button></div>
-    <div class="chips"><button id="pAiApply">Use this livery for AI flights</button><button id="pAiClear">Restore AI default</button></div>
-    <p class="note">The saved design will also appear on future AI aircraft of this same model.</p>
+    <div class="chips" id="pAiOptions"><button id="pAiApply">Use this livery for AI flights</button><button id="pAiClear">Restore AI default</button></div>
+    <p class="note" id="pAiNote">The saved design will also appear on future AI aircraft of this same model.</p>
     <h2>Whole side picture</h2>
     <p class="note">A photo that covers the whole side, under your drawing.</p>
     <div class="chips"><label class="file"><button tabindex="-1">Pick a photo</button><input type="file" accept="image/*" id="fFull"></label><button id="xFull">Remove it</button></div>
@@ -552,6 +553,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     const d = cur();
     $('pFleetStatus').textContent=Object.values(planes).filter(p=>p.spec.owned).length+' / '+(ctx.fleetLimit||0)+' extra aircraft · '+P.spec.stand;
     $('pRemoveAircraft').hidden=!P.spec.owned;
+    $('pAiOptions').hidden=$('pAiNote').hidden=!aiTrafficAllowed(P.modelId||P.spec.model||P.id);
     root.querySelectorAll('#pPlanes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === P.id));
     root.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.side === side));
     root.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
@@ -872,7 +874,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     })();aiTextures.set(type,promise);return promise;
   }
   async function setAIPaint(clear=false){
-    const p=P;if(!p?.livInfo)return;const type=typeOf(p);
+    const p=P;if(!p?.livInfo||!aiTrafficAllowed(typeOf(p)))return;const type=typeOf(p);
     if(dirty)await save();
     const d=clear?null:JSON.parse(JSON.stringify(designs[p.id]||PRESETS.lyzal()));
     if(d)await DB.set('ai_'+type,d);else await DB.del('ai_'+type);

@@ -5,6 +5,9 @@ import {freeGates,gateCenter,isTerminalGate,runwayKey,taxiExit} from './airport-
 // Object3D.clone recursively JSON-stringifies userData. Player livery materials
 // contain texture/canvas metadata, so this can synchronously encode images when
 // an AI plane spawns. Copy only the visible exterior and small damage tags.
+// The 737 remains a flyable model, but never appears as autonomous traffic.
+export const AI_INTERNATIONAL_TYPES=Object.freeze(['A320','A330-200','B787-9']);
+export const aiTrafficAllowed=model=>model!=='B737-800';
 const AI_INTERIOR=/^(Cabin_|Cockpit_|Lavatory|Galley|Cargo_Pallet|Boarding_Stairs)/;
 export function cloneTrafficTree(source){
   if(source.userData.scar||source.userData.fx||source.isPoints||AI_INTERIOR.test(source.name))return null;
@@ -31,7 +34,7 @@ export function initTraffic(ctx) {
   // ------------------------------------------------------------ a copy of a parked plane to fly around
   const pool = new Map();     // model id -> spare copies
   function makeCopy(id) {
-    const P = planes[id] || ctx.templates?.[id]; if (!P) return null;
+    const P = planes[id] || ctx.templates?.[id]; if (!P || !aiTrafficAllowed(P.modelId||P.spec.model||id)) return null;
     const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true;spare.paintEpoch=(spare.paintEpoch||0)+1;ctx.paintAI?.(spare);return spare; }
     const root=cloneTrafficTree(P.root);if(!root)return null;root.visible=true;
     const mixer = new THREE.AnimationMixer(root); let spin = null, gear = null;
@@ -68,7 +71,7 @@ export function initTraffic(ctx) {
     const A = AIRPORTS();
     return ILS().map(L => { const ap = A.find(a => L.name.startsWith(a.name)); return ap ? { L, len: ap.len, ap } : null; }).filter(Boolean);   // ap.F has the apron for the small airports
   }
-  const fitting = len => Object.keys(FLEET).filter(id => planes[id] && (MIN_RWY[id] || 0) <= len && id !== 'Dash8-Amb');
+  const fitting = len => Object.keys(FLEET).filter(id => planes[id] && aiTrafficAllowed(planes[id].modelId||FLEET[id].model||id) && (MIN_RWY[id] || 0) <= len && id !== 'Dash8-Amb');
 
   // ------------------------------------------------------------ AI planes
   const ai = [];
@@ -78,7 +81,7 @@ export function initTraffic(ctx) {
     const along = dx * Math.sin(h) + dy * Math.cos(h), cross = dx * Math.cos(h) - dy * Math.sin(h);
     return along > -4000 && along < R.len + 1500 && Math.abs(cross) < 250 && p.y - groundAt(p.x, p.z).y < 400;
   }
-  const international=['A320','B737-800','A330-200','B787-9'];
+  const international=AI_INTERNATIONAL_TYPES;
   let visitorSeq=1,seeded=false;
   const allTypes=id=>planes[id]||ctx.templates?.[id];
   const occupied=()=>new Set([...Object.values(FLEET).map(f=>f.stand),...(ctx.occupiedStands?.()||[])]);
@@ -125,7 +128,7 @@ export function initTraffic(ctx) {
         ai.push(a);
       }
     } else {            // overflight: cross the sky at a random height
-      const ids = Object.keys(FLEET).filter(id => planes[id] && id !== 'Dash8-Amb'); const id = ids[Math.floor(Math.random() * ids.length)];
+      const ids = Object.keys(FLEET).filter(id => planes[id] && aiTrafficAllowed(planes[id].modelId||FLEET[id].model||id) && id !== 'Dash8-Amb'); const id = ids[Math.floor(Math.random() * ids.length)];
       const c = makeCopy(id); if (!c) return;
       const a0 = Math.random() * Math.PI * 2, d0 = 9000 + Math.random() * 3000, hdg = (a0 / D2R + 180 + (Math.random() - 0.5) * 60 + 360) % 360;
       const sea = FLEET[id].sea, alt = sea ? 250 + Math.random() * 300 : FLEET[id].jet ? 2500 + Math.random() * 4000 : 900 + Math.random() * 2000;

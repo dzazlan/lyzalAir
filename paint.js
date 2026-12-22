@@ -1,3 +1,4 @@
+import {analysePhoto,photoLayers} from './photo-livery.js';
 // paint.js - the Lyzal Air paint shop.
 // Paint any plane: colours for the body, belly, stripe, tail fin, tail stabiliser, wings and engines,
 // a name and registration, a free brush, a tail logo picture, a whole-side picture and stickers.
@@ -128,6 +129,10 @@ async function compose(P, d, out, paintSrc) {
   if (tailImg) eachHalf(h => fitImg(c, tailImg, h, g.finU + (1 - g.finU) * 0.12, 0.985, g.finTop + 0.06 * (g.ftop - g.finTop), g.ftop - 0.02, false));
   const full = await loadImg(d.fullImg);
   if (full) { c.save(); c.globalAlpha = d.fullAlpha ?? 1; eachHalf(h => fitImg(c, full, h, 0, 1, 0, 1, true)); c.restore(); }
+  // Photo extraction layers use the model's own silhouette; they stay editable
+  // underneath the brush and sticker objects. A second side photo can replace
+  // the mirrored approximation without altering the other side.
+  for(let h=0;h<2;h++){const extracted=await loadImg(d.extracted?.[h]);if(extracted)c.drawImage(extracted,0,h*HH,W,HH);}
   // the brush drawing
   const paint = paintSrc || await loadImg(d.paint);
   if (paint) c.drawImage(paint, 0, 0, W, 2 * HH);
@@ -366,6 +371,11 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <div class="chips" style="margin-top:6px"><button data-font="script">Curly</button><button data-font="bold">BIG LETTERS</button></div>
     <div class="part"><span>Name colour</span>${sw('pTitleCol')}</div>
     <div class="part"><span>Registration</span><input type="text" id="pReg" maxlength="10"></div>
+    <h2>Extract livery from aircraft photo</h2>
+    <p class="note">Upload a straight side-on aircraft photo. The importer removes the background, detects the nose and tail, and aligns the paint to this aircraft.</p>
+    <div class="chips"><label class="file"><button tabindex="-1">Import aircraft photo</button><input type="file" accept="image/*" id="fExtract"></label><button id="xExtract">Remove extracted paint</button></div>
+    <div class="chips"><button id="pAiApply">Use this livery for AI flights</button><button id="pAiClear">Restore AI default</button></div>
+    <p class="note">The saved design will also appear on future AI aircraft of this same model.</p>
     <h2>Whole side picture</h2>
     <p class="note">A photo that covers the whole side, under your drawing.</p>
     <div class="chips"><label class="file"><button tabindex="-1">Pick a photo</button><input type="file" accept="image/*" id="fFull"></label><button id="xFull">Remove it</button></div>
@@ -411,7 +421,13 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     <div class="chk" style="padding:8px"><canvas id="pPicCan"></canvas></div>
     <div class="chips" style="margin-top:10px"><button id="picBg">Remove background</button></div>
     <div class="part" id="picTolRow" hidden><span>How much</span><input type="range" id="picTol" min="5" max="120" value="40"></div>
-    <p class="note">Put it on the plane as:</p>
+    <div id="picExtractOptions" hidden>
+      <p class="note" id="picExtractHint">Use a full side-on photo with a simple background. Adjust removal strength if needed.</p>
+      <div class="part"><span>Nose direction</span><select id="picNose"><option value="auto">Automatic</option><option value="left">Nose left</option><option value="right">Nose right</option></select></div>
+      <div class="part"><span>Paint sides</span><select id="picSides"><option value="one">Photo side only</option><option value="both">Both (mirrored markings)</option></select></div>
+      <div class="chips"><button class="go" data-as="extract">Extract and apply</button></div>
+    </div>
+    <p class="note">Or use the picture as:</p>
     <div class="chips"><button class="go" data-as="sticker">Sticker</button><button class="go" data-as="tail">Tail logo</button><button class="go" data-as="full">Whole side</button><button id="picCancel">Cancel</button></div>
   </div></div>`;
   document.body.appendChild(root);
@@ -566,7 +582,11 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     const k = id.slice(3); edit(d => { d[k] = col; d.custom = true; });
   }
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => edit(d => { d[b.dataset.off] = null; d.custom = true; }));
-  $('pPlanes').innerHTML = Object.keys(FLEET).map(id => `<button data-id="${id}">${FLEET[id].label.replace('Airbus ', '').replace(' floatplane', '')}</button>`).join('');
+  function aircraftButtons(){
+    $('pPlanes').replaceChildren(...Object.values(planes).filter(p=>p.livU).map(p=>{
+      const b=document.createElement('button');b.dataset.id=p.id;b.textContent=p.spec.label.replace('Airbus ','').replace(' floatplane','')+(p.spec.visitor?' · '+p.spec.stand:'');return b;
+    }));
+  }
   $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b) { if (dirty) await save(); select(planes[b.dataset.id]); } };
   $('pPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return;
     pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null;
@@ -581,7 +601,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   $('pTitle').oninput = e => edit(d => { d.title = e.target.value; d.custom = true; });
   $('pReg').oninput = e => edit(d => { d.reg = e.target.value.toUpperCase(); d.custom = true; });
   $('pFullA').oninput = e => edit(d => { d.fullAlpha = e.target.value / 100; });
-  $('pUndo').onclick = () => { const s = undo.pop(); if (!s) return; pl.putImageData(s.paint, 0, 0); const d = ensure(); d.items = JSON.parse(s.items); sel = null; edit(() => {}); };
+  $('pUndo').onclick = () => { const s = undo.pop(); if (!s) return; pl.putImageData(s.paint, 0, 0); const d = ensure(); d.items = JSON.parse(s.items);d.extracted=s.extracted; sel = null; edit(() => {}); };
   $('pClear').onclick = () => { pushUndo(); pl.clearRect(0, 0, W, 2 * HH); edit(() => {}); };
   $('pReset').onclick = () => { pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null; designs[P.id] = P.spec.livery ? PRESETS[P.spec.livery]() : null; dirty = true; refresh(); scheduleSave(); };
   $('pOpenBig').onclick = () => openBig();
@@ -629,20 +649,30 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     return { u: Math.min(0.9, Math.max(0.08, side ? 1 - tx / W : tx / W)), v: Math.min(g.fbot - 0.2 * fh, Math.max(g.ftop + 0.25 * fh, ty / HH)) }; }
 
   // ---- picture dialog (optional background removal)
-  let picImg = null, picOut = null, picBg = false;
-  async function openPic(url) {
+  let picImg = null, picOut = null, picBg = false, extracting=false;
+  async function openPic(url,auto=false) {
     picImg = await loadImg(url); if (!picImg) return toast('That picture would not open', 1500);
-    picBg = false; $('picBg').setAttribute('aria-pressed', false); $('picTolRow').hidden = true; renderPic(); $('pPicDlg').hidden = false;
+    extracting=auto;picBg=auto;$('picExtractOptions').hidden=!auto;$('picNose').value='auto';$('picSides').value='one';
+    $('picBg').setAttribute('aria-pressed',picBg);$('picTolRow').hidden=!picBg;renderPic();$('pPicDlg').hidden=false;
   }
   function renderPic() {
     picOut = picBg ? removeBackground(picImg, +$('picTol').value) : (() => { const k = Math.min(1, 768 / Math.max(picImg.width, picImg.height)); const c = document.createElement('canvas');
       c.width = Math.round(picImg.width * k); c.height = Math.round(picImg.height * k); c.getContext('2d').drawImage(picImg, 0, 0, c.width, c.height); return c; })();
     const pc = $('pPicCan'); pc.width = picOut.width; pc.height = picOut.height; const x = pc.getContext('2d'); x.clearRect(0, 0, pc.width, pc.height); x.drawImage(picOut, 0, 0);
+    if(extracting){const a=analysePhoto(x.getImageData(0,0,pc.width,pc.height).data,pc.width,pc.height);
+      $('picExtractHint').textContent=a?(a.confident?'Detected nose '+a.nose+'. Confirm the orientation and apply.':'Low-confidence outline. Try a cleaner side view or adjust background removal; confirm nose direction.'):'No aircraft outline found. Lower the background removal strength.';}
   }
   $('picBg').onclick = () => { picBg = !picBg; $('picBg').setAttribute('aria-pressed', picBg); $('picTolRow').hidden = !picBg; renderPic(); };
   let tolT = 0; $('picTol').oninput = () => { clearTimeout(tolT); tolT = setTimeout(renderPic, 120); };
   $('picCancel').onclick = () => $('pPicDlg').hidden = true;
   root.querySelectorAll('[data-as]').forEach(b => b.onclick = () => {
+    if(b.dataset.as==='extract'){
+      try{
+        const result=photoLayers(picOut,P.livInfo,$('picNose').value,$('picSides').value==='both');
+        pushUndo();edit(d=>{d.extracted={...d.extracted,...result.layers};d.custom=true;});
+        $('pPicDlg').hidden=true;toast('Photo livery aligned. You can refine it in the editor.',2200);
+      }catch(e){toast(e.message,2600);}return;
+    }
     const url = picOut.toDataURL('image/png'); $('pPicDlg').hidden = true; pushUndo();
     if (b.dataset.as === 'full') return edit(d => { d.fullImg = url; d.custom = true; });
     const g = P.livInfo, aspect = picOut.height / picOut.width;
@@ -658,9 +688,11 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   const upload = (inp, fn) => inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; const url = await fileToDataURL(f, 1400); if (!url) return toast('That picture would not open', 1500); fn(url); };
   upload($('fPic'), url => openPic(url));
   upload($('fFull'), url => openPic(url));
+  upload($('fExtract'), url => openPic(url,true));
+  $('xExtract').onclick=()=>{pushUndo();edit(d=>{delete d.extracted;});};
 
   // ---- touching the big editor
-  function pushUndo() { undo.push({ paint: pl.getImageData(0, 0, W, 2 * HH), items: JSON.stringify(designs[P.id] ? itemsOf(designs[P.id]) : []) }); if (undo.length > 20) undo.shift(); }
+  function pushUndo() { undo.push({ paint: pl.getImageData(0, 0, W, 2 * HH), items: JSON.stringify(designs[P.id] ? itemsOf(designs[P.id]) : []),extracted:designs[P.id]?.extracted }); if (undo.length > 20) undo.shift(); }
   function stroke(a, b) {
     const seg = (x0, y0, x1, y1) => { pl.beginPath(); pl.moveTo(x0, y0); pl.lineTo(x1, y1); pl.stroke(); };
     const one = (off, mirror) => { pl.save(); pl.lineCap = pl.lineJoin = 'round'; pl.lineWidth = brushSize; pl.strokeStyle = brushCol;
@@ -712,7 +744,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   eCan.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
 
   async function select(p) {
-    P = p; undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
+    if(!p?.livU)return;P = p; aircraftButtons();undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
     const d = designs[P.id]; const im = d && await loadImg(d.paint); if (im) pl.drawImage(im, 0, 0, W, 2 * HH);
     view.dist = P.spec.span * 1.6; view.pitch = 0.22; dirty = false; $('pSaved').textContent = '';
     await redraw();
@@ -739,13 +771,37 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     ctx.onClose && ctx.onClose();
   }
   // load every saved design (and the ready-made liveries) when the game starts
-  async function restoreAll() {
-    for (const id of Object.keys(planes)) {
-      const p = planes[id]; let d = await DB.get('d_' + id);
-      if (!d && p.spec.livery) d = PRESETS[p.spec.livery]();
-      designs[id] = d || null;
-      if (d) await apply(p, d);
-    }
+  const aiTextures=new Map(),aiDesigns=new Map();
+  const typeOf=p=>p.spec.model||p.id;
+  async function aiTexture(source){
+    const type=typeOf(source);
+    if(aiTextures.has(type))return aiTextures.get(type);
+    const promise=(async()=>{
+      const d=aiDesigns.has(type)?aiDesigns.get(type):await DB.get('ai_'+type);
+      if(!d||!source.livInfo)return null;
+      const canvas=document.createElement('canvas');canvas.width=W;canvas.height=HH*2;await compose(source,d,canvas);
+      const t=new THREE.CanvasTexture(canvas);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;
+      return t;
+    })();aiTextures.set(type,promise);return promise;
   }
-  return { open: openShop, close, camera, restoreAll, get isOpen() { return open; }, get plane() { return P; }, designs, openBig, openText, openPic, get sel() { return sel; }, ev };
+  async function setAIPaint(clear=false){
+    const p=P;if(!p?.livInfo)return;const type=typeOf(p);
+    if(dirty)await save();
+    const d=clear?null:JSON.parse(JSON.stringify(designs[p.id]||PRESETS.lyzal()));
+    if(d)await DB.set('ai_'+type,d);else await DB.del('ai_'+type);
+    aiDesigns.set(type,d);const old=aiTextures.get(type);aiTextures.delete(type);
+    await ctx.onAIPaint?.(type);
+    if(old){const previous=await old;previous?.dispose();}
+    toast(clear?'AI aircraft restored to default paint':'This livery is saved for AI '+p.spec.label+' flights',2400);
+  }
+  $('pAiApply').onclick=()=>setAIPaint(false).catch(e=>toast('Could not save AI paint',1800));
+  $('pAiClear').onclick=()=>setAIPaint(true).catch(e=>toast('Could not reset AI paint',1800));
+  async function restorePlane(p){
+    let d=await DB.get('d_'+p.id);
+    if(!d&&p.spec.visitor)d=await DB.get('ai_'+typeOf(p));
+    if(!d&&p.spec.livery)d=PRESETS[p.spec.livery]();
+    designs[p.id]=d||null;if(d)await apply(p,d);
+  }
+  async function restoreAll(){for(const p of Object.values(planes))await restorePlane(p);}
+  return { open: openShop, close, camera, restoreAll, restorePlane, aiTexture, get isOpen() { return open; }, get plane() { return P; }, designs, openBig, openText, openPic, get sel() { return sel; }, ev };
 }

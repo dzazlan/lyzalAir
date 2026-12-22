@@ -7,7 +7,7 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 ## What's in it
 - Time of day (dawn to night, with stars and moon), clouds you can fly through, airport and runway lights, PAPI glide-slope lights, windsocks, plane navigation/beacon/strobe/landing lights, propeller blur, tyre smoke and float spray (MENU → Time of day, Clouds, Wind, Plane lights). See ROADMAP.md for the upgrade plan.
 - Second airport: Sh. Funadhoo (VRCF), runway 01/19 (1,200 m), with its town, lagoon and reef. In the game it sits 20 km north-north-west of Velana (the real one is about 219 km away). Start there from the menu, or use AUTOPILOT → FLY TO FUNADHOO.
-- 9 true-scale aircraft parked on the Terminal 2 apron: A330-200, A320, ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, a Dash 8 Air Ambulance (stand T2-8, with a stretcher, monitor, IV pole and oxygen in the cabin), King Air 350, DHC-6 Twin Otter (floats).
+- Nine passenger aircraft: A330-200 and A320 park at Terminal 1 international jet gates; ATR 72-600, ATR 42-600, Dash 8-300, Dash 8-200, Dash 8 Air Ambulance, King Air 350 and DHC-6 Twin Otter remain at Terminal 2.
 - Walk around and inside every plane, open every door, sit in any seat; sit in a pilot seat to fly.
 - Touch flight controls, flaps, gear, brakes, reverse, autopilot (heading, altitude, speed).
 - Chase, cockpit and tower cameras; a police car to drive (spinning, steering wheels, flashing light bar and a SIREN button).
@@ -15,6 +15,13 @@ A Maldives flight simulator for iPad and desktop browsers, starting at Velana In
 - Engine sound made live with Web Audio (no sound files), with its own comfortable sound for each plane (see Engine sound below).
 - Lyzal Air livery (MENU → "Plane paint" switches to plain white).
 - Paint shop (MENU → Paint shop): pick a plane and paint it while the camera circles it. Colours for the body, belly, stripes, tail fin, tail stabiliser, wings and engines; a name and registration; a whole-side photo. The big editor (full screen, pinch to zoom) has a brush and rubber for either side or both, words in four styles drawn on top of the drawing, and pictures from the iPad with an optional background remover, placed as stickers or a tail logo. Every word and picture can be moved, resized, turned, kept to one side, brought to the front or deleted. Designs are saved on that iPad.
+
+## International terminal (v6.0.0)
+
+- **Explore terminal** opens a two-level terminal with check-in downstairs and international boarding upstairs. Three stairways connect the concourse. Actual docking bridges connect to parked jet doors at six gates.
+- Airbus and Boeing visitors arrive, taxi to compatible vacant gates, stop, connect and depart. Approach a parked visiting aircraft to board it, fly it or repaint it. The original lightweight 737-800 and 787-9 include a simplified walkable cabin.
+- **Paint shop → Import aircraft photo** estimates body and tail alignment from a side-on photo and applies the extractable design. Use one photo per side for lettering, or mirror the source through the both-sides option. Save the design for future AI aircraft of the same model with **Use this livery for AI flights**.
+- See [V6-RELEASE.md](V6-RELEASE.md) for details and validation limits.
 
 ## Files
 | Path | What |
@@ -96,7 +103,7 @@ each pane follows the curved skin, the glass is curved, and every pane has an ev
 - **Sea:** on Medium and High graphics the sea has smooth rolling swell and ripples, sun glints and sky reflections; Low keeps the
   lighter low-poly sea.
 - **AI planes park:** after landing they leave the runway at the next exit, taxi along the taxiway and park at a free stand at
-  Velana (or on the apron at other airports), then their engines spin down. Up to 6 stay parked.
+  Velana (or on the apron at other airports), then their engines spin down. International jets reserve compatible gates and turn around; traffic density depends on graphics and AI settings.
 
 
 ## Scenery (all procedural)

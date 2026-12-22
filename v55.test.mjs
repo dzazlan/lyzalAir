@@ -23,5 +23,5 @@ assert.ok(grass.slip>dry.slip);
 const braking=tireStep(10,30,0,-.10,9.81,.62,1/60);assert.ok(braking.slip>dry.slip);
 assert.ok(pixelRatio(PROFILES.high,1180,820,2,1,true)>1.3);
 const html=fs.readFileSync('index.html','utf8');assert.match(html,/antialias: true/);assert.match(html,/st.vel.y=0; st.skid=lateral.length/);assert.doesNotMatch(html,/st.vel.applyQuaternion\(yq\)/);
-assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'5.5.0');
+assert.ok(html.includes('v'+JSON.parse(fs.readFileSync('release.json')).version));
 console.log('v5.5 coast geometry, shared animated surf, tire friction, braking, momentum, high tablet resolution passed.');

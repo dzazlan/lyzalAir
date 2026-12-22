@@ -1,3 +1,4 @@
+import {freeGates,gateCenter,isTerminalGate,runwayKey,taxiExit} from './airport-gates.js';
 // traffic.js - other planes and boats around the player, so the islands feel busy.
 // Planes: arrivals land on the nearest runway that suits them, departures take off and climb away, and overflights cross the sky.
 // Boats: dhonis, speedboats and ferries sail between islands. Everything is spawned near the camera and removed when far away.
@@ -30,9 +31,9 @@ export function initTraffic(ctx) {
   // ------------------------------------------------------------ a copy of a parked plane to fly around
   const pool = new Map();     // model id -> spare copies
   function makeCopy(id) {
-    const P = planes[id]; if (!P) return null;
-    const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true; return spare; }
-    const root=cloneTrafficTree(P.root);if(!root)return null;
+    const P = planes[id] || ctx.templates?.[id]; if (!P) return null;
+    const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true;spare.paintEpoch=(spare.paintEpoch||0)+1;ctx.paintAI?.(spare);return spare; }
+    const root=cloneTrafficTree(P.root);if(!root)return null;root.visible=true;
     const mixer = new THREE.AnimationMixer(root); let spin = null, gear = null;
     const sa = P.actions[P.spec.spin]; if (sa) { spin = mixer.clipAction(sa.getClip()); spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 2.4; }
     const ga = P.actions.GearRetract; if (ga) { gear = mixer.clipAction(ga.getClip()); gear.setLoop(THREE.LoopOnce); gear.clampWhenFinished = true; gear.play(); gear.paused = true; gear.time = 0; }
@@ -40,16 +41,16 @@ export function initTraffic(ctx) {
     const lights = beaconLights(root, P);
     scene.add(root);
     const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o)});
-    return {id,root,mixer,spin,gear,P,lights,meshes,spec:P.spec,gearH:P.gearH,noseZ:P.noseZ,
-      traffic:true,velocity:new THREE.Vector3(),react(v,amount){
+    const copy={id,root,mixer,spin,gear,P,lights,meshes,spec:P.spec,gearH:P.gearH,noseZ:P.noseZ,paintEpoch:1,
+      doorInfo:P.doorInfo,traffic:true,velocity:new THREE.Vector3(),react(v,amount){
         this.velocity.copy(v);
         const d=this.damage;
         if(d&&(this.wrecked||d.wingL>=1||d.wingR>=1||d.tail>=1||d.engineL+d.engineR>=2||(this.grounded&&amount>.005))){
           this.impacted=true;
         }
-      }};
+      }};ctx.paintAI?.(copy);return copy;
   }
-  function release(c, a) { ctx.repairAircraft(c);c.impacted=false;c.velocity.set(0,0,0);c.grounded=false; if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); const free=pool.get(c.id); if(free.length<1)free.push(c);else {c.mixer.stopAllAction();c.mixer.uncacheRoot(c.root);c.root.removeFromParent();for(const l of c.lights)l.sp.material.dispose();} }
+  function release(c, a) { c.paintEpoch=(c.paintEpoch||0)+1;ctx.clearAIPaint?.(c);ctx.repairAircraft(c);c.impacted=false;c.velocity.set(0,0,0);c.grounded=false; if (a && a.stand) taken.delete(a.stand); c.root.visible = false; if (!pool.has(c.id)) pool.set(c.id, []); const free=pool.get(c.id); if(free.length<1)free.push(c);else {c.mixer.stopAllAction();c.mixer.uncacheRoot(c.root);c.root.removeFromParent();for(const l of c.lights)l.sp.material.dispose();} }
   // small blinking nav / beacon / strobe glows so traffic shows at dusk and night
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -77,14 +78,43 @@ export function initTraffic(ctx) {
     const along = dx * Math.sin(h) + dy * Math.cos(h), cross = dx * Math.cos(h) - dy * Math.sin(h);
     return along > -4000 && along < R.len + 1500 && Math.abs(cross) < 250 && p.y - groundAt(p.x, p.z).y < 400;
   }
+  const international=['A320','B737-800','A330-200','B787-9'];
+  let visitorSeq=1,seeded=false;
+  const allTypes=id=>planes[id]||ctx.templates?.[id];
+  const occupied=()=>new Set([...Object.values(FLEET).map(f=>f.stand),...(ctx.occupiedStands?.()||[])]);
+  const taken = new Set();
+  function runwayTaken(R,except=null){
+   return ai.some(a=>a!==except&&a.R&&runwayKey(a.R)===runwayKey(R)&&
+    (a.mode==='arrive'||(a.mode==='depart'&&(!a.air||a.h-a.R.L.aimY3<160))||a.mode==='taxiOut'||(a.mode==='taxi'&&a.wp<2)));
+  }
+  function visitor(R,initial=false){
+   const p=playerPos();if(!R||(!initial&&(busyRunway(R)||runwayTaken(R))))return false;
+   if(ai.filter(a=>a.international).length>=Math.min(4,Math.max(1,counts.planes)))return false;
+   for(let i=0;i<international.length;i++){
+    const id=international[(visitorSeq+i)%international.length],P=allTypes(id);if(!P||R.len<(P.spec.minRunway||MIN_RWY[id]||1700))continue;
+    const free=freeGates(LAYOUT,P.spec,taken,occupied());
+    if(!free.length)continue;
+    const S=initial?free[0]:free[(visitorSeq+i)%free.length],c=makeCopy(id);if(!c)continue;
+    const h=R.L.hdg*D2R,fx=Math.sin(h),fy=Math.cos(h),dist=5000+Math.random()*1200;
+    const a={c,R,international:true,stand:S.id,parkHdg:S.heading_deg,flightNo:'IA '+(410+visitorSeq%500),origin:['Colombo','Dubai','Doha','Singapore','Kuala Lumpur','Istanbul'][visitorSeq%6],
+      mode:'arrive',X:R.L.aimX-fx*dist,Y:R.L.aimY-fy*dist,h:R.L.aimY3+c.gearH+Math.tan(3*D2R)*dist,hdg:R.L.hdg,v:P.spec.vs0*1.3/KT,vs:0,pitch:.03,bank:0,gearDown:true,t:0};
+    c.flightNo=a.flightNo;c.origin=a.origin;taken.add(S.id);visitorSeq=(visitorSeq+i+1)%10000;
+    if(initial){const pos=gateCenter(S,c.noseZ);a.X=pos.x;a.Y=-pos.z;a.h=groundAt(pos.x,pos.z).y+c.gearH;a.hdg=S.heading_deg;a.mode='parked';a.parkT=0;a.onGround=true;a.v=0;a.pitch=0;a.c.grounded=true;if(c.spin)c.spin.timeScale=0;}
+    c.root.position.copy(W2T(a.X,a.Y,a.h));c.root.rotation.set(0,yawOf(a.hdg),0);c.root.updateMatrixWorld(true);
+    ai.push(a);return true;
+   }
+   return false;
+  }
   function spawnPlane() {
     const p = playerPos(), X = p.x, Y = -p.z;
     const rws = runways().map(R => ({ R, d: Math.hypot(R.L.thrX - X, R.L.thrY - Y) })).filter(o => o.d < 22000).sort((a, b) => a.d - b.d);
+    const vr=rws.find(o=>/^Velana/.test(o.R.ap.name));
+    if(vr&&Math.hypot(p.x+440,p.z-1400)<16000&&visitor(vr.R))return;
     const r = Math.random();
     if (rws.length && r < 0.7) {
       const R = rws[Math.floor(Math.random() * Math.min(3, rws.length))].R;
-      if (busyRunway(R) || ai.some(a => a.R === R && (a.mode === 'arrive' || a.mode === 'depart'))) return;
-      const ids = fitting(R.len); if (!ids.length) return;
+      if (busyRunway(R) || runwayTaken(R)) return;
+      const ids = fitting(R.len).filter(id=>!/^Velana/.test(R.ap.name)||!FLEET[id].jet); if (!ids.length) return;
       const id = ids[Math.floor(Math.random() * ids.length)], c = makeCopy(id); if (!c) return;
       const s = FLEET[id], h = R.L.hdg * D2R, fx = Math.sin(h), fy = Math.cos(h), gy = R.L.aimY3;
       if (r < 0.38) {   // arrival: 12 km out on the extended centreline, 3 degrees
@@ -103,22 +133,19 @@ export function initTraffic(ctx) {
     }
   }
   // ---- after landing: off the runway at the next exit, along the taxiway, into a free stand (Velana) or onto the apron
-  const taken = new Set();
   function planTaxi(a) {
     const L = a.R.L, h = L.hdg * D2R, dirY = Math.cos(h), dirX = Math.sin(h), along = (x, y) => x * dirX + y * dirY, here = along(a.X, a.Y);
     const noseZ = a.c.P.noseZ;
     if (/^Velana/.test(a.R.ap.name) && LAYOUT && LAYOUT.taxi_nodes) {
-      const exits = Object.values(LAYOUT.taxi_nodes).map(p => Math.abs(p[0][0]) < 30 ? p : p.slice().reverse())
-        .filter(p => along(...p[0]) > here + 40 && (p[1][0] - p[0][0]) * dirX + (p[1][1] - p[0][1]) * dirY >= -5)
-        .sort((p, q) => along(...p[0]) - along(...q[0]));
-      const ex = exits[0]; if (!ex) return;
-      const used = new Set(Object.values(FLEET).map(f => f.stand));
-      const twY = ex[ex.length - 1][1];
-      const stands = LAYOUT.stands.filter(s => !used.has(s.id) && !taken.has(s.id) && s.x < 0 && (s.class !== 'C' || a.c.P.spec.span < 36))
-        .sort((p, q) => Math.abs(p.y - twY) - Math.abs(q.y - twY));
-      const S = stands[0]; if (!S) return;
+      const ex=taxiExit(LAYOUT,L,a.X,a.Y);
+      if(!ex)return;
+      const used=occupied();
+      const twY=ex[ex.length-1][1];
+      const stands=LAYOUT.stands.filter(s=>a.international?s.id===a.stand:(!isTerminalGate(s.id)&&!used.has(s.id)&&!taken.has(s.id)&&s.x<0&&(s.class!=='C'||a.c.spec.span<36)))
+        .sort((p,q)=>Math.abs(p.y-twY)-Math.abs(q.y-twY));
+      const S=stands[0];if(!S)return;
       const sh = S.heading_deg * D2R, ox = S.x - Math.sin(sh) * noseZ, oy = S.y - Math.cos(sh) * noseZ;   // the plane's centre, one nose length behind the stand mark
-      a.path = [[ex[0][0], ex[0][1]], ...ex.slice(1), [-188, twY], [-188, oy], [ox - Math.sin(sh) * 45, oy - Math.cos(sh) * 45], [ox, oy]];
+      a.path = [[ex[0][0], ex[0][1]], ...ex.slice(1), [-188, twY], [-188, oy], [ox - Math.sin(sh) * 55, oy - Math.cos(sh) * 55], [ox, oy]];
       a.stand = S.id; taken.add(S.id); a.parkHdg = S.heading_deg;
     } else {   // smaller airports: off the runway towards the apron, then into a free slot
       const ap = a.R.ap.F && a.R.ap.F.apron; if (!ap) return;
@@ -129,6 +156,16 @@ export function initTraffic(ctx) {
     }
     a.wp = 0;
   }
+  function prepareDeparture(a){
+    const R=runways().filter(r=>/^Velana/.test(r.ap.name)).sort((p,q)=>Math.abs(p.L.thrY-a.Y)-Math.abs(q.L.thrY-a.Y))[0];
+    if(!R||busyRunway(R)||runwayTaken(R,a))return false;
+    if(ai.some(o=>o!==a&&o.R&&runwayKey(o.R)===runwayKey(R)&&['pushback','taxi','taxiOut'].includes(o.mode)))return false;
+    const exit=Object.values(LAYOUT.taxi_nodes).map(p=>Math.abs(p[0][0])<30?p:p.slice().reverse())
+      .sort((p,q)=>Math.abs(p[0][1]-R.L.thrY)-Math.abs(q[0][1]-R.L.thrY))[0];
+    if(!exit)return false;
+    a.R=R;a.mode='pushback';a.pushX=Math.min(-235,a.X+72);a.v=0;a.exit=exit;a.parkT=0;
+    return true;
+  }
   function setGear(a, down) { a.gearDown = down; }
   function gearStep(a, dt) {      // 0 = down, 1 = up; the clip is posed by hand
     const g = a.c.gear; if (!g) return; a.gp = a.gp === undefined ? (a.gearDown ? 0 : 1) : a.gp;
@@ -136,7 +173,7 @@ export function initTraffic(ctx) {
     g.paused = true; g.time = a.gp * g.getClip().duration;
   }
   function stepPlane(a, dt) {
-    const s = FLEET[a.c.id]; a.t += dt; let want = { hdg: a.hdg, vs: 0, v: a.v, pitch: 0.03 };
+    const s = a.c.spec; a.t += dt; let want = { hdg: a.hdg, vs: 0, v: a.v, pitch: 0.03 };
     if (a.mode === 'arrive') {
       const L = a.R.L, h = L.hdg * D2R, fx = Math.sin(h), fy = Math.cos(h), along = -((a.X - L.aimX) * fx + (a.Y - L.aimY) * fy);
       const cross = (a.X - L.aimX) * fy - (a.Y - L.aimY) * fx, ground = L.aimY3 + a.c.P.gearH;
@@ -156,17 +193,42 @@ export function initTraffic(ctx) {
       else { want.v = Math.min(vr * 1.6, a.v + 1.2 * dt); want.vs = 8; want.pitch = 0.12; const agl = a.h - a.R.L.aimY3;
         if (agl > 25) setGear(a, false);
         if (agl > 180) want.hdg = a.R.L.hdg + a.turn; if (agl > 900) { want.vs = 2; want.pitch = 0.05; } }
-    } else if (a.mode === 'taxi' || a.mode === 'parked') {
+    } else if(a.mode==='pushback'){
+      a.v=Math.min(3,a.v+dt);a.X=Math.min(a.pushX,a.X+a.v*dt);
+      a.h=groundAt(a.X,-a.Y).y+a.c.gearH;a.c.root.position.copy(W2T(a.X,a.Y,a.h));
+      a.c.root.rotation.set(0,yawOf(a.hdg),0,'YXZ');a.c.mixer.update(dt);
+      if(a.X>=a.pushX-.03){
+        if(a.stand)taken.delete(a.stand);a.stand=null;
+        const ex=a.exit,L=a.R.L,h=L.hdg*D2R,tw=ex[ex.length-1];
+        a.path=[[-188,a.Y],[-188,tw[1]],...ex.slice(0,-1).reverse(),[L.thrX+Math.sin(h)*40,L.thrY+Math.cos(h)*40]];
+        a.wp=0;a.mode='taxiOut';a.v=0;
+      }
+      return true;
+    } else if (a.mode === 'taxi' || a.mode === 'taxiOut' || a.mode === 'parked') {
       a.h = groundAt(...(p => [p.x, p.z])(W2T(a.X, a.Y, 0))).y + a.c.P.gearH; want.pitch = 0; want.vs = 0; a.vs = 0;
-      if (a.mode === 'taxi') {
-        const P = a.path, T = P[a.wp], d = Math.hypot(T[0] - a.X, T[1] - a.Y), last = a.wp === P.length - 1;
-        if (!last && d < Math.max(8, a.v * 1.6)) a.wp++;
-        const T2 = P[a.wp]; want.hdg = (Math.atan2(T2[0] - a.X, T2[1] - a.Y) / D2R + 360) % 360;
-        const nx = P[a.wp + 1], turn = nx ? Math.abs((((Math.atan2(nx[0] - T2[0], nx[1] - T2[1]) / D2R - want.hdg) + 540) % 360) - 180) : 0;
-        const dd = Math.hypot(T2[0] - a.X, T2[1] - a.Y);
-        a.v = Math.max(0, Math.min(a.v + 1.2 * dt, last ? Math.min(8, dd * 0.35) : turn > 35 && dd < 45 ? 5 : 12)); want.v = a.v;
-        if (last && (dd < 1.0 || a.v < 0.15)) { a.mode = 'parked'; a.v = 0; a.hdg = a.parkHdg; a.parkT = 0; }
-      } else { a.v = 0; want.v = 0; want.hdg = a.hdg; a.parkT += dt; }
+      if(a.mode==='taxi'||a.mode==='taxiOut'){
+        const P=a.path, target=P[a.wp],dx=target[0]-a.X,dy=target[1]-a.Y,d=Math.hypot(dx,dy),last=a.wp===P.length-1;
+        const hdg=(Math.atan2(dx,dy)/D2R+360)%360,err=((hdg-a.hdg+540)%360)-180;
+        // Follow actual taxiway nodes at walking speed on bends, then align to stop line.
+        const speed=last?Math.min(6,Math.max(.8,d*.38)):Math.abs(err)>25?4:10;
+        a.v=Math.min(speed,a.v+1.7*dt);a.hdg=(a.hdg+Math.max(-24,Math.min(24,err*2))*dt+360)%360;
+        if(d<=Math.max(.2,a.v*dt)){
+          a.X=target[0];a.Y=target[1];
+          if(last){if(a.mode==='taxiOut'){a.mode='depart';a.hdg=a.R.L.hdg;a.onGround=false;a.air=false;a.turn=(Math.random()-.5)*110;a.v=2;}else{a.mode='parked';a.v=0;a.hdg=a.parkHdg;a.parkT=0;}}
+          else a.wp++;
+        }else{a.X+=dx/d*a.v*dt;a.Y+=dy/d*a.v*dt;}
+        a.pitch=0;a.vs=0;a.bank=0;
+      }else{
+        a.v=0;want.v=0;want.hdg=a.hdg;
+        // International visitors spend time at the gate. Leave once no player
+        // is near the aircraft/jetway; removal is delayed until then.
+        if(!a.claiming)a.parkT+=dt;
+        if(a.international&&a.parkT>160&&a.c.root.position.distanceToSquared(playerPos())>Math.max(45,a.c.spec.span*.85)**2&&ai.filter(o=>o.mode!=='parked').length<counts.planes)prepareDeparture(a);
+      }
+      // Coordinates have already been integrated on the taxi route.
+      const r=a.c.root;r.position.copy(W2T(a.X,a.Y,a.h));r.rotation.set(0,yawOf(a.hdg),0,'YXZ');
+      gearStep(a,dt);if(a.c.spin)a.c.spin.timeScale=a.mode==='parked'?Math.max(0,a.c.spin.timeScale-dt*.4):1.2;a.c.mixer.update(dt);
+      return Math.hypot(r.position.x-playerPos().x,r.position.z-playerPos().z)<26000||a.claiming;
     } else { want.vs = 0; }
     // follow the wanted heading with a gentle bank
     let dh = ((want.hdg - a.hdg + 540) % 360) - 180;
@@ -252,6 +314,10 @@ export function initTraffic(ctx) {
     if (envNow) env = envNow;
     spawnT -= dt; boatT -= dt; shadowT-=dt;const shadowTick=shadowT<=0;if(shadowTick)shadowT=.5;
     const moving = ai.filter(a => a.mode !== 'parked');
+    // Seed one already-arrived visitor near Velana; subsequent aircraft fly in.
+    if(!seeded&&counts.planes>0&&Math.hypot(playerPos().x+440,playerPos().z-1400)<5000){
+      const R=runways().find(r=>/^Velana/.test(r.ap.name));if(R&&visitor(R,true))seeded=true;
+    }
     if (spawnT <= 0) { spawnT = 6 + Math.random() * 8; if (moving.length < counts.planes) spawnPlane(); }
     if (boatT <= 0) { boatT = 1.5; if (boats.length < counts.boats) spawnBoat(); }
     const t = performance.now() / 1000, strobe = (t % 1.3) < 0.07, beacon = Math.sin(t * 6.3) > 0.4;
@@ -275,17 +341,24 @@ export function initTraffic(ctx) {
         if(p.distanceToSquared(playerPos())>3000**2){release(c,a);ai.splice(i,1)}
         continue;
       }
+      if (a.claiming) continue;
       if (!stepPlane(a, dt)) { release(a.c, a); ai.splice(i, 1); continue; }
-      c.grounded=!!a.onGround||a.mode==='parked'||a.mode==='taxi';
-      c.velocity.set(Math.sin(a.hdg*D2R)*(a.v||0),c.grounded?0:(a.vs||0),-Math.cos(a.hdg*D2R)*(a.v||0));
+      c.grounded=!!a.onGround||['parked','taxi','taxiOut','pushback'].includes(a.mode);
+      const dir=a.mode==='pushback'?-1:1;c.velocity.set(Math.sin(a.hdg*D2R)*(a.v||0)*dir,c.grounded?0:(a.vs||0),-Math.cos(a.hdg*D2R)*(a.v||0)*dir);
       const k = 0.35 + env.night * 1.2, parked = a.mode === 'parked' && a.c.spin && a.c.spin.timeScale === 0;
       for (const l of a.c.lights) { const on = !parked && (l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround && a.mode !== 'taxi')); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
     }
     for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { releaseBoat(boats[i]); boats.splice(i, 1); }
-    if (counts.planes === 0) while (ai.length) { const a = ai.pop(); release(a.c, a); }
+    if (counts.planes === 0) {seeded=false;for(let i=ai.length-1;i>=0;i--)if(!ai[i].claiming){const a=ai.splice(i,1)[0];release(a.c,a);}}
     else { let m = ai.filter(a => a.mode !== 'parked'); while (m.length > counts.planes) { const a = m.pop(); ai.splice(ai.indexOf(a), 1); release(a.c, a); }
-      const pk = ai.filter(a => a.mode === 'parked').sort((p, q) => q.parkT - p.parkT); while (pk.length > 6) { const a = pk.shift(); ai.splice(ai.indexOf(a), 1); release(a.c, a); } }
+      const pk = ai.filter(a => a.mode === 'parked'&&!a.claiming&&a.c.root.position.distanceToSquared(playerPos())>100**2).sort((p, q) => q.parkT - p.parkT); while (pk.length > Math.min(4,counts.planes+1)) { const a = pk.shift(); ai.splice(ai.indexOf(a), 1); release(a.c, a); } }
     while (counts.boats < boats.length) { releaseBoat(boats.pop()); }
   }
-  return { update, setCounts(p, b) { counts.planes = p; counts.boats = b; }, get planes() { return ai; }, get boats() { return boats; } };
+  return { update,
+    async refreshPaint(type){await Promise.all(ai.filter(a=>(a.c.P.spec.model||a.c.P.id)===type).map(a=>{a.c.paintEpoch++;return ctx.paintAI?.(a.c);}));},
+    parkedVisitors(){return ai.filter(a=>a.international&&a.mode==='parked'&&!a.c.impacted&&!a.c.wrecked);},
+    hold(a){if(!ai.includes(a)||!a.international||a.mode!=='parked'||a.claiming||a.c.impacted)return false;a.claiming=true;return true;},
+    cancelHold(a){a.claiming=false;},
+    finishClaim(a){const i=ai.indexOf(a);if(i<0||!a.claiming)return false;ai.splice(i,1);release(a.c,a);return true;},
+    setCounts(p, b) { counts.planes = p; counts.boats = b; }, get planes() { return ai; }, get boats() { return boats; } };
 }

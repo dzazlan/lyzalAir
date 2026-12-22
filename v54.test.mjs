@@ -15,5 +15,5 @@ assert.ok(tabletLimits(.55).planes<tabletLimits(1).planes);assert.ok(tabletLimit
 const html=fs.readFileSync('index.html','utf8');
 assert.match(html,/renderer.shadowMap.enabled = !TOUCH/);assert.match(html,/OBSTACLES.query/);assert.match(html,/contextLost=false;renderFailed=false;hideRecovery/);
 assert.match(html,/const STEP = 1 \/ \(TOUCH\?60:120\)/);
-assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'5.5.0');
+assert.ok(html.includes('v'+JSON.parse(fs.readFileSync('release.json')).version));
 console.log('v5.4 fixed tablet resolution; obstacle index matches full bounds; tiered scenery; recovery handler and soft shadows.');

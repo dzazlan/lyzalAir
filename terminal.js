@@ -2,12 +2,13 @@
 // apron, gates and coordinates remain intact; physical floor/fixtures are batched.
 import * as T from './lib/three.module.min.js';
 import {mergeGeometries} from './lib/jsm/utils/BufferGeometryUtils.js';
+import {UPPER_FLOOR,gatePortal,dockTarget,isTerminalGate} from './airport-gates.js';
 export const TERMINAL_BOUNDS=Object.freeze({x0:-499,x1:-392,z0:1178,z1:1629});
 export function terminalVegetationExcluded(x,z){
  return x>=-515&&x<=-368&&z>=1162&&z<=1645;
 }
-export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
- const oldShell=[];const legacy=new Set(['Terminal_Glass','Building_Wall','T1_Roof','T1_Arch_White']);
+export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,layout=null}){
+ const oldShell=[];const legacy=new Set(['Terminal_Glass','Building_Wall','T1_Roof','T1_Arch_White','Jet_Bridge','Jet_Bridge_Dark','Steel']);
  airport?.traverse(o=>{if(o.isMesh&&legacy.has(o.material?.name)){let n=o;while(n){if(n.name.startsWith('Terminal_1')){oldShell.push(o);break;}n=n.parent;}}});
  const root=new T.Group(), inside=new T.Group(), outside=new T.Group();
  root.name='Velana_Departures_Detail';inside.name='Terminal_Interior';outside.name='Terminal_Exterior';root.add(inside,outside);scene.add(root);
@@ -30,6 +31,32 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
  // Existing main shell sits at x -499..-392 and z 1178..1629.
  const {x0,x1,z0,z1}=TERMINAL_BOUNDS, floor=.18;
  const W=x1-x0,D=z1-z0,midX=(x0+x1)/2,midZ=(z0+z1)/2;
+ const upper=UPPER_FLOOR, stairZ=[1240,1380,1520], gates=(layout?.stands||[]).filter(s=>isTerminalGate(s.id)).map(gatePortal);
+ // Level 2 occupies the entire airside concourse, leaving a daylight atrium on the landside.
+ box(inside,'floor',-421,upper-.18,midZ,58,.36,D,true);
+ box(outside,'dark',x1+.05,upper-.16,midZ,.70,.48,D);
+ for(let z=z0+4;z<z1;z+=8)box(inside,'tile',-421,upper+.009,z,58,.015,.04);
+ let railingCursor=z0;
+ for(const z of stairZ){
+  box(inside,'glass',-450,upper+.62,(railingCursor+z-2)/2,.12,1.24,z-2-railingCursor,true);
+  box(inside,'silver',-450,upper+1.25,(railingCursor+z-2)/2,.16,.08,z-2-railingCursor);
+  railingCursor=z+2;
+  const steps=29,run=.43,rise=(upper-floor)/steps;
+  for(let i=0;i<steps;i++){
+   const x=-450-(steps-i-.5)*run,top=floor+(i+1)*rise;
+   box(inside,'sand',x,top-.09,z,run+.02,.18,3.6,true);
+   box(inside,'dark',x,top-.18,z,run+.02,.09,3.6);
+  }
+  // Sloping rails run continuously alongside the walkable stair treads.
+  for(const side of [-1,1]){
+   const len=Math.hypot(steps*run,upper-floor), ang=Math.atan2(upper-floor,steps*run);
+   shape(inside,'glass',new T.BoxGeometry(len,1.1,.12).rotateZ(ang).translate(-450-steps*run/2,(upper+floor)/2+.56,z+side*1.83),true);
+   shape(inside,'silver',new T.BoxGeometry(len,.08,.14).rotateZ(ang).translate(-450-steps*run/2,(upper+floor)/2+1.12,z+side*1.83));
+  }
+ }
+ box(inside,'glass',-450,upper+.62,(railingCursor+z1)/2,.12,1.24,z1-railingCursor,true);
+ box(inside,'silver',-450,upper+1.25,(railingCursor+z1)/2,.16,.08,z1-railingCursor);
+
  box(inside,'floor',midX,floor-.1,midZ,W,.2,D,true);
  for(let z=z0+4;z<z1;z+=8){box(inside,'tile',midX,floor+.008,z,W,.012,.045);}
  for(let x=x0+4;x<x1;x+=8)box(inside,'tile',x,floor+.009,midZ,.045,.012,D);
@@ -57,16 +84,15 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
   if(slot%2===0){cyl(inside,'silver',x+5,.64,z,.045,1.20);cyl(inside,'silver',x+8,.64,z,.045,1.20);box(inside,'dark',x+6.5,1.12,z,3,.045,.08);}
  }
  // Waiting zones / six simulated gate lounges along the airside concourse.
- for(let g=0;g<6;g++){
-  const z=1252+g*66;
-  box(inside,'teal',-425,1.0,z,2.2,1.7,4.4,true);
-  box(inside,'silver',-425,1.91,z,2.5,.13,4.6);
-  box(inside,'glass',-421,3.2,z,.20,5.4,7);
-  for(let row=0;row<5;row++)for(let seat=0;seat<6;seat++){
-    const xx=-441-row*2.2,zz=z-8+seat*1.1;
-    box(inside,'blue',xx,.51,zz,.74,.15,.82,true);
-    box(inside,'blue',xx-.34,.86,zz,.13,.64,.82);
-    box(inside,'silver',xx,.27,zz,.6,.46,.09);
+ for(const gate of gates){
+  const z=gate.z;
+  box(inside,'teal',-416,upper+1,z-7,2.2,1.7,4.4,true);
+  box(inside,'silver',-416,upper+1.91,z-7,2.5,.13,4.6);
+  for(let row=0;row<4;row++)for(let seat=0;seat<6;seat++){
+   const xx=-431-row*2.2,zz=z-9+seat*1.1;
+   box(inside,'blue',xx,upper+.51,zz,.74,.15,.82,true);
+   box(inside,'blue',xx-.34,upper+.86,zz,.13,.64,.82);
+   box(inside,'silver',xx,upper+.27,zz,.6,.46,.09);
   }
  }
  // Compact, deliberately contained tropical plants; never random trees indoors.
@@ -83,29 +109,31 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
  // Coastal contemporary architecture: full envelope, tall glazed bays, clerestory,
  // shallow pitched roof and shelter over the two pedestrian portals.
  const portals=[1212,1235],doorW=7;
- function facadeBay(x,zA,zB){
+ function facadeBay(x,zA,zB,lo,hi){
   if(zB-zA<.02)return;
   const n=Math.ceil((zB-zA)/7.5);
   for(let i=0;i<n;i++){
    const a=zA+(zB-zA)*i/n,b=zA+(zB-zA)*(i+1)/n,z=(a+b)/2,d=b-a;
-   box(outside,'wall',x,.48,z,.38,.85,d,true);
-   box(outside,'glass',x,4.3,z,.22,6.85,d,true);
-   box(outside,'dark',x,7.9,z,.45,.46,d);
-   box(outside,'glass',x,11.5,z,.22,6.7,d,true);
-   box(outside,'wall',x,7.8,a,.49,15.6,.2,true);
-   box(outside,'wall',x,15.25,z,.38,1.05,d,true);
+   box(outside,'wall',x,lo+.30,z,.38,.60,d,true);
+   box(outside,'glass',x,(lo+hi)/2+.1,z,.22,hi-lo-.8,d,true);
+   box(outside,'wall',x,(lo+hi)/2,a,.49,hi-lo,.20,true);
+   box(outside,'dark',x,hi-.12,z,.45,.24,d);
   }
  }
- facadeBay(x0,z0,z1);
- let cursor=z0;
- for(const z of portals){
-  facadeBay(x1,cursor,z-doorW/2);
-  box(outside,'dark',x1,4.5,z,.55,.7,doorW);
-  box(outside,'glass',x1,10,z,.22,10.2,doorW,true);
-  for(const a of [-1,1])box(outside,'wall',x1,2.25,z+a*doorW/2,.6,4.5,.25,true);
-  cursor=z+doorW/2;
+ function wallWithOpenings(x,lo,hi,openings,width,openingHeight){
+  let cur=z0;
+  for(const z of openings){
+   facadeBay(x,cur,z-width/2,lo,hi);
+   const above=hi-lo-openingHeight;
+   if(above>.05)box(outside,'glass',x,lo+openingHeight+above/2,z,.22,above,width,true);
+   for(const side of [-1,1])box(outside,'wall',x,lo+openingHeight/2,z+side*width/2,.55,openingHeight,.25,true);
+   cur=z+width/2;
+  }
+  facadeBay(x,cur,z1,lo,hi);
  }
- facadeBay(x1,cursor,z1);
+ facadeBay(x0,z0,z1,0,upper);facadeBay(x0,z0,z1,upper,15.8);
+ wallWithOpenings(x1,0,upper,portals,doorW,4.25);
+ wallWithOpenings(x1,upper,15.8,gates.map(g=>g.z),3.4,3.1);
  for(const z of [z0,z1]){
   box(outside,'wall',midX,.48,z,W,.85,.42,true);
   box(outside,'glass',midX,7.95,z,W,14.1,.25,true);
@@ -168,14 +196,92 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
  sign('VELANA INTERNATIONAL AIRPORT',-466,5.5,1201,23,4);
  for(const z of portals)sign('TERMINAL  •  ENTRANCE',-391.55,6.4,z,10,1.6,Math.PI/2);
  sign('DEPARTURES  •  CHECK-IN',-467,4.4,1270,16,3,Math.PI/2);
- sign('BOARDING GATES',-451,4.4,1380,12,3,Math.PI/2);
- for(let i=0;i<6;i++)sign('GATE '+(i+1),-425,3.7,1252+i*66,4,1.2,-Math.PI/2);
+ sign('LEVEL 1  •  CHECK-IN',-452,3.9,1226,13,1.6,Math.PI/2);
+ for(const z of stairZ)sign('LEVEL 2  •  BOARDING ↑',-463,3.6,z,7,1.3,Math.PI/2);
+ sign('INTERNATIONAL DEPARTURES',-440,upper+3.0,1190,18,1.6);
+ for(const g of gates)sign('GATE '+g.id.replace('T1-',''),-395,upper+3.25,g.z,4,1.25,-Math.PI/2);
+ // Walkable jetways: fixed rotunda, adjustable sloping bridge and docking head.
+ // All moving elements share unit geometry. Collision lists only contain open paths.
+ const bridgeGeometry=new T.BoxGeometry(1,1,1);bridgeGeometry.computeBoundsTree?.();
+ function unit(mat,parent){const m=new T.Mesh(bridgeGeometry,mats[mat]);m.receiveShadow=true;parent.add(m);return m;}
+ function setBox(m,x,y,z,w,h,d){m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld(true);}
+ const bridges=gates.map(g=>{
+  const group=new T.Group();group.name='Gate_Bridge_'+g.id;outside.add(group);
+  const fixed= new T.Group();fixed.name='Gate_Rotunda_'+g.id;group.add(fixed);
+  const start=new T.Vector3(x1+5,upper,g.z),front=new T.Vector3(x1,upper,g.z);
+  const addFixed=(mat,x,y,z,w,h,d)=>{const m=unit(mat,fixed);setBox(m,x,y,z,w,h,d);airportWalk.push(m);return m;};
+  addFixed('floor',x1+2.5,upper-.1,g.z,5,.2,3.2);
+  addFixed('roof',x1+2.5,upper+2.9,g.z,5,.2,3.4);
+  for(const side of [-1,1])addFixed('glass',x1+2.5,upper+1.4,g.z+side*1.6,5,2.8,.12);
+  const support=unit('silver',fixed);setBox(support,x1+3,upper/2,g.z,0.8,upper,0.8);blockMeshes.push(support);
+  const barrier=unit('dark',fixed);setBox(barrier,start.x-.1,upper+1.15,g.z,.18,2.3,3.2);airportWalk.push(barrier);
+  const segments=[0,1].map(()=>{const gr=new T.Group();group.add(gr);
+   const floor=unit('floor',gr),roof=unit('roof',gr),left=unit('glass',gr),right=unit('glass',gr),rim=unit('silver',gr);
+   return {gr,floor,roof,left,right,rim,all:[floor,roof,left,right]};
+  });
+  const status=unit('screen',fixed);setBox(status,x1-.08,upper+2.55,g.z,.15,.26,1.1);
+  let board=null;
+  if(typeof document!=='undefined'){
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const display=new T.Mesh(new T.PlaneGeometry(4.6,1.15),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));display.position.set(x1-.32,upper+2.1,g.z-4.2);display.rotation.y=-Math.PI/2;inside.add(display);
+    board={canvas,texture,last:''};
+  }
+  return {...g,group,start,front,barrier,segments,status,board,progress:0,target:null,plane:null,collision:false};
+ });
+ function addWalk(m){if(!airportWalk.includes(m))airportWalk.push(m);}
+ function removeWalk(m){const i=airportWalk.indexOf(m);if(i>=0)airportWalk.splice(i,1);}
+ function segment(b,a,c,width=2.65){
+  const d=c.clone().sub(a),len=d.length();
+  b.gr.position.copy(a.clone().lerp(c,.5));b.gr.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),d.normalize());
+  setBox(b.floor,0,-.09,0,len+.05,.18,width);
+  setBox(b.roof,0,2.66,0,len+.05,.16,width+.15);
+  setBox(b.left,0,1.28,width/2,Math.max(.15,len-1.4),2.56,.09);
+  setBox(b.right,0,1.28,-width/2,Math.max(.15,len-1.4),2.56,.09);
+  setBox(b.rim,0,.05,0,len,.08,width);b.rim.visible=false;
+  b.gr.updateMatrixWorld(true);
+ }
+ function updateBridges(candidates,dt=1/60,walker=null){
+  for(const b of bridges){
+   let P=null,end=null;
+   if(b.plane&&candidates.includes(b.plane)){end=dockTarget(T,b.plane,b.stand);if(end)P=b.plane;}
+   if(!P)for(const p of candidates){const point=dockTarget(T,p,b.stand);if(point){P=p;end=point;break;}}
+   const occupied=walker&&b.progress>.98&&walker.x>x1+3&&walker.x<-350&&Math.abs(walker.z-b.z)<12&&walker.y>1.4;
+   if(!P&&occupied&&b.target)end=b.target; // don't pull the floor from a pedestrian
+   if(end)b.target=end.clone();
+   const valid=!!end;const goal=valid?1:0;
+   b.progress+=T.MathUtils.clamp(goal-b.progress,-dt*.6,dt*.6);
+   if(Math.abs(goal-b.progress)<.002)b.progress=goal;
+   b.plane=P; const dock=b.progress===1&&valid;
+   const old=b.collision;b.collision=dock;
+   if(old!==dock){for(const s of b.segments)for(const m of s.all)(dock?addWalk:removeWalk)(m);if(dock)removeWalk(b.barrier);else addWalk(b.barrier);}
+   b.barrier.visible=!dock;
+   if(!b.target){for(const s of b.segments)s.gr.visible=false;continue;}
+   const retract=new T.Vector3(b.start.x+3,upper,b.z);
+   const t=retract.clone().lerp(b.target,b.progress);
+   // Final section approaches the left door perpendicular to the fuselage.
+   const elbow=new T.Vector3(t.x,t.y,t.z+Math.max(.6,3.1*b.progress));
+   segment(b.segments[0],b.start,elbow);
+   segment(b.segments[1],elbow,t,1.65);
+   for(const s of b.segments)s.gr.visible=b.progress>.015;
+  }
+ }
+ function updateGateBoards(aircraft,traffic){
+  for(const b of bridges){
+   if(!b.board)continue;
+   const arriving=traffic.find(a=>a.international&&a.stand===b.id),parked=aircraft.find(p=>p.spec.stand===b.id&&b.plane===p);
+   const flight=arriving?arriving.flightNo+'  •  '+arriving.origin:parked?parked.spec.label:'AVAILABLE';
+   const state=arriving?(arriving.mode==='parked'?'AT GATE · '+arriving.c.spec.label:arriving.mode==='arrive'?'ARRIVING':'TAXIING'):parked?'BOARDING':'GATE OPEN';
+   const key=flight+'|'+state;if(b.board.last===key)continue;b.board.last=key;
+   const c=b.board.canvas.getContext('2d');c.fillStyle='#102d3b';c.fillRect(0,0,512,128);c.fillStyle='#6de1ce';c.font='bold 26px sans-serif';c.fillText(b.id+'  /  '+state,18,35,475);c.fillStyle='#ffffff';c.font='bold 37px sans-serif';c.fillText(flight,18,92,475);b.board.texture.needsUpdate=true;
+  }
+ }
+ function bridgeFor(P){return bridges.find(b=>b.plane===P&&b.collision)||null;}
  for(const b of batches.values()){
   const geometry=mergeGeometries(b.geo);b.geo.forEach(g=>g.dispose());if(!geometry)continue;
   const mesh=new T.Mesh(geometry,mats[b.mat]);mesh.name=b.parent.name+'_'+b.mat;mesh.receiveShadow=true;mesh.castShadow=b.parent===outside&&!mats[b.mat].transparent; b.parent.add(mesh);
   if(b.collision){geometry.computeBoundsTree?.();airportWalk.push(mesh);if(b.parent===outside)blockMeshes.push(mesh);}
  }
- // Only replace obsolete shell materials: retain existing jet bridges and supports.
+ // Remove the old non-walkable jetways and shell, replacing them as one system.
  for(const m of oldShell){m.removeFromParent();for(const list of [airportWalk,blockMeshes]){let i;while((i=list.indexOf(m))!==-1)list.splice(i,1);}}
  root.updateMatrixWorld(true);
  const anchor=new T.Vector3(-490,4,1400);
@@ -188,9 +294,9 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null}){
    for(const l of d.leaves){l.g.position.z=d.z+l.side*(1.75+3.65*d.open);l.g.updateMatrixWorld(true);}
   }
  }
- return {root,inside,outside,doors,entry:new T.Vector3(-398,floor+.04,1212),exit:new T.Vector3(-378,.18,1212),
+ return {root,inside,outside,doors,bridges,updateBridges,updateGateBoards,bridgeFor,entry:new T.Vector3(-398,floor+.04,1212),exit:new T.Vector3(-378,.18,1212),
   contains(p){return p.x>x0&&p.x<x1&&p.z>z0&&p.z<z1;},
   updateDoors,
   update(cam){inside.visible=cam.x>-525&&cam.x<-365&&cam.z>1150&&cam.z<1655&&cam.y<55;outside.visible=cam.distanceToSquared(anchor)<6500**2;},
-  stats(){return {meshes:inside.children.length+outside.children.length,signs:signs.length,doors:doors.length,legacyShellRemoved:oldShell.length,checkIn:47,gates:6};}};
+  stats(){return {meshes:inside.children.length+outside.children.length,signs:signs.length,doors:doors.length,legacyShellRemoved:oldShell.length,checkIn:47,gates:bridges.length,levels:2};}};
 }

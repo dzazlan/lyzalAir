@@ -57,17 +57,25 @@ export function prepareAirframe(root,span) {
 }
 
 // Keep a failed assembly together, with its rotation origin on the part itself.
-export function breakAway(P,key,scene){
+export function breakAway(P,key,scene,filter=null){
   P.root.updateMatrixWorld(true);
   const group=new THREE.Group(), box=new THREE.Box3(), point=new THREE.Vector3();
+  // Six actual surface extrema, not a sphere or an inflated shared geometry box.
+  const extrema=Array.from({length:6},()=>new THREE.Vector3());
+  const scores=Array(6).fill(-Infinity);
   for(const m of P.meshes){
-    if(!m.visible || m.userData.damageOriginal || meshComponent(P,m)!==key) continue;
+    if(!m.visible || m.userData.damageOriginal || !(filter?filter(m):meshComponent(P,m)===key)) continue;
     const piece=new THREE.Mesh(m.geometry,m.material);
     m.matrixWorld.decompose(piece.position,piece.quaternion,piece.scale);
     piece.castShadow=true;
     const g=m.geometry;
-    for(let i=0;i<(g.index?.count??g.attributes.position.count);i++)
+    for(let i=0;i<(g.index?.count??g.attributes.position.count);i++){
       box.expandByPoint(point.fromBufferAttribute(g.attributes.position,g.index?g.index.getX(i):i).applyMatrix4(m.matrixWorld));
+      for(let a=0;a<3;a++){const value=point.getComponent(a);for(let sign=0;sign<2;sign++){
+        const k=a*2+sign, score=sign?-value:value;
+        if(score>scores[k]){scores[k]=score;extrema[k].copy(point);}
+      }}
+    }
     group.add(piece);
     m.userData.damageOriginal={visible:true};m.userData.replayKey=key;
     m.visible=false;
@@ -75,8 +83,16 @@ export function breakAway(P,key,scene){
   if(!group.children.length) return null;
   box.getCenter(group.position);
   for(const child of group.children) child.position.sub(group.position);
+  group.userData.contactPoints=extrema.map(p=>p.sub(group.position)).filter((p,i,a)=>a.findIndex(q=>q.distanceToSquared(p)<1e-8)===i);
+  group.userData.radius=Math.max(.2,box.getSize(new THREE.Vector3()).length()*.5);
   scene.add(group);
   return group;
+}
+
+export function restoreRigidParts(P){
+  for(const mesh of P.meshes){if(mesh.userData.damageOriginal){
+    mesh.visible=mesh.userData.damageOriginal.visible;delete mesh.userData.damageOriginal;delete mesh.userData.replayKey;
+  }}
 }
 
 export function landingLoads(sink,up,pitch,belly,groundSpeed=0){

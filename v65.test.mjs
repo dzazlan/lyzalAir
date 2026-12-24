@@ -24,5 +24,5 @@ assert.ok(water.flood>.8&&wp.y<0);
 const html=fs.readFileSync('index.html','utf8');
 for(const absent of ['soft-airframe.js','terrain-craters.js','bird-flock.js','fuel-system.js','cabin-damage.js','sandboxPlace','faultEngine','birdFlock','fuelLeak','hFuel']) assert.ok(!html.includes(absent),absent);
 for(const retained of ['damageReport','replayBtn','repairParked','breakAway','stepWreck','skidStep','tireStep','floatStep','strikePropellers','receiveContact'])assert.ok(html.includes(retained),retained);
-assert.equal(JSON.parse(fs.readFileSync('release.json','utf8')).version,'6.5.0');
+assert.ok(Number(JSON.parse(fs.readFileSync('release.json','utf8')).version.split('.')[1])>=5);
 console.log('v6.5: smooth and hard landings, directional damage, momentum, gear-up wreck contact, water flooding and removed experimental paths passed.');

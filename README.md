@@ -190,6 +190,12 @@ Tests: run all `*.test.mjs` and `*.test.cjs` files with Node, including
 Browser/iPad on-device performance and visual playtesting are separate from
 these headless checks.
 
+## v6.6.0 — Rigid-component crash dynamics
+
+All live mesh-deformation code is removed, including plastic bending from v6.3, simulated dent meshes and bent propeller effects. Original geometry and paint remain unchanged. Aircraft damage is driven by contact loads: intact assemblies can separate as rigid objects; separated propellers, wings, engines, gear and tail inherit aircraft motion and settle against sampled surface contacts. Wing loss disables artificial roll leveling, and nose/tail/wing contacts can trigger uncontrolled wreck motion. Inverted fuselages have additional contact supports. Debris uses fixed steps, a bounded object count, and shared geometry. Replay and repair preserve the original parts.
+
+This is an original lightweight game simulation, not a replication of another simulator. v6.5 and earlier descriptions below are historical. iPad hardware performance remains unverified.
+
 ## v6.5.0 — Contact-driven aircraft damage
 
 This release replaces the experimental v6.4 crash systems with a lighter, original Lyzal Air contact simulation. Continuous mesh flex, procedural interior fragmentation, terrain excavation, spawned bird strikes, fuel-leak/fire simulation and artificial crash-test controls are removed. The earlier release descriptions below are historical.

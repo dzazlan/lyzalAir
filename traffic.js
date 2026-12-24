@@ -18,8 +18,7 @@ export function cloneTrafficTree(source){
   if(typeof data.section==='string')clone.userData.section=data.section;
   if(data.trim)clone.userData.trim=true;
   if(data.damageOriginal)clone.visible=data.damageOriginal.visible!==false;
-  if(data.damageBent)clone.rotation.copy(data.damageBent);
-  if(clone.isMesh){if(source.structuralOriginal||source.flexSource||source.cabinSource)clone.geometry=source.structuralOriginal||source.flexSource||source.cabinSource;clone.castShadow=true;clone.receiveShadow=false;}
+  if(clone.isMesh){clone.castShadow=true;clone.receiveShadow=false;}
   for(const child of source.children){const c=cloneTrafficTree(child);if(c)clone.add(c);}
   return clone;
 }

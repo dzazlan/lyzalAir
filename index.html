@@ -225,7 +225,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v6.5.0</div>
+        <div id="buildVersion">v6.6.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -311,13 +311,12 @@ import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-c
 import { buildAtolls } from './islands.js?v=6.3.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js?v=6.3.0';
-import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=6.4.0';
+import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=6.6.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.5.0';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=6.3.0';
-import {deformStructure,restoreStructure} from './structural.js?v=6.3.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
@@ -327,12 +326,12 @@ import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js?v=6.2.0';
 import { refit } from './fleet.js?v=4.2.1';
 import { correctAirframe } from './airframe-shape.js?v=4.2.1';
-import { contactLoads, airframeProbes, prepareAirframe, breakAway, meshComponent, impactDamage, landingLoads } from './damage.js?v=6.5.0';
+import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads } from './damage.js?v=6.6.0';
 import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=6.4.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=6.0.0';
-import { createWreck, stepWreck } from './wreck.js?v=6.5.0';
+import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=6.6.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
 import { obstacleIndex, tabletLimits } from './stability.js?v=5.5.0';
 import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.5.0';
@@ -1243,60 +1242,50 @@ const recorder=new FlightRecorder(180,10);let replay=null;
 
 function damageState(P){return P.damage ||= {nose:0,wingL:0,wingR:0,engineL:0,engineR:0,gear:0,tail:0,body:0};}
 function componentAt(P,point){const p=P.root.worldToLocal(point.clone()),x=p.x,z=p.z;if(p.y < -P.gearH*.55)return 'gear';if(Math.abs(x)>P.spec.span*.19)return x>0?'wingL':'wingR';if(Math.abs(x)>P.spec.span*.075 && Math.abs(z)<P.noseZ*.55)return x>0?'engineL':'engineR';return z>P.noseZ*.65?'nose':z<-P.noseZ*.65?'tail':'body';}
+function detachAssembly(P,key,velocity,filter=null){
+  if(P===ac&&flying()){P.root.position.copy(st.pos);P.root.quaternion.copy(st.q);}
+  const mesh=breakAway(P,key,scene,filter);
+  if(!mesh)return;
+  const limit=TOUCH?16:64;
+  if(debris.length>=limit){const i=debris.findIndex(p=>p.rest),old=debris.splice(i<0?0:i,1)[0];scene.remove(old.mesh);}
+  const omega=P===ac?(st.crashed&&impactMotion?impactMotion.omega.clone():st.w.clone().applyQuaternion(st.q)):new THREE.Vector3();
+  const piece=createRigidDebris(mesh,key,P,velocity,omega);
+  debris.push({...piece,id:++debrisId,P});
+}
 function damagePart(P,key,amount,velocity){
-  const d=damageState(P), old=d[key];
-  if(old>=1 || amount<=0)return;
+  const d=damageState(P),old=d[key];
+  if(old>=1||!Number.isFinite(amount)||amount<=0)return;
   d[key]=Math.min(1,old+amount);
-  deformStructure(P,key,d[key],TOUCH);
+  // Partial damage affects the flight model only; the original mesh remains rigid.
   if(d[key]<1)return;
+  if(key==='body')return; // The centre cabin remains the primary wreck body.
+  detachAssembly(P,key,velocity);
   if(key==='wingL'||key==='wingR')damagePart(P,'engine'+key.at(-1),1,velocity);
-  if(key==='body'){if(velocity.length()>42){damagePart(P,'nose',1,velocity);damagePart(P,'tail',1,velocity);}return;}
-  if(key==='nose'&&velocity.length()<27)return;
-  for(const m of P.scars||[])if(m.userData.scar===key)m.removeFromParent();
-  const piece=breakAway(P,key,scene);
-  if(piece){
-    if(debris.length>=(TOUCH?16:96)){const old=debris.shift();scene.remove(old.mesh);}
-    const kick=new THREE.Vector3(key.endsWith('L')?3:key.endsWith('R')?-3:0,2,-1).applyQuaternion(P.root.quaternion);
-    const wing=key.startsWith('wing'),side=key.endsWith('R')?-1:1;
-    debris.push({id:++debrisId,P,mesh:piece,v:velocity.clone().multiplyScalar(wing?.78:.62).add(kick),
-      spin:new THREE.Vector3(wing?.58:1.7,side*(wing?.74:1.2),side*(wing?1.25:2.1)),
-      height:wing?.32:key==='gear'?.24:.5,rest:false});
-  }
 }
 function strikePropellers(P,upLocal,speed){
   if(speed<2)return;
   const struck=P.bellyStruck??=new Set();
   for(const prop of propStrikes(P.bellyProfile,upLocal,P.bellyProfile.height)){
     if(struck.has(prop.node))continue;struck.add(prop.node);
+    // Separate the rigid propeller assembly; leave the nacelle attached unless
+    // its own impact load is enough to tear it off.
+    const meshes=new Set();prop.node.traverse(m=>{if(m.isMesh)meshes.add(m);});
+    detachAssembly(P,'prop'+prop.key.at(-1),st.vel,m=>meshes.has(m));
     damagePart(P,prop.key,Math.min(.88,.35+speed*.012),st.vel);
-    prop.node.traverse(m=>{if(m.isMesh&&!m.userData.damageBent){m.userData.damageBent=m.rotation.clone();m.rotation.x+=.25;m.rotation.y+=prop.key==='engineL'?.15:-.15;}});
   }
 }
 function repairAircraft(P){if(!P)return;
-  contactTimes.delete(P.root);
-  for(const mark of P.scars||[])mark.removeFromParent();
-  P.scars=[];parkedMotion.delete(P);for(const m of P.meshes){if(m.userData.damageOriginal){m.visible=m.userData.damageOriginal.visible;delete m.userData.damageOriginal;}if(m.userData.damageBent){m.rotation.copy(m.userData.damageBent);delete m.userData.damageBent;}}for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}restoreStructure(P);P.markedImpact=false;P.damage=null;P.wrecked=false;P.bellySlide=false;P.bellyStruck=null;}
+  contactTimes.delete(P.root);parkedMotion.delete(P);restoreRigidParts(P);
+  for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}
+  P.markedImpact=false;P.damage=null;P.wrecked=false;P.bellySlide=false;P.bellyStruck=null;
+}
 function updateDebris(dt){
- for(const p of debris){
-  if(p.rest)continue;
-  const x=p.mesh.position;
-  p.v.y-=9.81*dt;
-  x.addScaledVector(p.v,dt);
-  p.mesh.rotation.x+=dt*p.spin.x;p.mesh.rotation.y+=dt*p.spin.y;p.mesh.rotation.z+=dt*p.spin.z;
-  const g=groundAt(x.x,x.z,Math.max(400,x.y+10));
-  if(g.water){
-    if(x.y<WATER_Y){
-      p.v.multiplyScalar(Math.exp(-dt*4));p.spin.multiplyScalar(Math.exp(-dt*2));
-      if(x.y<WATER_Y-20){p.rest=true;p.mesh.visible=false}
-    }
-  }else if(x.y<g.y+p.height){
-    x.y=g.y+p.height;
-    p.v.y=Math.abs(p.v.y)*.19;
-    const friction=Math.exp(-dt*2.7);
-    p.v.x*=friction;p.v.z*=friction;p.spin.multiplyScalar(Math.exp(-dt*4));
-    if(p.v.length()<.65){p.rest=true;p.v.set(0,0,0)}
+  const step=TOUCH?1/45:1/90;
+  for(const p of debris){
+    if(p.rest)continue;
+    p.acc=Math.min(.08,p.acc+dt);
+    while(p.acc>=step&&!p.rest){stepRigidDebris(p,step,(x,z,y)=>groundAt(x,z,Math.max(400,y)));p.acc-=step;}
   }
- }
 }
 let impactFX = null;
 let impactMotion = null, landingCompression = 0;
@@ -1400,20 +1389,6 @@ function apApproach(dt) {
 }
 // Sweep the aircraft centre and wing probes through solid airport meshes.
 const impactRay = new THREE.Raycaster();
-const scarGeometry=new THREE.SphereGeometry(1,10,6);
-const scarMaterial=new THREE.MeshStandardMaterial({color:0x3b3936,roughness:1});
-function markHit(P,key,point,normal){
-  if(damageState(P)[key]>=1)return;
-  P.scars??=[];
-  if(P.scars.length>=12)P.scars.shift().removeFromParent();
-  const scar=new THREE.Mesh(scarGeometry,scarMaterial);
-  scar.position.copy(P.root.worldToLocal(point.clone()));
-  const local=normal.clone().applyQuaternion(P.root.quaternion.clone().invert());
-  scar.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),local);
-  const size=.095+.48*damageState(P)[key];
-  scar.scale.set(size,size*.54,.036);
-  scar.userData.scar=key;P.root.add(scar);P.scars.push(scar);
-}
 // Original impact model: reduced mass, normal closing velocity and component-specific energy tolerance.
 
 const parkedMotion=new Map();
@@ -1491,7 +1466,6 @@ function receiveContact(c,before){
   times.set(pair,now);
   damagePart(ac,first,loads.first,st.vel);
   damagePart(P,second,loads.second,next);
-  if(loads.second>.005)markHit(P,second,point,n);
   if(secondaryFailure(second,loads.second,closing))damagePart(P,'body',1,next);
   if(secondaryFailure(first,loads.first,closing))damagePart(ac,'body',1,st.vel);
   P.wrecked=damageState(P).body>=1;
@@ -1510,6 +1484,7 @@ function receiveContact(c,before){
  if(P.traffic)P.react(next,loads.second);
  else{next.y=0;parkedMotion.set(P,next)}
  if(damageState(ac).body>=1)crash('Fuselage failure');
+ else if(st.ground&&(damageState(ac).wingL>=1||damageState(ac).wingR>=1||damageState(ac).tail>=1))crash('Structural failure on the ground');
  return true;
 }
 function secondaryFailure(key,amount,speed){return key==='nose'&&amount>=1&&speed>30}
@@ -1544,6 +1519,7 @@ function checkAircraftCollision(before,elapsed=0) {
   st.w.add(spin.applyQuaternion(st.q.clone().invert()).multiplyScalar(1/(m1*Math.max(2,ac.spec.span*.33)**2*.58)));
  if(key==='nose' && closing>18) damagePart(ac,'body',impactDamage('body',energy,m1),st.vel);
  if(damageState(ac).body>=1)crash('Fuselage failure');
+ else if(st.ground&&(damageState(ac).wingL>=1||damageState(ac).wingR>=1||damageState(ac).tail>=1))crash('Structural failure on the ground');
  return true;
 }
 function physics(dt, inp) {
@@ -1705,17 +1681,20 @@ function physics(dt, inp) {
     qRate = q / Math.max(0.5, Math.cos(bank));
   }
   let pRate = inp.x * s.roll * D2R * Math.min(1, eff);
-  if (Math.abs(inp.x) < 0.06) pRate = assist ? -bank * 0.6 : 0;
-  if (apBank !== null) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
+  const wingFailed=damage.wingL>=1||damage.wingR>=1;
+  if(wingFailed&&st.ap){st.ap=false;st.app=null;}
+  if (Math.abs(inp.x) < 0.06) pRate = assist&&!wingFailed ? -bank * 0.6 : 0;
+  if (apBank !== null&&!wingFailed) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
   // Sideslip and asymmetric damage bias the break. A coordinated stall pitches down.
   const imbalance = damageState(ac).wingL - damageState(ac).wingR;
-  pRate += imbalance*.48;
+  pRate -= imbalance*(wingFailed?1.65:.48);
+  if(wingFailed)pRate*=1+Math.min(.5,V/160);
   qRate *= 1-.88*damage.tail;
   pRate += separated * .45 * Math.tanh(5*beta + 2*imbalance);
   qRate -= separated * .13;
   const BLIM = (assist ? 45 : 75) * D2R;
-  if (Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
-  if (Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
+  if (!wingFailed && Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
+  if (!wingFailed && Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
   const rRate = beta * 2.4 * Math.min(1, eff)*(1-.8*damage.tail)
     + (damage.engineL-damage.engineR)*.16*(st.eng?.n??0);
   if (Math.abs(inp.rud) > 0.02) {   // rudder: a flat turn, the nose and the flight path swing round together, no bank
@@ -1736,7 +1715,28 @@ function physics(dt, inp) {
       st.scrape=key;
       const speed=Math.hypot(Math.max(0,-st.vel.y),Math.hypot(st.vel.x,st.vel.z)*.24);
       damagePart(ac,key,impactDamage(key,.5*m*speed**2,m),st.vel);
+      if(!st.surfWater){
+        const worldSpin=st.w.clone().applyQuaternion(st.q);
+        impulseAt(st.vel,worldSpin,tip,new THREE.Vector3(0,1,0),m,m*Math.max(2,s.span*.33)**2*.58,.08,.55);
+        st.w.copy(worldSpin.applyQuaternion(qi.copy(st.q).invert()));
+        if(damage[key]>=1&&Math.hypot(st.vel.x,st.vel.z)>12)return crash('Wing strike — aircraft disabled');
+      }
       if(damage[key]>.01)toast(key+' strike - '+Math.round(damage[key]*100)+'% damage',1600);
+    }
+  }
+  // Nose/tail-first terrain contacts may happen before the wheels reach the ground.
+  if(!st.surfWater&&st.agl<Math.max(15,ac.noseZ)){
+    fwd.set(0,0,1).applyQuaternion(st.q);
+    if(Math.abs(fwd.y)>.32){
+      const key=fwd.y<0?'nose':'tail',arm=new THREE.Vector3(0,-ac.gearH*.22,(key==='nose'?1:-.85)*ac.noseZ).applyQuaternion(st.q);
+      const contact=st.pos.clone().add(arm),g=groundAt(contact.x,contact.z,contact.y+ac.noseZ+3);
+      if(!g.water&&contact.y<=g.y&&damage[key]<1){
+        const worldSpin=st.w.clone().applyQuaternion(st.q);
+        const closing=Math.max(0,-st.vel.clone().add(new THREE.Vector3().crossVectors(worldSpin,arm)).y);
+        const load=impactDamage(key,.5*m*closing**2,m);
+        damagePart(ac,key,load,st.vel);
+        if(closing>5){damagePart(ac,'body',Math.min(1,closing**2/225),st.vel);return crash('Fuselage impact');}
+      }
     }
   }
   // touchdown
@@ -1749,7 +1749,7 @@ function physics(dt, inp) {
     for(const [key,amount] of Object.entries(loads)){
       if(key!=='gear'||!water)damagePart(ac,key,amount,st.vel);
     }
-    if(up.y<.82 && Math.hypot(st.vel.x,st.vel.z)>32 && (damage.wingL>=1||damage.wingR>=1)){
+    if(Math.hypot(st.vel.x,st.vel.z)>12 && (damage.wingL>=1||damage.wingR>=1)){
       damagePart(ac,'body',1,st.vel);
     }
     if(damage.body>=1)return crash('Fuselage failure on touchdown');
@@ -2294,7 +2294,7 @@ $('damageReport').onclick=()=>{
 function startReplay(){
  if(recorder.count<2||recorder.plane!==ac)return toast('Fly for a few seconds first',1800);
  const P=ac,frames=recorder.snapshot(),last=frames.at(-1),duration=last.time-frames[0].time;
- const meshes=P.meshes.map(m=>({m,visible:m.visible,geometry:m.geometry,key:meshComponent(P,m)}));
+ const meshes=P.meshes.map(m=>({m,visible:m.visible,geometry:m.geometry,key:m.userData.replayKey||meshComponent(P,m)}));
  const gearAction=P.actions.GearRetract,gear=gearAction?{action:gearAction,time:gearAction.time,paused:gearAction.paused}:null;
  if(gear)gear.action.paused=true;
  const parts=debris.filter(d=>d.P===P).map(d=>({d,p:d.mesh.position.clone(),q:d.mesh.quaternion.clone(),v:d.mesh.visible}));
@@ -2319,8 +2319,6 @@ function renderReplay(dt){
  root.position.fromArray(a.p).lerp(new THREE.Vector3().fromArray(b.p),mix);root.quaternion.fromArray(a.q).slerp(new THREE.Quaternion().fromArray(b.q),mix);
  for(const {m,visible,geometry,key} of r.meshes){
    if(m.userData.damageOriginal)m.visible=!a.detached.includes(key);else m.visible=visible;
-   if(m.structuralOriginal)m.geometry=(a.damage[key]||0)<.12?m.structuralOriginal:geometry;
-   if(m.cabinSource)m.geometry=Math.max(a.damage.body||0,a.damage.nose||0,a.damage.tail||0,a.damage.gear||0)<.18?m.cabinSource:geometry;
  }
  for(const {d} of r.parts){const f=a.parts.find(p=>p.id===d.id),n=b.parts.find(p=>p.id===d.id);d.mesh.visible=!!f?.v;
    if(f){d.mesh.position.fromArray(f.p);d.mesh.quaternion.fromArray(f.q);if(n){d.mesh.position.lerp(new THREE.Vector3().fromArray(n.p),mix);d.mesh.quaternion.slerp(new THREE.Quaternion().fromArray(n.q),mix);}}
@@ -2672,7 +2670,7 @@ const clock = new THREE.Clock(); let acc = 0, bgFrame = 0;
 // physics runs in fixed 1/120 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
 const STEP = 1 / (TOUCH?60:120), prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
 function hud() {
-  const spd = st.crashed ? 0 : (st.ias ?? st.vel.length()) * KT, vs = st.crashed ? 0 : st.vs;   // after a crash the gauges drop to zero instead of freezing
+  const spd = st.crashed ? (impactMotion?.vel.length()||0)*KT : (st.ias ?? st.vel.length()) * KT, vs = st.crashed ? (impactMotion?.vel.y||0) : st.vs;   // after a crash the gauges drop to zero instead of freezing
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
   $('hVs').textContent = (vs >= 0 ? '+' : '') + Math.round(vs * FT * 60 / 10) * 10;
   fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;

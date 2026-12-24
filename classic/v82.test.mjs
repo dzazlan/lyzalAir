@@ -17,5 +17,5 @@ const source=fs.readFileSync('index.html','utf8'),entry=fs.readFileSync('../inde
 assert.ok(entry.includes("location.replace(new URL('classic/'"));assert.ok(!entry.includes('main.js'));
 assert.ok(source.includes("kandu ? await loadKanduSeaplane"));assert.ok(source.includes("FLEET.Kandu={...FLEET.TwinOtter"));assert.ok(source.includes("const catalogFixedFloat"));
 assert.ok(!aiTrafficAllowed('Kandu'));assert.ok(aiTrafficAllowed('A320'));
-assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'8.2.0');
-console.log('8.2: single entry point, packed mesh coordinate/normal conversion, shared visual uniforms, water-only fleet/AI separation, version checks passed.');
+assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'9.1.0');
+console.log('9.1: single entry point, packed mesh coordinate/normal conversion, shared visual uniforms, water-only fleet/AI separation, version checks passed.');

@@ -228,7 +228,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v8.2.0</div>
+        <div id="buildVersion">v9.1.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -308,20 +308,20 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 import * as THREE from './lib/three.module.min.js';
 import { UPGRADE,createFire,stepFire,extinguish,impactCategory,makeAirframeLOD,applyAirframeLOD } from './flight-upgrade.js?v=8.0.0';
 import { initFX } from './fx.js?v=8.0.0';
-import { applySurfaces } from './visuals.js?v=8.2.0';
+import { applySurfaces } from './visuals.js?v=9.1.0';
 import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
-import { buildAtolls } from './islands.js?v=8.2.0';
+import { buildAtolls } from './islands.js?v=9.1.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js?v=6.3.0';
-import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=8.2.0';
+import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.5.0';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
-import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=8.2.0';
-import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=8.2.0';
+import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.0';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.1.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';

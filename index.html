@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #bGearUp,#bGearDn{font-size:24px;min-width:64px}
 #bAuto.on{background:#0b8a5f!important}
 </style>
-<link rel="stylesheet" href="flight-v5.css?v=7.0.0">
+<link rel="stylesheet" href="flight-v5.css?v=8.0.0">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -130,6 +130,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="flightStickZone" hidden aria-hidden="true"></div><div id="stick" class="ctl" hidden><div id="knob"></div><span id="stickLbl">Pull to climb</span></div>
 <div id="right" class="ctl" hidden>
 <div id="wipers" hidden><i></i><i></i></div>
+<div id="fireBar" class="emergencyBar" hidden><span id="fireStatus"></span><button id="fireOff">Engines off</button><button id="fireExt">Extinguish</button></div>
+<div id="crashBar" class="emergencyBar crashBar" hidden><span>Aircraft disabled</span><button id="retryFlight">Retry flight</button></div>
 <div id="swPanel" hidden><h3>COCKPIT SWITCHES <button id="swClose">Close</button></h3><div class="grid" id="swGrid"></div><div class="row" style="margin-top:10px;align-items:center"><button id="trimDown">Trim nose −</button><button id="trimZero">Trim 0°</button><button id="trimUp">Trim nose +</button></div></div>
   <div id="btns">
     <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button>
@@ -225,7 +227,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v7.0.0</div>
+        <div id="buildVersion">v8.0.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -277,7 +279,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 
 <script src="menu-update.js?v=4.2.0"></script>
-<script src="engine_audio.js?v=5.4.0"></script>
+<script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -303,24 +305,25 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 <div class="row"><button id="replayPlay">Pause</button><select id="replaySpeed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCam" aria-label="Replay camera"><option value="chase">Chase</option><option value="side">Side view</option><option value="tower">Fixed observer</option></select></div></div></div>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { initFX } from './fx.js?v=6.5.0';
+import { UPGRADE,createFire,stepFire,extinguish,impactCategory,makeAirframeLOD,applyAirframeLOD } from './flight-upgrade.js?v=8.0.0';
+import { initFX } from './fx.js?v=8.0.0';
 import { applySurfaces } from './visuals.js?v=6.4.0';
 import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
-import { buildAtolls } from './islands.js?v=6.3.0';
+import { buildAtolls } from './islands.js?v=8.0.0';
 import { initMap } from './map.js';
 import { initMissions } from './missions.js?v=6.3.0';
-import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=6.6.0';
+import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=8.0.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=5.5.0';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
-import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=6.3.0';
+import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=8.0.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
-import { surfFactory } from './shore-surf.js?v=5.5.0';
+import { surfFactory } from './shore-surf.js?v=8.0.0';
 import { surfaceGrip,tireStep } from './ground-roll.js?v=5.5.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js?v=6.2.0';
@@ -332,7 +335,7 @@ import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=6.4.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=6.0.0';
-import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=6.6.0';
+import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=8.0.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
 import { obstacleIndex, tabletLimits } from './stability.js?v=5.5.0';
 import { PROFILES, pixelRatio, RenderBudget, targetFPS } from './graphics.js?v=5.5.0';
@@ -908,6 +911,7 @@ async function loadPlane(id, onp, override=null, template=false) {
   const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox);
   try { P.detailGroup=addAirframeDetail({...P,id:mid}); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
   if(!procedural){const actualId=P.id;P.id=mid;try{refit(P);}finally{P.id=actualId;}}
+  P.fire=createFire();if(!template)P.lod=makeAirframeLOD(THREE,P,box);
   scene.add(root); mixer.update(0);
   spec.handling=profile(spec,mid);
   if(template){root.visible=false;trafficTemplates[id]=P;}else planes[id]=P;return P;
@@ -1078,13 +1082,13 @@ function parkAtStand(P) {
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) { recorder.clear();st.speedbrake=false;st.overspeed=0;st.speedBuffet=0;st.speedWarning="";st.trim=0;st.dome=true; st.bellySlide=false; st.skid=0; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function setPose(pos, headingDeg, ground = true) { recorder.clear();st.speedbrake=false;st.overspeed=0;st.speedBuffet=0;st.speedWarning="";st.trim=0;st.dome=true; st.bellySlide=false; st.skid=0; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); fx?.clearParticles?.(); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
 // hand the controls to plane P, starting from wherever it is standing
 function takeControl(P) { recorder.clear();st.speedbrake=false;st.overspeed=0;st.speedBuffet=0;st.speedWarning="";st.trim=0;st.dome=true; st.bellySlide=!!P.bellySlide; clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
-  ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
+  applyAirframeLOD(P,false);ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
   st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.ground = true; st.water = P.water; st.thr = 0; st.flaps = 0; st.rev = false; st.ap = false; st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
@@ -1136,7 +1140,7 @@ function setGear(down, instant, P = ac) {
   if (!gr) return;
   const dur = gr.getClip().duration;
   if (instant) { gr.paused = true; gr.time = down ? 0 : dur; P.mixer.update(0); return; }
-  gr.paused = false; gr.timeScale = down ? -1 : 1; gr.play();
+  gr.paused = false; gr.timeScale = (down ? -1 : 1)*dur/UPGRADE.gearSeconds; gr.play();
 }
 function toggleDoor(name, P = ac) {
   const open = !P.doors[name]; P.doors[name] = open;
@@ -1260,11 +1264,13 @@ function strikePropellers(P,upLocal,speed){
 function repairAircraft(P){if(!P)return;
   contactTimes.delete(P.root);parkedMotion.delete(P);restoreRigidParts(P);
   for(let i=debris.length-1;i>=0;i--)if(debris[i].P===P){scene.remove(debris[i].mesh);debris.splice(i,1);}
-  P.markedImpact=false;P.damage=null;P.wrecked=false;P.bellySlide=false;P.bellyStruck=null;
+  applyAirframeLOD(P,false);P.fire=createFire();P.gearRelease=null;P.markedImpact=false;P.damage=null;P.wrecked=false;P.bellySlide=false;P.bellyStruck=null;
 }
 function updateDebris(dt){
   const step=TOUCH?1/45:1/90;
-  for(const p of debris){
+  for(let i=debris.length-1;i>=0;i--){
+    const p=debris[i];p.elapsed=(p.elapsed||0)+dt;
+    if(/^prop|^gear/.test(p.key)&&p.elapsed>UPGRADE.smallDebrisLife){scene.remove(p.mesh);debris.splice(i,1);continue;}
     if(p.rest)continue;
     p.acc=Math.min(.08,p.acc+dt);
     while(p.acc>=step&&!p.rest){stepRigidDebris(p,step,(x,z,y)=>groundAt(x,z,Math.max(400,y)));p.acc-=step;}
@@ -1279,7 +1285,9 @@ function updateWake(dt){
 }
 function updateImpactMotion(dt){
   if(!st.crashed||!impactMotion)return;
-  const w=impactMotion;w.acc=Math.min(.12,w.acc+dt);
+  const w=impactMotion;
+  if(ac.gearRelease!==null&&ac.gearRelease!==undefined&&w.age>=ac.gearRelease){damagePart(ac,'gear',1,w.vel);ac.gearRelease=null;}
+  w.acc=Math.min(.12,w.acc+dt);
   const step=TOUCH?1/45:STEP;
   while(w.acc>=step){
     stepWreck(w,st.pos,st.q,step,(x,z,y)=>groundAt(x,z,Math.max(400,y)),damageState(ac),(key,speed,water)=>{
@@ -1291,6 +1299,7 @@ function updateImpactMotion(dt){
 }
 
 function clearImpact() {
+  stopImpactSound();
   if (!impactFX) return;
   scene.remove(impactFX.group);
   for (const p of impactFX.parts) p.sprite.material.dispose();
@@ -1332,12 +1341,23 @@ function updateImpact(dt) {
   }
   if(f.age>3.1)clearImpact();
 }
-function crash(msg) { if(st.crashed)return; startImpact(st.surfWater,st.vel.length()); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; 
- const speed=st.vel.length();
+function crash(msg) { if(st.crashed)return; startImpact(st.surfWater,st.vel.length());playImpactSound(st.vel.length()); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; 
+ fwd.set(0,0,1).applyQuaternion(st.q);up.set(0,1,0).applyQuaternion(st.q);left.set(1,0,0).applyQuaternion(st.q);
+ const speed=st.vel.length(),kind=impactCategory(Math.max(0,-st.vel.y),Math.hypot(st.vel.x,st.vel.z),up.y,Math.asin(Math.max(-1,Math.min(1,fwd.y))),st.surfWater);
+ const severe=kind==='breakup'||kind==='water-breakup'||damageState(ac).body>=1;
+ if(severe){
+   damagePart(ac,'body',1,st.vel);
+   damagePart(ac,'nose',1,st.vel);damagePart(ac,'tail',1,st.vel);
+   if(kind==='water-breakup'||up.y<.70||Math.abs(fwd.y)>.45){
+     const side=left.y>0?'wingR':'wingL';damagePart(ac,side,1,st.vel);
+   }
+   ac.gearRelease=UPGRADE.gearDelay;
+   if(!st.surfWater&&speed>25){ac.fire??=createFire();const key=damageState(ac).engineL<1?'engineL':damageState(ac).engineR<1?'engineR':null;if(key&&!ac.fire[key].spent)Object.assign(ac.fire[key],{stage:1,time:0});}
+ }
  trails.impact(ac,st);
- if(st.surfWater)damagePart(ac,'body',Math.min(1,.2+speed*.009),st.vel);
+ if(st.surfWater&&kind!=='ditch')damagePart(ac,'body',Math.min(1,.2+speed*.009),st.vel);
  impactMotion=createWreck(ac,st.vel,st.q,st.w,st.surfWater,st.gear&&damageState(ac).gear<1);
- st.vel.set(0,0,0); toast(msg + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
+ impactMotion.ditch=kind==='ditch';st.vel.set(0,0,0);view.mode='chase';view.yaw=0;view.pitch=.22;toast((kind==='ditch'?'Controlled ditching':msg) + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
 const WIND = new THREE.Vector3();
 let ILS = [];
 // APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
@@ -1685,11 +1705,11 @@ function physics(dt, inp) {
 function animateSurfaces(inp, dt) {
   const P = ac.pivots, s = (n, ax, v) => { if (P[n] && !((/Elevator|Rudder/.test(n)&&damageState(ac).tail>=1)||(/_L_/.test(n)&&damageState(ac).wingL>=1)||(/_R_/.test(n)&&damageState(ac).wingR>=1))) P[n].rotation[ax] += (v - P[n].rotation[ax]) * Math.min(1, dt * 8); };
   const pull = invert ? -inp.y : inp.y;
-  ['Elevator_L_Pivot', 'Elevator_R_Pivot', 'Elevator_Pivot'].forEach(n => s(n, 'x', pull * 0.35));
-  s('Aileron_L_Pivot', 'x', -inp.x * 0.3); s('Aileron_R_Pivot', 'x', inp.x * 0.3);
-  s('Rudder_Pivot', 'y', -inp.rud * 0.4 - (st.ground ? inp.x * 0.3 : 0));
-  const fa = -st.flaps / 3 * 0.6;
-  for (const n in P) if (/^Flap/.test(n)) s(n, 'x', fa);
+  ['Elevator_L_Pivot', 'Elevator_R_Pivot', 'Elevator_Pivot'].forEach(n => s(n, 'x', pull * UPGRADE.elevator));
+  s('Aileron_L_Pivot', 'x', -inp.x * UPGRADE.aileron); s('Aileron_R_Pivot', 'x', inp.x * UPGRADE.aileron);
+  s('Rudder_Pivot', 'y', Math.max(-1,Math.min(1,-inp.rud-(st.ground?inp.x*.6:0)))*UPGRADE.rudder);
+  const fa = -st.flaps / 3 * UPGRADE.flap;
+  for (const n in P) {if (/^Flap/.test(n)) s(n, 'x', fa);else if(/^Spoiler/.test(n))s(n,'x',st.speedbrake?-UPGRADE.spoiler:0);}
   ['WaterRudder_L_Pivot', 'WaterRudder_R_Pivot'].forEach(n => s(n, 'y', inp.x * 0.5));
   const spin = ac.actions[ac.spec.spin]; if (spin) spin.timeScale = 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2;
 }
@@ -1937,6 +1957,7 @@ function cameraShake() {   // a gentle rumble on the runway and buffet near the 
 let lastMode = 'chase';
 function updateCamera(dt) {
   if (view.mode !== lastMode) { view.zoom = 1; lastMode = view.mode; }
+  if(st.crashed&&flying()&&view.mode==='chase'&&impactMotion?.age>1)view.yaw+=dt*.105;
   updateCamera0(dt);
   if (!window.__camHook && ZOOMS(view.mode) && view.zoom > 1.01) { camera.fov = Math.max(3, camera.fov / view.zoom); camera.updateProjectionMatrix(); }
   if (zoomTag) { const z = view.zoom > 1.05 && ZOOMS(view.mode); zoomTag.hidden = !z; if (z) zoomTag.textContent = view.zoom.toFixed(1) + '× zoom'; }
@@ -2023,6 +2044,13 @@ function updateCamera0(dt) {
 }
 
 // ------------------------------------------------------------------ sound
+let impactSample=null,impactLoading=false,impactSource=null;
+function loadImpactSound(){
+  if(!actx||impactLoading||impactSample)return;
+  impactLoading=true;fetch('audio/landing-impact-v8.mp3').then(r=>{if(!r.ok)throw new Error('No impact sample');return r.arrayBuffer();}).then(b=>actx.decodeAudioData(b)).then(b=>impactSample=b).catch(()=>{}).finally(()=>impactLoading=false);
+}
+function stopImpactSound(){if(impactSource){try{impactSource.stop();}catch{}impactSource=null;}}
+function playImpactSound(speed){if(!actx||!master||!impactSample||muted)return;stopImpactSound();const a=actx.createBufferSource(),g=actx.createGain();a.buffer=impactSample;g.gain.value=Math.min(.8,.25+speed/100);a.connect(g);g.connect(master);a.onended=()=>{a.disconnect();g.disconnect();if(impactSource===a)impactSource=null;};impactSource=a;a.start();}
 let actx = null, master = null, muffle = null, engine = null, muted = store.get('muted', false);
 const soundFor = id => {
   const saved=store.get('sounds', {})[id],spec=FLEET[id]||planes[id]?.spec,legacy=spec?.sound;
@@ -2038,7 +2066,7 @@ function startAudio() {
     const lim = actx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.2;
     master.connect(lim); lim.connect(actx.destination);
   }
-  if (actx.state === 'suspended') actx.resume();
+  if (actx.state === 'suspended') actx.resume();loadImpactSound();
   if (ac && flying() && started && !engine) { engine = new EngineSound(actx, soundFor(ac.id), muffle); engine.start(1.2); }
 }
 function setEngineSound(id) { if (!actx) return; if (engine) engine.stop(0.3); engine = new EngineSound(actx, id, muffle); engine.start(0.6); }
@@ -2194,6 +2222,9 @@ function outsideDoors(open) {
 $('paintBtn').onclick = () => { if (!PAINT) return toast('Still loading the planes', 1400); $('menu').hidden = true; PAINT.open(seated ? seated.P.id : ac ? ac.id : nearestPlaneId()); };
 $('change').onclick = () => { $('menu').hidden = true; $('start').hidden = false; renderStart(); showLaunchPage(false); };
 function labMessage(message){const el=$('labMessage');el.hidden=false;el.textContent=message;toast(message,2400);}
+$('fireOff').onclick=()=>{st.engOff=true;st.engStart=0;st.thr=0;if(!$('swPanel').hidden)renderSwitches();};
+$('fireExt').onclick=()=>{if(ac?.fire)toast(extinguish(ac.fire,st.engOff),2600);};
+$('retryFlight').onclick=async()=>{if(!ac||!st.crashed)return;const b=$('retryFlight');b.disabled=true;try{await beginMission(ac.id,flightStart||'rwy36');}finally{b.disabled=false;}};
 function setupFlightHistory(){$('replayBtn').disabled=recorder.count<2;}
 $('clearMarks').onclick=()=>{trails.clear();for(const P of Object.values(planes))P.markedImpact=false;labMessage('Skid and impact marks cleared');};
 $('repairParked').onclick=()=>{if(!ac||!flying()||!st.ground||st.surfWater||st.vel.length()>1||st.crashed||st.bellySlide)return labMessage('Stop a usable aircraft on dry ground first, or restart a disabled flight.');repairAircraft(ac);labMessage('Aircraft repaired.');};
@@ -2255,6 +2286,7 @@ $('phaseDebug').hidden=new URLSearchParams(location.search).get('debug')!=='1';
 $('debugPose').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first.');const speed=Math.max(30,Math.min(600,Number($('debugSpeed').value)||130))/KT,h=Math.max(30,Math.min(30000,Number($('debugHeight').value)||2000))/FT;
  const g=groundAt(st.pos.x,st.pos.z);st.pos.y=g.y+h+ac.gearH;st.q.setFromEuler(new THREE.Euler(0,st.yaw,0,'YXZ'));st.vel.set(0,0,speed).applyQuaternion(st.q);st.w.set(0,0,0);st.ground=false;st.ap=false;st.app=null;st.thHold=undefined;st.overspeed=0;setGear(false,true);$('menu').hidden=true;};
 $('debugBreak').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first.');damagePart(ac,$('debugPart').value,1,st.vel);$('menu').hidden=true;};
+const debugFire=document.createElement('button');debugFire.textContent='Start left engine smoke';$('phaseDebug').appendChild(debugFire);debugFire.onclick=()=>{if(!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first');ac.fire??=createFire();Object.assign(ac.fire.engineL,{stage:1,time:0,spent:false});$('menu').hidden=true;};
 function renderMenu() {
   setupFlightHistory();
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
@@ -2645,6 +2677,10 @@ function frame(ts) {
     const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
     if (ac) {
+      if(flying()||ac.wrecked){
+        ac.fire??=createFire();
+        stepFire(ac.fire,dt,{damage:damageState(ac),power:st.engOff||st.crashed?0:st.eng?.n??st.thr,wet:st.surfWater&&st.ground,damagePart:(k,a)=>damagePart(ac,k,a,st.vel),notify:(k,stage)=>toast((k==='engineL'?'Left':'Right')+' engine: '+['','smoke','FIRE – secure engines','wing fire','structural failure'][stage],3500)});
+      }
       const flyInp = flying() ? smoothFlightInput(inp, dt) : { x: 0, y: 0, rud: 0, brake: true };
       if (!flying()) Object.assign(flightInputFiltered, { x: 0, y: 0, rud: 0 });
       if (!flying()) st.thr = 0;
@@ -2661,8 +2697,10 @@ function frame(ts) {
       P.spinTS += (target - P.spinTS) * Math.min(1, dt * (target > P.spinTS ? 1.5 : 0.6)); if (spin) spin.timeScale = P.spinTS < 0.01 ? 0 : P.spinTS;
       if(P===ac||P.root.visible){P.mixer.update(dt+(P.deferredAnimation||0));P.deferredAnimation=0;}
       else {P.deferredAnimation=(P.deferredAnimation||0)+dt;if(P.deferredAnimation>=.25){P.mixer.update(P.deferredAnimation);P.deferredAnimation=0;}}
-      if(P.detailGroup)P.detailGroup.visible=P.root.position.distanceTo(camera.position)<220;
-      const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if(P.interiorVisible!==!far){P.interiorVisible=!far;P.interior.forEach(m=>m.visible=!far&&!m.userData.damageOriginal);}
+      const dist=P.root.position.distanceTo(camera.position);
+      applyAirframeLOD(P,P!==ac&&!P.wrecked&&(!ac||P.root.position.distanceTo(ac.root.position)>500)&&dist>(P.lod?.visible?UPGRADE.lodNear:UPGRADE.lodFar));
+      if(P.detailGroup)P.detailGroup.visible=dist<220&&!P.lod?.visible;
+      const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if(!P.lod?.visible&&P.interiorVisible!==!far){P.interiorVisible=!far;P.interior.forEach(m=>m.visible=!far&&!m.userData.damageOriginal);}
     }
     if(TERMINAL){
       const parked=Object.values(planes).filter(P=>P.spec.jet&&!P.wrecked&&!(P===ac&&flying()));
@@ -2682,6 +2720,10 @@ function frame(ts) {
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp);
     carVisuals(dt);
+    const fire=ac?.fire,activeFire=fire&&[fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4);
+    $('fireBar').hidden=!(flying()&&activeFire);
+    if(activeFire){$('fireStatus').textContent=st.engOff?'Engines secured · '+fire.uses+' extinguishers':'ENGINE FIRE / SMOKE · Secure engines';$('fireExt').disabled=fire.uses===0||!st.engOff;}
+    $('crashBar').hidden=!(flying()&&st.crashed);
     updateCamera(dt); updateImpact(dt); updateWake(dt); updateDebris(dt); if(ac){trails.update(ac,st,dt);recorder.add(ac,debris,dt);} updateParkedMotion(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying() && (hudT-=dt)<=0){hudT=.10;hud();}
     CONTACT?.update(dt,Object.values(planes),camera,fx?.env.night||0);
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;

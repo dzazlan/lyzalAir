@@ -58,8 +58,8 @@ export function initFX(ctx) {
     [-6, { z: '#0f2148', h: '#e47c56', s: '#ff9a62', si: 0.12, hs: '#5a6c96', hg: '#2a2a33', hi: 0.4, ex: 1.15 }],
     [0, { z: '#2b5596', h: '#ffb27a', s: '#ff8f45', si: 0.9, hs: '#9fb5d8', hg: '#6b5e52', hi: 0.6, ex: 1.15 }],
     [8, { z: '#3a73c0', h: '#ffd8aa', s: '#ffc37e', si: 1.8, hs: '#cfe0f2', hg: '#8f8576', hi: 0.85, ex: 1.15 }],
-    [25, { z: '#328fe2', h: '#c1e6fa', s: '#fff4e4', si: 2.75, hs: '#e0f3ff', hg: '#95a694', hi: 1.36, ex: 1.15 }],
-    [70, { z: '#2088de', h: '#bce8fa', s: '#fff9ed', si: 2.85, hs: '#e4f5ff', hg: '#a0af96', hi: 1.48, ex: 1.18 }],
+    [25, { z: '#218de4', h: '#c6edff', s: '#fff4e4', si: 2.75, hs: '#e0f3ff', hg: '#a9bd9a', hi: 1.48, ex: 1.19 }],
+    [70, { z: '#158ce6', h: '#c8efff', s: '#fff9ed', si: 2.85, hs: '#e4f5ff', hg: '#b4c9a2', hi: 1.60, ex: 1.23 }],
   ].map(([e, k]) => [e, Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'string' ? new THREE.Color(v) : v]))]);
   function keyAt(elev) {
     let i = 0; while (i < KEYS.length - 2 && elev > KEYS[i + 1][0]) i++;
@@ -371,7 +371,7 @@ export function initFX(ctx) {
   }
 
   // ------------------------------------------------------------ particles: tyre smoke on touchdown, spray on the water (pooled)
-  const NP = ctx.compact?100:220, pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pGrow = new Float32Array(NP);
+  const NP = ctx.compact?144:280, pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pGrow = new Float32Array(NP);
   const pCol = new Float32Array(NP * 3), pGravity=new Float32Array(NP);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pg.setAttribute('size', new THREE.BufferAttribute(pSize, 1)); pg.setAttribute('alpha', new THREE.BufferAttribute(pAlpha, 1)); pg.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uScale: { value: 600 } },
@@ -425,16 +425,17 @@ export function initFX(ctx) {
     }
     // Sustained smoke/fire at the damaged component rather than at the camera.
     // The same fixed particle pool is reused and water extinguishes the flame.
-    const d=ac?.damage;
-    if(d&&!(st.surfWater&&st.ground)&&(d.engineL>.55||d.engineR>.55||d.body>.72)){
-      const rate=ctx.compact?7:13;damageAcc+=dt*rate;
+    const d=ac?.damage, f=ac?.fire;
+    const keys=f?['engineL','engineR'].filter(k=>f[k].stage>0&&f[k].stage<4):[];
+    if(ac&&!(st.surfWater&&st.ground)&&(keys.length||d?.body>.72)){
+      const rate=ctx.compact?16:26;damageAcc+=dt*rate;
       while(damageAcc>=1){damageAcc--;
-        const key=d.body>.72?'body':d.engineL>=d.engineR?'engineL':'engineR';
-        const sign=key==='engineL'?1:key==='engineR'?-1:0;
-        scrapePos.set(sign*ac.spec.span*.18,ac.gearH*.08,-ac.noseZ*.12).applyQuaternion(ac.root.quaternion).add(ac.root.position);
-        const fire=false; // Smoke only: no scripted ignition or fuel simulation.
-        scrapeVel.set((Math.random()-.5)*1.7,1.2+Math.random()*1.7,(Math.random()-.5)*1.7).addScaledVector(st.vel,.12);
-        emit(scrapePos,scrapeVel,fire?1.1:1.8,fire?.8:2.9,fire?.65:4.3,fire?.78:.55,fire?FIRE:DAMAGE_SMOKE,-.7);
+        const key=keys.length?keys[Math.floor(Math.random()*keys.length)]:'body';
+        const stage=f?.[key]?.stage||0, sign=key==='engineL'?1:key==='engineR'?-1:0;
+        const fire=stage>=2&&Math.random()<(stage===3?.6:.4);
+        scrapePos.set(sign*ac.spec.span*(stage===3?.28:.18),ac.gearH*.08,-ac.noseZ*.12).applyQuaternion(ac.root.quaternion).add(ac.root.position);
+        scrapeVel.set((Math.random()-.5)*1.7,1.2+Math.random()*1.7,(Math.random()-.5)*1.7).addScaledVector(st.vel,-.10);
+        emit(scrapePos,scrapeVel,fire?.8:1.8,fire?1.6:2.9,fire?.7:4.3,fire?.92:.55,fire?FIRE:DAMAGE_SMOKE,-.7);
       }
     }else damageAcc=0;
     for (let i = 0; i < NP; i++) { if (pLife[i] <= 0) { pAlpha[i] = 0; continue; }
@@ -461,6 +462,7 @@ export function initFX(ctx) {
   const PRESETS = { dawn: 6.15, day: 10.5, golden: 17.2, dusk: 18.35, night: 21.5 };
   return {
     env, update, PRESETS,
+    clearParticles(){pLife.fill(0);pAlpha.fill(0);pg.attributes.alpha.needsUpdate=true;damageAcc=0;},
     setQuality(q){cloudQuality=Math.max(.35,Math.min(1,q));layoutClouds();},
     setHour(h) { env.hour = (h + 24) % 24; store.set('tod', env.hour); applyTime(); },
     setClouds(c) { env.clouds = c; store.set('clouds', c); layoutClouds(); },

@@ -174,13 +174,13 @@ class EngineSound {
   setFlightState(state){this.flight=state||this.flight;}
   setThrottle(t, now) {
     t = Math.max(0, Math.min(1, t)); this.t = t;
-    const p = this.p, c = this.ctx, T = c.currentTime, kf = now ? 0.001 : 0.7, kg = now ? 0.001 : 0.7;
+    const p = this.p, c = this.ctx, T = c.currentTime, kf = now ? 0.001 : 0.48, kg = now ? 0.001 : 0.36;
     const L = (a, e = 0.85) => a[0] + (a[1] - a[0]) * Math.pow(t, e);
     // slow random drift so the engines never sound perfectly static
     this.drift += (Math.random() - 0.5) * 0.4; this.drift *= 0.96;
     const sp=this.spool??1, model=p.model, flight=this.flight||{};
     // Constant-speed props retain their governed RPM in flight even as thrust falls.
-    const governor=model&&!model.fan&&!flight.ground ? .45+.55*t : t;
+    const governor=model&&!model.fan&&!flight.ground ? .30+.70*t : t;
     const rpm=model?(model.rpm[0]+(model.rpm[1]-model.rpm[0])*Math.pow(governor,.70))*Math.max(.10,sp):0;
     const f=model?(model.fan?rpm/60:rpm*model.blades/60):L(p.core,0.8);
     this.bladeFrequency=model?rpm*model.blades/60:f;
@@ -188,7 +188,7 @@ class EngineSound {
     const rev=flight.reverse?1:0,airflow=Math.min(1,(flight.speed||0)/105);
     this.voices.forEach((o, i) => o.frequency.setTargetAtTime(f * (1 + (i % 2 ? 1 : -1) * 0.0015 * (i + 1) + this.drift * 0.0008), T, kf));
     this.coreLP.frequency.setTargetAtTime(L(p.coreCut), T, kf);
-    const load=.22+.78*Math.pow(t,1.35);
+    const load=.13+.87*Math.pow(t,1.5);
     this.coreG.gain.setTargetAtTime(L(p.coreGain)*load*(1+.18*rev), T, kg);
     if(model)this.voiceGains.forEach((g,i)=>{const side=i<Math.ceil(model.engines/2)?'engineL':'engineR';const health=1-Math.min(1,Math.max(0,flight.damage?.[side]||0));g.gain.setTargetAtTime(1.05/Math.sqrt(model.engines)*health,T,kg);});
     this.rumG.gain.setTargetAtTime(L(p.rumble)*load, T, kg);

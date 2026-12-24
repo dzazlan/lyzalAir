@@ -41,10 +41,10 @@ void main(){
   float shallows=max(shelf,reef*.4);
   // Nonparallel scrolling layers at different scales. Mipmap filtering and
   // continuous distance fading remove the hard grid/striping at the horizon.
-  vec3 a=texture2D(uWave,p*.018+vec2(uTime*.005,uTime*.0027)).rgb;
+  vec3 a=texture2D(uWave,p*.035+vec2(uTime*.005,uTime*.0027)).rgb;
   vec3 b=texture2D(uWave,vec2(p.x*.006+p.y*.014,p.y*.007-p.x*.013)+vec2(-uTime*.003,uTime*.004)).rgb;
   float nearWave=1.-smoothstep(180.,2200.,dist);
-  vec2 slope=((a.rg-.5)*.32+(b.rg-.5)*.17)*nearWave*mix(1.,.38,lagoon);
+  vec2 slope=((a.rg-.5)*.42+(b.rg-.5)*.22)*nearWave*mix(1.,.38,lagoon);
   if(uWaveGeom>.5 && dist<850.){
     vec2 roll=vec2(.055,.021)*.105*cos(dot(p,vec2(.055,.021))+uTime*.9)
       +vec2(-.028,.066)*.064*cos(dot(p,vec2(-.028,.066))+uTime*1.25)
@@ -59,12 +59,13 @@ void main(){
   float seabed=texture2D(uWave,p*.0025+vec2(.24,.67)).b-.5;
   col*=1.+macro*.34*nearWave+seabed*.42*lagoon;
   float fresnel=pow(1.-clamp(dot(n,v),0.,1.),4.);
-  vec3 reflection=mix(uSky,vec3(.035,.16,.30),.48);
-  col=mix(col,reflection,fresnel*.42);
+  vec3 reflection=mix(uSky,vec3(.035,.16,.30),.30);
+  col=mix(col,reflection,(.11+fresnel*.62));
   vec3 halfVector=normalize(v+uSun);
   float gloss=pow(max(dot(n,halfVector),0.),mix(40.,110.,nearWave));
   col+=uSunColor*gloss*(.09+nearWave*.40)*(1.-uNight*.9);
-  float foam=smoothstep(.60,.85,mask.r)*(1.-smoothstep(.91,1.,mask.r))*.25*smoothstep(.45,.8,a.b);
+  float crest=.5+.5*sin(mask.r*32.+b.b*3.8-uTime*2.1);
+  float foam=smoothstep(.60,.82,mask.r)*(1.-smoothstep(.92,1.,mask.r))*.60*smoothstep(.72,.98,crest)*smoothstep(.28,.65,a.b);
   float breaks=reef*smoothstep(.64,.83,a.b)*nearWave*.12;
   col=mix(col,vec3(.69,.86,.83),clamp(foam+breaks,0.,.48));
   col*=mix(1.,.16,uNight);
@@ -112,7 +113,7 @@ export function createOceanFactory(T,state){
   const wave=waveTexture(T);
   function material(map){
     const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),uWaveGeom:{value:1},...state,uWave:{value:wave},uMap:{value:map.tex},uBox:{value:new T.Vector4(map.x0,map.y1,map.W,map.H)},
-      uOverlay:{value:map.overlay?1:0},uDeep:{value:new T.Color('#075991')},uReef:{value:new T.Color('#04a9bc')},uShallow:{value:new T.Color('#91f0d6') }};
+      uOverlay:{value:map.overlay?1:0},uDeep:{value:new T.Color('#064e86')},uReef:{value:new T.Color('#02aeb5')},uShallow:{value:new T.Color('#9cf5d9') }};
     return new T.ShaderMaterial({name:'LyzalOcean52',uniforms,vertexShader:OCEAN_VERT,fragmentShader:OCEAN_FRAG,fog:true,toneMapped:false,transparent:!!map.overlay,depthWrite:!map.overlay});
   }
   return {material,wave};

@@ -80,7 +80,8 @@ export function stepWreck(w,pos,q,dt,ground,damage,onImpact){
   w.vel.x*=Math.exp(-dt*.75);w.vel.z*=Math.exp(-dt*.75);w.omega.multiplyScalar(Math.exp(-dt*1.1));
   if(w.age>1&&maxPen<.08&&w.vel.length()<.48&&w.omega.length()<.24&&deepest){w.vel.set(0,0,0);w.omega.set(0,0,0);w.rest=true;}
  } else if(waterContacts){
-  w.flood=clamp(w.flood+dt*(damage.body>.8?.042:.014),0,1);
+  w.flood=clamp(w.flood+dt*(w.ditch?.006:damage.body>.8?.042:.014),0,1);
+  if(w.flood>.15){const side=new T.Vector3(1,0,0).applyQuaternion(q);w.omega.addScaledVector(side,-dt*Math.min(.18,w.flood*.23));}
   // A flooded wreck sinks slowly and stops consuming collision work well below the surface.
   if(w.flood>.85&&w.vel.y<-2.5)w.vel.y=-2.5;
   if(w.flood>=1&&pos.y<ground(pos.x,pos.z,pos.y+100).y-20){w.rest=true;w.vel.set(0,0,0);w.omega.set(0,0,0);}

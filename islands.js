@@ -111,12 +111,15 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   // Broad natural vegetation mosaics visible from an approach, maintained
   // even when close-up texture detail is disabled on older tablets.
   float mosaic=tn(vTW.xz*.008)*.65+tn(vTW.xz*.033)*.35;
-  diffuseColor.rgb*=mix(vec3(.94,.98,1.01),vec3(1.13,1.06,.87),mosaic*green);
+  float slope=1.-abs(normalize(cross(dFdx(vTW),dFdy(vTW))).y);
+  float coral=smoothstep(.22,.66,slope)*smoothstep(.25,.70,mosaic)*(1.-green);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.40,.32),coral*.65);
+  diffuseColor.rgb*=mix(vec3(.94,.98,1.01),vec3(1.02,1.13,.94),mosaic*green);
   float lit = smoothstep(0.45, 0.75, tn(vTW.xz * 0.22) * 0.7 + tn(vTW.xz * 1.1) * 0.3) * green * mix(0.35, 1.0, tdet);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.1, 0.06) * (0.8 + 0.4 * grain), lit * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.1, 0.06) * (0.8 + 0.4 * grain), lit * 0.32);
   diffuseColor.rgb *= 1.0 - 0.18 * green * smoothstep(0.5, 0.8, tn(vTW.xz * 0.05 + 7.0));`);
   };
-  terrainMat.customProgramCacheKey = () => 'island-terrain-v63';
+  terrainMat.customProgramCacheKey = () => 'island-terrain-v8';
   function beachGeoC(ring, width, drop) {   // the beach below the island edge: dry sand to wet sand at the waterline, then under water
     const g = beachGeo(ring.concat([ring[0]]), width, drop), n = g.attributes.position.count, c = [];
     for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.36, 0.32, 0.23] : [0.75, 0.68, 0.53])); }

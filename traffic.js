@@ -10,6 +10,7 @@ export const AI_INTERNATIONAL_TYPES=Object.freeze(['A320','A330-200','B787-9']);
 export const aiTrafficAllowed=model=>model!=='B737-800';
 const AI_INTERIOR=/^(Cabin_|Cockpit_|Lavatory|Galley|Cargo_Pallet|Boarding_Stairs)/;
 export function cloneTrafficTree(source){
+  if(source.name==="DistantAirframe")return null;
   if(source.userData.scar||source.userData.fx||source.isPoints||AI_INTERIOR.test(source.name))return null;
   const data=source.userData;
   let clone;source.userData={};
@@ -18,6 +19,7 @@ export function cloneTrafficTree(source){
   if(typeof data.section==='string')clone.userData.section=data.section;
   if(data.trim)clone.userData.trim=true;
   if(data.damageOriginal)clone.visible=data.damageOriginal.visible!==false;
+  if(data.lodOriginal){clone.visible=true;delete clone.userData.lodOriginal;}
   if(clone.isMesh){clone.castShadow=true;clone.receiveShadow=false;}
   for(const child of source.children){const c=cloneTrafficTree(child);if(c)clone.add(c);}
   return clone;

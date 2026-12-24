@@ -60,3 +60,8 @@ body[data-play-mode] #toast{border-radius:10px;font:600 20px Barlow,system-ui,sa
 body.floating-flight-stick #stick:not(.thumb-active){opacity:0;pointer-events:none}
 body.floating-flight-stick #stick.thumb-active{opacity:1;pointer-events:none}
 #phaseDebug input{max-width:100px;padding:8px;border-radius:6px}
+
+/* 8.0 emergency controls, separate from touch flight controls */
+.emergencyBar{position:fixed;z-index:11;top:calc(max(8px,env(safe-area-inset-top)) + 118px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;color:white;background:#772d24ed;box-shadow:0 2px 8px #0003;font:700 15px system-ui;max-width:90vw}
+.emergencyBar[hidden]{display:none!important}.emergencyBar button{border:0;border-radius:8px;min-height:40px;padding:6px 10px;background:#fff3d9;color:#612a22;font-weight:700;white-space:nowrap}
+.emergencyBar button:disabled{opacity:.5}.crashBar{top:auto;bottom:calc(20px + env(safe-area-inset-bottom));background:#23465bea}.crashBar button{color:#23465b}

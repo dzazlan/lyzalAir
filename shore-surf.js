@@ -16,8 +16,9 @@ void main(){
  float aa=clamp(fwidth(phase)*.22,.025,.21);
  float crest=smoothstep(.71-aa,.91+aa,ridge);
  float breakup=.65+.35*sin(vWorld.x*.28-vWorld.z*.19+uTime*.7);
- float shore=smoothstep(2.,9.,vShore)*(1.-smoothstep(24.,39.,vShore));
- float foam=crest*shore*breakup*fade;
+ float shore=smoothstep(.8,4.,vShore)*(1.-smoothstep(26.,39.,vShore));
+ float lace=.68+.32*sin(vWorld.x*.53+vWorld.z*.41+uTime*.32);
+ float foam=max(crest*shore*breakup, .32*(1.-smoothstep(2.,7.,vShore))*lace)*fade;
  gl_FragColor=vec4(mix(vec3(.83,.98,.96),vec3(.12,.20,.27),uNight),foam*.88);
  #include <colorspace_fragment>
 }
@@ -41,6 +42,6 @@ export function shoreGeometry(T,rings,level,width=39){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('shoreDistance',new T.Float32BufferAttribute(d,1));g.setIndex(indices);g.computeBoundingSphere();return g;
 }
 export function surfFactory(T,state,level){
- const mat=new T.ShaderMaterial({name:'ShoreSurf55',uniforms:{uTime:state.uTime,uNight:state.uNight},vertexShader:SURF_VERT,fragmentShader:SURF_FRAG,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});mat.forceSinglePass=true;
- return rings=>{const mesh=new T.Mesh(shoreGeometry(T,rings,level+.055),mat);mesh.renderOrder=3;return mesh;};
+ const mat=new T.ShaderMaterial({name:'ShoreSurf80',uniforms:{uTime:state.uTime,uNight:state.uNight},vertexShader:SURF_VERT,fragmentShader:SURF_FRAG,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});mat.forceSinglePass=true;
+ return rings=>{const mesh=new T.Mesh(shoreGeometry(T,rings,level+.16),mat);mesh.renderOrder=3;return mesh;};
 }

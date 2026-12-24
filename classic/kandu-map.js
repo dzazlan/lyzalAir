@@ -1,7 +1,7 @@
 // map.js - the navigation map (full screen) and the mini map in the flight HUD.
 // Shows atolls, islands, resorts, airports (with runways), the plane and the chosen destination.
 export function initMap(ctx) {
-  const { world, airports, planePos, onPick, onFly, missionMarks } = ctx;   // planePos() -> {X, Y, hdg}; airports() -> list
+  const { world, airports, planePos, onPick, onFly, missionMarks, picture, datum } = ctx;   // planePos() -> {X, Y, hdg}; airports() -> list
   const css = document.createElement('style');
   css.textContent = `
 #mapView{position:fixed;inset:0;z-index:30;background:#0b4f8f;display:flex;flex-direction:column;color:#fff;font-family:"Barlow Condensed",sans-serif}
@@ -42,7 +42,12 @@ export function initMap(ctx) {
     const h = hdg * Math.PI / 180, f = [Math.sin(h), Math.cos(h)], r = [Math.cos(h), -Math.sin(h)];
     c.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { const [x, y] = T(X + f[0] * a * L / 2 + r[0] * b * Wd / 2, Y + f[1] * a * L / 2 + r[1] * b * Wd / 2); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath();
   }
+  // the satellite picture of the country, the same one the world is made of. Nothing drawn by hand is needed on top of it.
+  const photo = (c, w, h, X, Y, scale, k) => picture.draw(c, w, h, datum.X + X - w / 2 / scale, datum.Z - Y - h / 2 / scale, scale, k);
+  let again = 0; const redraw = () => { if (!again && !root.hidden) again = requestAnimationFrame(() => { again = 0; if (!root.hidden) draw(); }); };
+  picture?.on.add(redraw);
   function drawWorld(c, T, scale, opts = {}) {
+    if (!picture) {
     // atolls: lagoon and reef rim
     for (const A of atolls) {
       ringPath(c, A.rim, 0, 0, T); c.fillStyle = 'rgba(64,200,210,0.45)'; c.fill(); c.strokeStyle = 'rgba(210,250,250,0.7)'; c.lineWidth = Math.max(1, 60 * scale); c.stroke();
@@ -52,12 +57,14 @@ export function initMap(ctx) {
         if (I.kind === 'resort' && scale > 0.01) { const [x, y] = T(...centre(I.island)); c.fillStyle = '#ff7eb6'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }
       }
     }
+    }
     // Actual Kandu water destinations, using the same real-metre datum as the runway coordinates.
-    if(scale>.0004)for(const p of world?.sites||[]){const [x,y]=T(p.X,p.Y);c.fillStyle='rgba(88,214,196,.7)';c.beginPath();c.arc(x,y,Math.max(1.5,Math.min(4,scale*20)),0,Math.PI*2);c.fill();}
+    if(scale>.0004)for(const p of world?.sites||[]){const [x,y]=T(p.X,p.Y);if(x<-40||y<-40||x>c.canvas.width+40||y>c.canvas.height+40)continue;c.fillStyle='rgba(120,240,222,.9)';if(opts.labels&&scale>.004&&p.name&&!/airport/i.test(p.name)){c.font='600 14px "Barlow Condensed",sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(8,26,40,.8)';c.strokeText(p.name,x,y-11);c.fillStyle='#d8fff8';c.fillText(p.name,x,y-11);}c.beginPath();c.arc(x,y,Math.max(1.5,Math.min(4,scale*20)),0,Math.PI*2);c.fill();}
     // airports
     for (const a of airports()) {
-      if (a.F) { ringPath(c, a.F.lagoon, a.X, a.Y, T); c.fillStyle = 'rgba(140,235,220,0.55)'; c.fill(); ringPath(c, a.F.island, a.X, a.Y, T); c.fillStyle = '#5fae54'; c.fill();
+      if (a.F && !picture) { ringPath(c, a.F.lagoon, a.X, a.Y, T); c.fillStyle = 'rgba(140,235,220,0.55)'; c.fill(); ringPath(c, a.F.island, a.X, a.Y, T); c.fillStyle = '#5fae54'; c.fill();
         rotRect(c, T, a.X, a.Y, a.F.runway.heading, a.F.runway.length, Math.max(a.F.runway.width, 6 / Math.max(scale, 1e-4))); c.fillStyle = '#3a3e44'; c.fill(); }
+      else if (picture) { if (scale < .02) { const L = a.F ? a.F.runway : { heading: 0, length: 3400 }; rotRect(c, T, a.X, a.Y, L.heading, L.length, 5 / Math.max(scale, 1e-4)); c.fillStyle = '#2d3238'; c.fill(); } }
       else { rotRect(c, T, a.X, a.Y, 0, 3400, Math.max(60, 6 / Math.max(scale, 1e-4))); c.fillStyle = '#3a3e44'; c.fill(); }
     }
     if (opts.labels) {
@@ -83,6 +90,7 @@ export function initMap(ctx) {
     if (can.width !== Math.round(w * dpr)) { can.width = Math.round(w * dpr); can.height = Math.round(h * dpr); }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
     const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a5aa0'); g.addColorStop(1, '#083f78'); cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+    if (picture) { if (photo(cx, w, h, v.cx, v.cy, v.s, dpr)) redraw(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = 1; }
     drawWorld(cx, toS, v.s, { labels: true });
     const p = planePos(); const [px, py] = toS(p.X, p.Y);
     if (dest) { const [dx, dy] = toS(dest.X, dest.Y); cx.setLineDash([8, 8]); cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(dx, dy); cx.stroke(); cx.setLineDash([]); }
@@ -99,7 +107,7 @@ export function initMap(ctx) {
     $('mvSub').textContent = `${(Math.hypot(dx, dy) / 1000).toFixed(1)} km, heading ${String(brg).padStart(3, '0')}°  ·  ${a.len} m runway  ·  ${a.kind || ''}`;
     $('mvInfo').hidden = false; draw();
   }
-  function fitAll() { const a=airports(),x=a.map(p=>p.X),y=a.map(p=>p.Y),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);v.cx=(x0+x1)/2;v.cy=(y0+y1)/2;v.s=Math.min(W()/(x1-x0+40000),H()/(y1-y0+40000));draw(); }
+  function fitAll() { const a=airports(),x=a.map(p=>p.X),y=a.map(p=>p.Y),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);v.cx=(x0+x1)/2;v.cy=(y0+y1)/2;v.s=Math.min(W()/(x1-x0+90000),H()/(y1-y0+90000));draw(); }
   function findPlane() { const p = planePos(); v.cx = p.X; v.cy = p.Y; v.s = Math.max(v.s, 0.02); draw(); }
   // touch: drag to slide, pinch to zoom, tap an airport
   const pts = new Map(); let g0 = null, moved = false;
@@ -127,7 +135,7 @@ export function initMap(ctx) {
   $('mvFly').onclick = () => { if (!sel) return; dest = sel; onPick && onPick(sel); onFly && onFly(sel); close(); };
   addEventListener('resize', () => { if (!root.hidden) draw(); });
   function open() { root.hidden = false; requestAnimationFrame(() => { const p = planePos(); v.cx = p.X; v.cy = p.Y; v.s = 0.03; draw(); }); }
-  function close() { root.hidden = true; }
+  function close() { root.hidden = true; picture?.release(); }
   // mini map: north up, centred on the plane, about 12 km across
   const mx = mini.getContext('2d');
   function drawMini() {
@@ -135,6 +143,7 @@ export function initMap(ctx) {
     const p = planePos(), S = 300, sc = S / 14000, T = (X, Y) => [S / 2 + (X - p.X) * sc, S / 2 - (Y - p.Y) * sc];
     mx.save(); mx.clearRect(0, 0, S, S); mx.beginPath(); mx.arc(S / 2, S / 2, S / 2, 0, 7); mx.clip();
     mx.fillStyle = '#0a5aa0'; mx.fillRect(0, 0, S, S);
+    if (picture) { photo(mx, S, S, p.X, p.Y, sc, 1); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalAlpha = 1; }
     drawWorld(mx, T, sc, {});
     if (dest) { const [dx, dy] = T(dest.X, dest.Y), ang = Math.atan2(dx - S / 2, -(dy - S / 2)); const r = Math.min(S / 2 - 18, Math.hypot(dx - S / 2, dy - S / 2));
       mx.save(); mx.translate(S / 2 + Math.sin(ang) * r, S / 2 - Math.cos(ang) * r); mx.fillStyle = '#ffd23f'; mx.beginPath(); mx.arc(0, 0, 9, 0, 7); mx.fill(); mx.restore(); }

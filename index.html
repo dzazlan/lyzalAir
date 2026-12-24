@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.1.1</title>
+<title>Lyzal Air Flight Sim · v9.3.0</title>
 <base href="./classic/">
+<!-- Preview only: every classic module and loader shares the Kandu runtime. -->
+<script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
 <link rel="apple-touch-icon" href="../lyzal/icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lyzal Air">
@@ -201,8 +203,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.1.1</span></span></span></div>
-      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.3.0</span></span></span></div>
+      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
       <div class="launch-home" id="launchHome">
@@ -282,7 +284,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="menu-update.js?v=4.2.0"></script>
+<script src="menu-update.js?v=9.3.0"></script>
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -316,8 +318,9 @@ import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './map.js';
-import { initMissions } from './missions.js?v=6.3.0';
+import { initMap } from './kandu-map.js?v=9.3.0';
+import { createKanduRenderer } from './kandu-render.js?v=9.3.0';
+import { initMissions } from './kandu-missions.js?v=9.3.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.1';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
@@ -383,8 +386,16 @@ const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to g
 const canvas = $('c');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>1;
 const EXTRA_FLEET_LIMIT=TOUCH?4:8;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(pixelRatio(PROFILES.medium, innerWidth, innerHeight, devicePixelRatio, 1, TOUCH));   // iPads: a little softer, much lighter on memory
+document.getElementById('loadStage').textContent='Preparing satellite scenery';
+let kandu;try{kandu=await createKanduRenderer(canvas);}catch(error){window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
+const renderer=kandu.renderer;
+window.__KANDU_GRAPHICS=kandu;   // iPads: a little softer, much lighter on memory
+// Tablets: 'run' is only marked while the game is in front, so finding it at the start means the browser closed the page (memory).
+const Safe=(()=>{const touch=matchMedia('(pointer:coarse)').matches,mark=on=>{if(touch)store.set('run',on?Date.now():0);};
+ const step=()=>{const s=store.get('light',null);return s&&Date.now()-s[1]<6048e5?s[0]:0;},lighter=()=>store.set('light',[Math.min(2,step()+1),Date.now()]);
+ if(touch){const r=store.get('run',0);if(r&&Date.now()-r<12e4)lighter();mark(!document.hidden);setInterval(()=>{if(!document.hidden)mark(true);},20000);
+  document.addEventListener('visibilitychange',()=>mark(!document.hidden));addEventListener('pagehide',()=>mark(false));addEventListener('pageshow',()=>mark(!document.hidden));}
+ return {get cap(){return [1,.7,.55][step()];},lost(){mark(false);lighter();let n=1;try{n=1+(+sessionStorage.getItem('lyzalLost')||0);sessionStorage.setItem('lyzalLost',n);}catch{}return n;}};})();
 let contextLost = false, renderFailed=false, restoredCount=0;
 const recovery=document.createElement('div');
 recovery.style.cssText='position:fixed;inset:0;background:#132d3be8;z-index:9999;display:none;align-items:center;justify-content:center;text-align:center;color:white;padding:24px;font:600 20px system-ui';
@@ -392,30 +403,31 @@ const recoveryCard=document.createElement('div'), recoveryText=document.createEl
 recoveryReload.textContent='Reload game';recoveryReload.style.cssText='padding:14px 24px;border:0;border-radius:12px;background:#f7fafc;color:#123c50;font:700 18px system-ui';
 recoveryReload.onclick=()=>location.reload();recoveryCard.append(recoveryText,recoveryReload);recovery.append(recoveryCard);document.body.append(recovery);
 function showRecovery(message){recoveryText.textContent=message;recovery.style.display='flex';}
-function hideRecovery(){recovery.style.display='none';}
+const recoveryDetails=document.createElement('pre');
+recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height:28vh;overflow:auto;white-space:pre-wrap;text-align:left;font:13px ui-monospace,monospace;color:#d4e9f2;user-select:text;-webkit-user-select:text';
+const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
+recoveryCard.append(recoveryDetails,recoveryStable);
+function reportPreviewError(stage,e){
+ const diagnostic='v9.3.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
+ showRecovery('The game stopped. You can reload or open the lighter version.');
+ recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
+}
+function hideRecovery(){recoveryDetails.style.display='none';recovery.style.display='none';}
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();contextLost=true;
   try{store.set('lastGraphicsLoss',{phase:st?.ground?'ground':'air',plane:ac?.id||null,at:Date.now()});}catch{store.set('lastGraphicsLoss',{at:Date.now()});}
-  showRecovery('Graphics paused. Trying to recover your flight…');
   try{actx?.suspend().catch(()=>{});}catch{}
-});
-canvas.addEventListener('webglcontextrestored', () => {
-  // Three restores its cached GPU resources. Keep the simulation paused
-  // during loss and resume the same flight once the context is ready.
-  try{
-    if(!loadReady||restoredCount>=2){showRecovery('Graphics recovered. Reload to start a fresh flight.');return;}
-    restoredCount++;AR.reset();AR.scale=.55;reducedEffects=true;acc=0;lastTs=0;
-    input.keys={};input.x=input.y=input.rud=0;st.brake=false;
-    if(TOUCH){renderer.shadowMap.enabled=false;sun.castShadow=false;scene.environment=null;}
-    applyGfx();contextLost=false;renderFailed=false;hideRecovery();
-    actx?.resume().catch(()=>{});toast('Graphics recovered — flight resumed',1800);
-  }catch(e){console.error('Graphics recovery',e);showRecovery('Graphics could not recover. Reload the game.');}
+  // The streamed map lives on the graphics card and cannot be put back piece by piece: start again by itself, one step lighter.
+  const n=Safe.lost();
+  showRecovery(n<3?'The iPad needed its memory back. Starting again with lighter graphics…':'The iPad keeps running out of memory. Close other apps and tabs, or open the lighter version.');
+  if(n<3)setTimeout(()=>location.reload(),1800);
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = !TOUCH && store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; kandu.ctx.resize(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 // Filmic output with a subtle contrast lift and restrained exposure works across bright
 // Maldivian water, white aircraft and darker cockpits without clipping the whites.
@@ -588,6 +600,7 @@ const AR = new RenderBudget();
 let reducedEffects=false;
 function renderResolution() {
   const g=GFX[gfxLevel] || GFX.medium;
+  kandu.quality(Math.min(AR.scale,Safe.cap), TOUCH?0:gfxLevel==='ultra'?2:gfxLevel==='high'?1:0);return;
   const normalRatio=pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH);
   const ratio=TOUCH&&restoredCount>0?Math.min(normalRatio,Math.sqrt(1350000/Math.max(1,innerWidth*innerHeight))):normalRatio;
   if(Math.abs(ratio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(ratio);
@@ -609,22 +622,22 @@ function adaptRes(ts,target) {
   const elapsed=AR.last?Math.max(0,ts-AR.last):0;
   const changed=AR.sample(ts,target),stalled=AR.observeStall(elapsed,TOUCH);
   if(changed||stalled){
-    if(!TOUCH)renderResolution();
+    renderResolution();
     const tier=TOUCH?tabletLimits(AR.scale).planes:AR.scale<.9?1:2;
     reducedEffects=tier<2;
     if(tier!==lastDetailTier){lastDetailTier=tier;visualBudget();}
   }
   if(elapsed<300)AR.observeCadence(elapsed,target,TOUCH);
 }
-function getVEG() { if (!VEG) { try { VEG = initVegetation({ THREE, scene, uTime: SEA.uTime, compact:TOUCH, exclude: terminalVegetationExcluded }); window.__VEG = VEG; } catch (e) { console.error('vegetation', e); } } return VEG; }
+function getVEG(){return null;} // Kandu alone supplies streamed vegetation.
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
 async function loadWorld() {
-  WORLD = await fetch('world.json').then(r => r.json()).catch(() => null); if (!WORLD) return;
-  for (const F of WORLD.airports) { APTS.push(F); buildAirportIsland(F); F.detail.forEach(o => o.visible = false); F.group.visible = false; await new Promise(r => setTimeout(r, 0)); }
-  getVEG();
-  try { ATOLLS = buildAtolls({ THREE, scene, world: WORLD, buildPalms, seaMaterial, groundMeshes, airportWalk, blockMeshes, WATER_Y, B2T, makeSurf, veg: VEG }); } catch (e) { console.error('atolls', e); }
+  WORLD={airports:kandu.airports,atolls:[],sites:kandu.places};
+  for(const F of WORLD.airports){APTS.push(F);buildAirportIsland(F);F.detail.forEach(o=>o.visible=false);F.group.visible=false;await new Promise(r=>setTimeout(r,0));}
+  FND=APTS.find(F=>F.icao==='VRCF');
+  ATOLLS={atolls:[],places:kandu.places,update(){}};
 }
 function runwayTexture(R) {
   const W = 128, H = 4096, mpx = R.length / H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -681,22 +694,13 @@ function buildAirportIsland(F) {
   const ground = [];
   const surface=mat('#eadfbd',.96,'Airport_Ground_V51');
   surface.userData.landMask=airportMask(THREE,F);
-  ground.push(flat(F.island,0,surface)); // one surface, vegetation and town composited in its shader
-  // beach slope from the island edge down under the water
-  { const ring = F.island.slice(0, -1), n = ring.length, pos = [], idx = [];
-    let area = 0; for (let i = 0; i < n; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % n]; area += x1 * y2 - x2 * y1; } const sgn = area > 0 ? 1 : -1;
-    for (let i = 0; i < n; i++) { const [xp, yp] = ring[(i - 1 + n) % n], [x, y] = ring[i], [xn, yn] = ring[(i + 1) % n];
-      let nx = (yn - yp) * sgn, ny = -(xn - xp) * sgn; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      pos.push(x, 0, -y, x + nx * 18, -2.6, -(y + ny * 18)); }
-    for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = mat('#e3d5ad', 0.9, 'FND_Beach'); m.side = THREE.DoubleSide; const me = new THREE.Mesh(geo, m); me.receiveShadow = true; G.add(me); ground.push(me); }
+  // In this preview the satellite chart supplies the island, not the old polygon.
   // runway, taxiway, apron
   const h = F.runway.heading * D2R;
-  const rw = new THREE.PlaneGeometry(F.runway.width, F.runway.length); rw.rotateX(-Math.PI / 2); rw.rotateY(-h); rw.translate(0, 0.06, 0);
+  const rw = new THREE.PlaneGeometry(F.runway.width, F.runway.length); rw.rotateX(-Math.PI / 2); rw.rotateY(-h); rw.translate(0, 0.25, 0);
   const rwm = new THREE.Mesh(rw, new THREE.MeshStandardMaterial({ name:'LZ_Runway_Marked', map: runwayTexture(F.runway), roughness: 0.85 })); rwm.material.polygonOffset=true;rwm.material.polygonOffsetFactor=-3;rwm.material.polygonOffsetUnits=-8;rwm.receiveShadow = true; G.add(rwm); ground.push(rwm);
-  { const tm = mat('#45484c', 0.85, 'Asphalt_Taxiway');tm.polygonOffset=true;tm.polygonOffsetFactor=-1;tm.polygonOffsetUnits=-3; for (const r of (typeof F.taxi[0][0] === 'number' ? [F.taxi] : F.taxi)) ground.push(flat(r, 0.05, tm)); }
-  const ap = new THREE.PlaneGeometry(F.apron.W, F.apron.L); ap.rotateX(-Math.PI / 2); ap.rotateY(-h); ap.translate(F.apron.c[0], 0.055, -F.apron.c[1]);
+  { const tm = mat('#45484c', 0.85, 'Asphalt_Taxiway');tm.polygonOffset=true;tm.polygonOffsetFactor=-1;tm.polygonOffsetUnits=-3; for (const r of (typeof F.taxi[0][0] === 'number' ? [F.taxi] : F.taxi)) ground.push(flat(r, 0.24, tm)); }
+  const ap = new THREE.PlaneGeometry(F.apron.W, F.apron.L); ap.rotateX(-Math.PI / 2); ap.rotateY(-h); ap.translate(F.apron.c[0], 0.24, -F.apron.c[1]);
   const apm = new THREE.Mesh(ap, mat('#a9adb0', 0.8, 'Concrete_Apron')); apm.material.polygonOffset=true;apm.material.polygonOffsetFactor=-2;apm.material.polygonOffsetUnits=-5;apm.receiveShadow = true; G.add(apm); ground.push(apm);
   // terminal and tower
   const box = (x, y, w, d, hgt, m, rot = h) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, d), m); b.position.set(x, hgt / 2, -y); b.rotation.y = -rot; b.castShadow = b.receiveShadow = true; G.add(b); blockMeshes.push(b); airportWalk.push(b); return b; };
@@ -723,28 +727,25 @@ function buildAirportIsland(F) {
   const pm = F.palms.map(([x, y], i) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.02, -y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i, 1) * 6.28), new THREE.Vector3().setScalar(0.8 + rnd(i, 2) * 0.4)));
   const V = getVEG();
   if (V) { const sh = ring => ring.map(([x, y]) => [x + F.origin_X, y + F.origin_Y]); V.addChunk('apt:' + F.name, [{ shape: sh(F.island.slice(0, -1)), veg: F.veg.map(sh), town: F.town ? sh(F.town) : null, kind: 'airport', airport: true, keepOut: airportKeepOut(F), height: () => 0.03 }], F.origin_X, -F.origin_Y, 1800); }
-  const palmsG = V ? new THREE.Group() : buildPalms(pm); G.add(palmsG); F.detail = [palmsG, walls, roofs]; if (!F.houses.length) { walls.count = 0; roofs.count = 0; }   // hidden when far away (lost in the haze anyway)
+  const palmsG = new THREE.Group(); G.add(palmsG); F.detail = [palmsG, walls, roofs]; if (!F.houses.length) { walls.count = 0; roofs.count = 0; }   // hidden when far away (lost in the haze anyway)
   for (const me of ground) { me.geometry.computeBoundsTree(); groundMeshes.push(me); airportWalk.push(me); }
   G.updateMatrixWorld(true);
-  // lagoon water: same sea as Velana, with its own map of beach and reef
-  const world = r => r.map(([x, y]) => [x + F.origin_X, y + F.origin_Y]);
-  const map = seaMap({ shore: [world(F.island)], reef: [world(F.lagoon)] });
-  const lg = new THREE.PlaneGeometry(map.W, map.H); lg.rotateX(-Math.PI / 2);
-  map.overlay = true; const lagoon = new THREE.Mesh(lg, seaMaterial(null, map)); lagoon.position.copy(B2T(map.x0 + map.W / 2, map.y1 - map.H / 2, WATER_Y)); lagoon.receiveShadow = false; lagoon.renderOrder = -5; scene.add(lagoon); F.lagoonMesh = lagoon; G.add(makeSurf([F.island]));
+
 }
 
 async function loadAirport(onp) {
   LAYOUT = await (await fetch('velana_layout.json')).json();
+  LAYOUT.runways[0].thr18=[0,1260];LAYOUT.runways[0].thr36=[0,-1336];
   const g = await loadGLB(modelUrl('Velana'), onp);
   airport = g.scene; scene.add(airport);
   const shore = await fetch('shore.json').then(r => r.json()).catch(() => null);
   const map = shore ? seaMap(shore) : null;
-  if (map) { map.overlay = true; scene.add(makeSurf(shore.shore)); }   // the open ocean is drawn underneath; this only adds Velana's beaches, lagoon and reef
+  if (map) { map.overlay = true; }   // the open ocean is drawn underneath; this only adds Velana's beaches, lagoon and reef
   // old one-object-per-palm trees are swapped for batched low-poly palms
   airport.updateMatrixWorld(true);
   const palms = []; airport.traverse(o => { if (/^Palm_\d+/.test(o.name) && !/^Palm_\d+/.test(o.parent?.name || '')) palms.push(o); });
   const palmSpots = palms.map(o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); palms.forEach(o => o.parent.remove(o));
-  setTimeout(() => landscapeVelana(palmSpots), 1500);
+  
   airport.traverse(o => {
     if (!o.isMesh || o.parent?.name === 'Palms_LowPoly') return;
     const n = o.name || o.parent?.name || '';
@@ -869,7 +870,8 @@ function groundAt(x, z, fromY = 400) {
   if(highland&&Math.abs(x-HIGHLAND.x)<=HIGHLAND.radius&&Math.abs(z-HIGHLAND.z)<=HIGHLAND.radius)fromY=Math.max(fromY,1100);
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = fromY + 50;
   const h = ray.intersectObjects(GROUND_INDEX.at(x,z), false)[0];
-  if (!h || h.point.y < WATER_Y + 0.05) return { y: WATER_Y, water: true };
+  if (!h || h.point.y < WATER_Y + 0.05) return kandu.ground(x,z)||{ y: WATER_Y, water: true };
+  if(/^Island/.test(h.object.name)||/^Island/.test(h.object.parent?.name||'')){const terrain=kandu.ground(x,z);if(terrain)return terrain;}
   return { y: h.point.y, water: false, surface: h.object.material?.name || h.object.name };
 }
 
@@ -1088,7 +1090,7 @@ function standOf(P) { return LAYOUT.stands.find(s => s.id === P.spec.stand) || L
 function noseBack(P, x, y, h) { const yaw = (180 - h) * D2R; return B2T(x, y).sub(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(P.noseZ)); }
 function parkAtStand(P) {
   if(P.bellySlide)repairAircraft(P);
-  if(P.spec.fixedFloat){const p=B2T(330,-100);p.y=WATER_Y+P.waterH;P.root.position.copy(p);P.root.quaternion.setFromEuler(new THREE.Euler(0,Math.PI,0));P.water=true;setGear(false,true,P);P.root.updateMatrixWorld(true);return;}
+  if(P.spec.fixedFloat){const p=B2T(kandu.waterStart.x,kandu.waterStart.y);p.y=WATER_Y+P.waterH;P.root.position.copy(p);P.root.quaternion.setFromEuler(new THREE.Euler(0,Math.PI,0));P.water=true;setGear(false,true,P);P.root.updateMatrixWorld(true);return;}
   const s = standOf(P), p = noseBack(P, s.x, s.y, s.heading_deg);
   p.y = groundAt(p.x, p.z).y + P.gearH;
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
@@ -1116,14 +1118,14 @@ function spawn(where) {
     p=new THREE.Vector3(HIGHLAND.x,1100,HIGHLAND.z+3700);setPose(p,0,false);st.water=ac.water=false;st.surfWater=false;st.ap=false;st.flaps=0;st.thr=.62;st.eng={n:.62,rev:0};st.vel.set(0,0,-Math.max(48,sp.vs0*1.55/KT));setGear(false,true);return;
   }
   if (where === 'dock' || where === 'water') {
-    if (where === 'dock') { hdg = 180; p = noseBack(ac, 503, -557, hdg); }
-    else { hdg = 0; p = B2T(330, -100); }
+    if (where === 'dock') { hdg = 180; p = noseBack(ac,kandu.waterDock.x,kandu.waterDock.y,hdg); }
+    else { hdg = 0; p = B2T(kandu.waterStart.x,kandu.waterStart.y); }
     p.y = WATER_Y + ac.waterH; setPose(p, hdg); st.water = ac.water = true; st.thr = 0; st.ap = false; setGear(false, true); return;
   }
   st.water = ac.water = false; st.ap = false;
   if (where.startsWith('fnd')) where = where === 'fnd19' ? 'apt:VRCF:1' : where === 'fndApp' ? 'apt:VRCF:app0' : 'apt:VRCF:0';
   if (where.startsWith('apt:')) {   // island airports: runway ends from their own layouts
-    const [, icao, what] = where.split(':'); const F = APTS.find(a => a.icao === icao) || FND;
+    const [, icao, what] = where.split(':'); const F = APTS.find(a => a.icao === (icao==='VRCH'?'VRMH':icao)) || FND;
     const h0 = F.runway.heading, a = h0 * D2R, half = F.runway.length / 2;
     const end = s => B2T(F.origin_X + Math.sin(a) * s, F.origin_Y + Math.cos(a) * s);
     if (what === 'apron') { const h = h0 * D2R, c = F.apron.c, side = Math.sign((c[0] * Math.cos(h) - c[1] * Math.sin(h))) || 1, hdgA = (h0 + (side > 0 ? 270 : 90)) % 360;
@@ -1920,7 +1922,7 @@ function blocked(from, dir, dist, meshes) {
 function floorBelow(p, maxUp = 0.5) {
   ray.set(new THREE.Vector3(p.x, p.y + maxUp + 0.05, p.z), DOWN); ray.far = maxUp + 30;
   const h = ray.intersectObjects(walkMeshes, false)[0];
-  return h ? h.point.y : null;
+  if(h)return h.point.y;const g=kandu.ground(p.x,p.z);return g&&!g.water&&g.y<=p.y+maxUp?g.y:null;
 }
 // stick: a small push walks slowly, most of the way walks, all the way runs (Shift runs on a keyboard)
 function walkSpeed(mag) { mag = Math.min(1, mag); return mag < 0.6 ? 1.9 * mag / 0.6 : 1.9 + (mag - 0.6) / 0.4 * 5.6; }   // walk up to 1.9 m/s, then run up to 7.5 m/s
@@ -2664,7 +2666,7 @@ function hud() {
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
   $('hVs').textContent = (vs >= 0 ? '+' : '') + Math.round(vs * FT * 60 / 10) * 10;
   fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
-  ac.refreshPanel(st,h,performance.now());
+  ac.refreshPanel?.(st,h,performance.now());
   $('hHdg').textContent = String(Math.round(h) % 360).padStart(3, '0'); $('hThr').textContent = Math.round(st.thr * 100) + '%';
   $('hFlp').querySelector('b').textContent = ['UP', '1', '2', 'FULL'][st.flaps];
   $('hGear').querySelector('b').textContent = st.gear ? 'DOWN' : 'UP'; $('hGear').classList.toggle('on', !st.gear);
@@ -2697,7 +2699,10 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
 });
 addEventListener('resize',()=>{renderResolution();AR.last=AR.next=0;});
-let hangar;
+let hangar;const oldWorldVisuals=[];
+function renderKandu(dt){kandu.render({scene,camera,dt,flight:started?st:null,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:started&&ac?ac.root:null});curtain(kandu.arriving);}
+const curtainEl=document.createElement('div');curtainEl.hidden=true;curtainEl.textContent='Flying you there…';curtainEl.style.cssText='position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#0b3550;color:#fff;font:700 24px system-ui;';document.body.append(curtainEl);
+function curtain(on){curtainEl.style.display=on?'grid':'none';curtainEl.hidden=!on;}
 $('inspectFleet').onclick=async()=>{
  const b=$('inspectFleet');b.disabled=true;b.textContent='Loading aircraft...';
  try{await allReady;hangar=openHangar(planes,chosen)}
@@ -2705,15 +2710,17 @@ $('inspectFleet').onclick=async()=>{
 };
 function frame(ts) {
   requestAnimationFrame(frame);
-  if(document.hidden||contextLost||renderFailed)return;
+  if(document.hidden||contextLost||renderFailed||!loadReady)return;
   try{
   ts=ts||performance.now();
   if(hangar){if(hangar.draw(renderer))return;hangar=null;}
-  const target=started?AR.target(targetFPS(GFX[gfxLevel]||GFX.medium,TOUCH),TOUCH):15;
+  if(!started)return;
+  const target=started?Math.min(30,AR.target(targetFPS(GFX[gfxLevel]||GFX.medium,TOUCH),TOUCH)):15;
   if(!AR.due(ts,target))return;
   const dt = frameDt(ts);
-  if(replay){renderReplay(dt);renderer.render(scene,camera);return;}
-  if(started&&!$('menu').hidden){acc=0;renderer.render(scene,camera);return;}
+  if(kandu.arriving){acc=0;renderKandu(1/60);return;}   // nothing flies while the map of a new place is drawn
+  if(replay){renderReplay(dt);renderKandu(dt);return;}
+  if(started&&!$('menu').hidden){acc=0;renderKandu(dt);return;}
   if (started) {
     const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
@@ -2789,8 +2796,8 @@ function frame(ts) {
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
   if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
-  }catch(e){renderFailed=true;console.error("Game frame stopped",e);showRecovery("The game encountered an error. Reload to restart.");}
+  renderKandu(dt);
+  }catch(e){renderFailed=true;reportPreviewError("Frame",e);}
 }
 renderStart(); frame();
 // load the airport, then every plane, behind the start menu
@@ -2800,12 +2807,12 @@ const allReady = (async () => {
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => { part.air = v * 2; tick(); });
-  try{TERMINAL=buildTerminal({scene,airportWalk,blockMeshes,airport,layout:LAYOUT});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;}catch(e){console.warn('Terminal',e);}
-  car = buildCar(); cars.push(car); loadVehicles(); buildOcean();
-  await loadFunadhoo().catch(e => console.error('Funadhoo', e));
+  try{TERMINAL=buildTerminal({scene,airportWalk,blockMeshes,airport,layout:LAYOUT});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;kandu.shade(TERMINAL.outside||null);for(let i=blockMeshes.length-1;i>=0;i--){let n=blockMeshes[i];while(n&&n!==airport)n=n.parent;if(n===airport){const o=blockMeshes.splice(i,1)[0];const j=airportWalk.indexOf(o);if(j>=0)airportWalk.splice(j,1);}}}catch(e){console.warn('Terminal',e);}
+  car = buildCar(); cars.push(car); loadVehicles();
+  
   await loadWorld().catch(e => console.error('world', e)); renderStart();
   try {
-    MAP = initMap({ world: WORLD, airports: AIRPORTS,
+    MAP = initMap({ picture: await kandu.picture().catch(()=>null), datum: kandu.datum, world: WORLD, airports: AIRPORTS,
       planePos: () => { const p = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : ac ? ac.root.position : walker.pos;
         const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(view.mode === 'walk' || view.mode === 'drive' ? camera.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)) : (ac ? ac.root.quaternion : camera.quaternion));
         return { X: p.x, Y: -p.z, hdg: Math.atan2(fw.x, -fw.z) * 180 / Math.PI }; },
@@ -2842,15 +2849,17 @@ const allReady = (async () => {
   try { vis = await applySurfaces({ THREE, renderer, scene, airport, funadhoo: FND && FND.group, planes: Object.values(planes), groundAt, B2T, LAYOUT, FND: APTS, groups: APTS.map(F => F.group).concat(ATOLLS ? ATOLLS.atolls.map(a => a.G) : [], TERMINAL?[TERMINAL.root]:[]) }); extraLights = vis.extraLights; }
   catch (e) { console.error('surfaces', e); }
   try {
-    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, compact:TOUCH, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND: APTS, groundAt, SUN_DIR, extraLights,
+    const beforeFX=new Set(scene.children);
+    fx = initFX({ THREE, scene, camera, renderer, sun, hemi, compact:true, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND: APTS, groundAt, SUN_DIR, extraLights,
       ac: () => ac, flying, st, planes: () => Object.values(planes) });
+    for(const o of scene.children)if(!beforeFX.has(o)&&(o.renderOrder===-15||o.renderOrder===8))oldWorldVisuals.push(o);
   } catch (e) { console.error('fx', e); }
   CONTACT=initContactShadows({scene,groundAt});window.__v5Graphics=()=>({fps:AR.fps,resolutionScale:AR.scale,target:AR.target(targetFPS(GFX[gfxLevel],TOUCH),TOUCH),reducedEffects,pixelRatio:renderer.getPixelRatio(),shadowMaps:renderer.shadowMap.enabled,antialias:renderer.getContext().getContextAttributes()?.antialias,contextLost,renderFailed,restoredCount,materials:vis?.authored||[],contact:CONTACT.stats(),gpu:renderer.info.render,memory:renderer.info.memory});
   try { PAINT = initPaint({ THREE, planes, FLEET, fleetModels:FLEET_MODELS, fleetLimit:EXTRA_FLEET_LIMIT, spawnAircraft:spawnOwnedAircraft,removeAircraft:removeOwnedAircraft, view, toast, camera, onAIPaint:type=>TRAFFIC?.refreshPaint(type), onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
   OBSTACLES.refresh(); applyGfx(); loadReady = true; renderStart(); prog(1);
 })();
-allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
+allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; reportPreviewError('World loading',e); });
 </script>
 
 </body>

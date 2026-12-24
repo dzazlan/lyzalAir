@@ -68,6 +68,6 @@ export async function chart(ctx){
   // everything near, all levels: before the first picture
   // only the last call counts: two of them, for two places, would take the textures from each other over and over
   // and always round the camera, wherever the aircraft stands: update() does the same every picture
-  let filling=0;const fill=async on=>{const me=++filling,t0=performance.now();let left;while(me===filling&&(left=step(ctx.view.X,ctx.view.Z,64))&&performance.now()-t0<6e4){on?.(left);await new Promise(f=>setTimeout(f,16))}if(me===filling)await near()};
+  let filling=0;const fill=async on=>{const me=++filling,t0=performance.now();let left;while(me===filling&&(left=step(ctx.view.X,ctx.view.Z,64))&&performance.now()-t0<6e4){if(typeof on==='function')on(left);await new Promise(f=>setTimeout(f,16))}if(me===filling)await near()};
   let turn=0;
   return{at,need,fill,place,update(){step(ctx.view.X,ctx.view.Z,ctx.q.tier>1?6:3);if(!(++turn%40))near()},get centre(){return centre},has:(X,Z)=>have[0].has(Math.floor(X/10240)+'_'+Math.floor(Z/10240)),tiles}}

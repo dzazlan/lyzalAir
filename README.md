@@ -12,3 +12,10 @@ Data, models, fonts and sounds by others are listed in the game under Credits an
 
 
 The original Kandu credits remain in `data/credits.json`.
+
+
+## v9.2.0 graphics preview
+
+https://dzazlan.github.io/lyzalAir/graphics-preview.html?v=9.2.0
+
+Opt-in render-only Kandu integration with original classic menu, controls, simulator, planes, audio and Velana terminal. Uses real Kandu runway positions and distances, original Kandu streamed chart, ocean, sky and island scenery. Regional aprons and collision proxies are preliminary; country map uses real airport and dock markers, without the old compressed reef outlines. Tablet preview caps at 30 FPS and starts in tier 0. The stable root remains v9.1.1 until device validation. The preview uses its own local preferences namespace and falls back to the classic preferences when absent.

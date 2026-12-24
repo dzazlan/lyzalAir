@@ -1,13 +1,16 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-preview-core.js?v=9.3.0';
-import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.3.0';
+import {core} from '../kandu-preview-core.js?v=9.4.0';
+import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.4.0';
 import {atlas} from '../ui-map.js';
-import {createSceneLight} from './kandu-light.js?v=9.3.0';
+import {createSceneLight} from './kandu-light.js?v=9.4.0';
 const cap=(v,a,b)=>Math.min(b,Math.max(a,v));
-export async function createKanduRenderer(canvas){
+export async function createKanduRenderer(canvas,LOAD=null){
+ LOAD?.stage('Starting the graphics',.01,.04);await LOAD?.breathe();
  const ctx=await core(canvas,{tier:0,classicFleet:true});
  const T=ctx.THREE;
+ // the small line under the bar: what has really arrived so far
+ let bytes=0,done=0;if(LOAD)LOAD.waiting=()=>ctx.load.done<ctx.load.asked;const eye=setInterval(()=>{if(ctx.load.bytes!==bytes||ctx.load.done!==done){bytes=ctx.load.bytes;done=ctx.load.done;LOAD?.alive();}},300),got=()=>`${(ctx.load.bytes/1e6).toFixed(1)} MB downloaded`;
  ctx.game={phase:'menu',paused:false,stunt:false};
  ctx.wx={preset:'fair',hour:10.5,day:356,windFrom:Math.PI/3,windSpd:5,gust:.2,hs:.35,cover:.3,base:650,top:2200,rain:0,vis:35,sun:new T.Vector3(.4,.75,.5).normalize(),night:0,flash:0};
  ctx.ac={X:0,Y:5,Z:0,q:new T.Quaternion(),v:new T.Vector3(),w:new T.Vector3(),onWater:false,floats:[],hdg:0};
@@ -20,18 +23,22 @@ export async function createKanduRenderer(canvas){
  Object.assign(ctx.view,{X:datum.X,Y:50,Z:datum.Z+640});
  ctx.view.q.setFromEuler(new T.Euler(-.12,0,0));
  ctx.tick=()=>{}; // isles startup can settle without a second game loop
+ const names={sky:'Painting the sky and clouds',sea:'Filling the sea and lagoons',isles:'Growing the islands',velana:'Drawing Velana and Malé'};let nth=0;
  for(const name of ['sky','sea','isles','velana']){
+  LOAD?.stage(names[name],.04+nth*.045,.04+(++nth)*.045,got);await LOAD?.breathe();
   const module=await import('../'+(name==='velana'?'kandu-preview-velana':name)+'.js');
   ctx.m[name]=await module.make(ctx)||{};
  }
  if(ctx.skyU)for(const k in ctx.skyU)ctx.U[k]??=ctx.skyU[k];
  ctx.place();ctx.running=true;
+ LOAD?.stage('Fetching the scenery',.22,.28,()=>`${ctx.load.done} of ${ctx.load.asked} files · ${got()}`);
  // Do not wait forever for the streamed tiles. Their normal update continues.
  const pending=Promise.allSettled(ctx.load.list);
  await Promise.race([pending,new Promise(r=>setTimeout(r,18000))]);
  // The whole chart round Velana, before anyone looks: without this the reefs, lagoons and grass arrive one square at a time.
- await ctx.chart.fill();
- const light=createSceneLight(ctx);ctx.P.blur=0;   // the classic aircraft move with the camera and must not smear
+ let most=1;LOAD?.stage('Drawing the satellite map of the Maldives',.28,.42,got);
+ await ctx.chart.fill(left=>{most=Math.max(most,left);LOAD?.at(.28+.13*(1-left/most));});clearInterval(eye);
+ const light=createSceneLight(ctx);ctx.P.blur=0;ctx.P.sharp=.45;   // the classic aircraft move with the camera and must not smear
  let arriving=false,seen=null;
  const arrive=async()=>{arriving=true;try{await Promise.race([ctx.chart.fill(),new Promise(r=>setTimeout(r,12000))]);}finally{arriving=false;}};
  const renderer=ctx.renderer;
@@ -42,10 +49,10 @@ export async function createKanduRenderer(canvas){
   ctx,renderer,datum,waterStart,waterDock,get arriving(){return arriving;},airports:regionalAirports(runways,datum,seats),places:worldSites(sites,datum),
   ground(x,z){const p=toKandu(x,0,z,datum);ctx.chart.at(p.X,p.Z,scratch);if(scratch.lvl>=3)return null;
     return scratch.sd>0?{y:scratch.y-datum.Y,water:false,surface:'Terrain'}:{y:-datum.Y,water:true};},
-  quality(scale,tier=0){scale=cap(Math.round(scale*20)/20,.55,1);tier=cap(tier,0,ctx.q.coarse?1:2);if(tier!==lastTier){lastTier=tier;ctx.q.set(tier);}if(scale!==lastScale){lastScale=scale;ctx.q.scale=scale;ctx.resize();}},
+  quality(scale,tier=0){scale=cap(Math.round(scale*20)/20,.55,1.15);tier=cap(tier,0,ctx.q.coarse?1:2);if(tier!==lastTier){lastTier=tier;ctx.q.set(tier);}if(scale!==lastScale){lastScale=scale;ctx.q.scale=scale;ctx.resize();}},
   render({scene,camera,dt,flight,env,aircraft=null,hide=[],started=false}){
    const p=toKandu(camera.position.x,camera.position.y,camera.position.z,datum);
-   Object.assign(ctx.view,{X:p.X,Y:p.Y,Z:p.Z,fov:camera.fov});ctx.view.q.copy(camera.quaternion);
+   Object.assign(ctx.view,{X:p.X,Y:p.Y,Z:p.Z,fov:camera.fov});ctx.view.q.copy(camera.quaternion);ctx.view.off=camera.view?.enabled?camera.view:null;   // the paint shop moves the plane beside its panel
    // a jump to another place: fill the map there first, behind a curtain (index.html)
    if(started&&(!seen||Math.hypot(p.X-seen[0],p.Z-seen[1])>2500)&&(seen||Math.hypot(p.X-datum.X,p.Z-datum.Z)>4000)&&!arriving)arrive();
    if(started)seen=[p.X,p.Z];

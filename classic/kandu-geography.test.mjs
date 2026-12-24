@@ -15,7 +15,7 @@ for(const a of airports){
 }
 assert.deepEqual(fromKandu(...Object.values(toKandu(10,100,-50,datum)),datum),{x:10,y:100,z:-50});
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.ok(html.includes('await createKanduRenderer(canvas)'));
+assert.ok(html.includes('await createKanduRenderer(canvas'));
 assert.ok(!html.includes('new THREE.WebGLRenderer'));
 assert.ok(!html.includes('await loadFunadhoo().catch'));
 assert.ok(html.includes('Math.min(30,AR.target'));

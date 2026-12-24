@@ -25,7 +25,8 @@ vec3 agxOut(vec3 v){const mat3 m=mat3(1.19687900512017,-.0528968517574562,-.0529
 void main(){vec2 u=vUv;
  // rain on the glass
  if(uDrops>.01){for(int i=0;i<2;i++){float g=i==0?14.:26.;vec2 q=u*vec2(uRes.x/uRes.y,1.)*g;q.y+=uTime*(.25+float(i)*.12);vec2 id=floor(q);float r=h12(id+float(i)*17.);vec2 c=fract(q)-.5-.3*(vec2(h12(id+3.1),h12(id+7.7))-.5);float s=.10+.16*h12(id+1.7);float a=smoothstep(s,s*.35,length(c*vec2(1.,.8)))*step(1.-.5*uDrops,r)*(1.-fract(uTime*.13+r*7.));u-=c*a*.10;}}
- vec3 c=ok(texture2D(tC,u)).rgb,b=texture2D(tB,u).rgb;c=mix(c,b,uA.x);float e=texture2D(tE,vec2(.5)).r;float k=exp2(clamp(-e-2.05,-7.,5.)*.80+uBias+.62);c*=k;
+ vec3 c=ok(texture2D(tC,u)).rgb,b=texture2D(tB,u).rgb;if(uB.y>0.){vec2 q=1./uRes;vec3 n=ok(texture2D(tC,u+vec2(0.,q.y))).rgb,s=ok(texture2D(tC,u-vec2(0.,q.y))).rgb,o=ok(texture2D(tC,u+vec2(q.x,0.))).rgb,w=ok(texture2D(tC,u-vec2(q.x,0.))).rgb;c=clamp(c+(c-(n+s+o+w)*.25)*uB.y,min(c,min(min(n,s),min(o,w))),max(c,max(max(n,s),max(o,w))));}   // finer edges on a picture with few dots, never brighter or darker than what is round them
+ c=mix(c,b,uA.x);float e=texture2D(tE,vec2(.5)).r;float k=exp2(clamp(-e-2.05,-7.,5.)*.80+uBias+.62);c*=k;
  vec2 d=(vUv-.5)*vec2(1.,uRes.y/uRes.x*1.2);c*=1.-uA.z*smoothstep(.12,.62,dot(d,d)*2.2);
  {float m=max(c.b,1e-5),b=smoothstep(.35,.85,(c.b-c.r)/m);c.r*=1.-.32*b;c.g*=1.+.05*b;float v=smoothstep(0.,.16,(c.b-max(c.r,c.g))/m);c.r=min(c.r,mix(c.r,c.g*.97,.75*v));}   // these tones turn deep blue towards violet: the sea has to stay ink blue, and water is never redder than green
  c=agx(max(c,0.));float l=dot(c,vec3(.2126,.7152,.0722));c=pow(max(c,0.),vec3(1.46*uA.w));l=dot(c,vec3(.2126,.7152,.0722));c=l+(c-l)*uB.x*1.30;c=agxOut(c);
@@ -40,4 +41,4 @@ void main(){vec2 u=vUv;
     let a=s;dn.forEach((r,i)=>{down.uniforms.tC.value=a.texture;down.uniforms.uT.value.set(1/a.width,1/a.height);down.uniforms.uF.value=i?0:1;ctx.pass(down,r);a=r});
     for(let i=dn.length-2;i>=0;i--){up.uniforms.tC.value=(i===dn.length-2?dn[i+1]:un[i+1]).texture;up.uniforms.tB.value=dn[i].texture;const r=i===dn.length-2?dn[i+1]:un[i+1];up.uniforms.uT.value.set(1/r.width,1/r.height);ctx.pass(up,un[i])}
     meter.uniforms.tC.value=dn[3].texture;meter.uniforms.tP.value=eye[flip].texture;meter.uniforms.uA.value=cut?1:1-Math.exp(-dt*1.4);ctx.pass(meter,eye[1-flip]);flip=1-flip;
-    const u=fin.uniforms;u.tC.value=s.texture;u.tB.value=un[0].texture;u.tE.value=eye[flip].texture;u.uA.value.set(P.bloom,P.grain,P.vignette,P.contrast);u.uB.value.set(P.sat,0,0,0);u.uDrops.value=P.drops;u.uBias.value=P.bias+Math.log2(P.exposure);ctx.pass(fin,null);cut=fresh=false}}}
+    const u=fin.uniforms;u.tC.value=s.texture;u.tB.value=un[0].texture;u.tE.value=eye[flip].texture;u.uA.value.set(P.bloom,P.grain,P.vignette,P.contrast);u.uB.value.set(P.sat,P.sharp||0,0,0);u.uDrops.value=P.drops;u.uBias.value=P.bias+Math.log2(P.exposure);ctx.pass(fin,null);cut=fresh=false}}}

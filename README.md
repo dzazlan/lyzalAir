@@ -190,6 +190,14 @@ Tests: run all `*.test.mjs` and `*.test.cjs` files with Node, including
 Browser/iPad on-device performance and visual playtesting are separate from
 these headless checks.
 
+## v6.5.0 — Contact-driven aircraft damage
+
+This release replaces the experimental v6.4 crash systems with a lighter, original Lyzal Air contact simulation. Continuous mesh flex, procedural interior fragmentation, terrain excavation, spawned bird strikes, fuel-leak/fire simulation and artificial crash-test controls are removed. The earlier release descriptions below are historical.
+
+Normal flight, wheel and float dynamics, component damage, breakaway assemblies, skids, damage inspection, replay, the custom fleet, liveries, airports and highland remain. Landings distinguish sink rate, pitch, upright attitude and ground speed; serious off-attitude impacts keep their momentum in the rigid-body wreck solver, rather than snapping upright. Retracted gear no longer acts as an invisible wreck support. Collision impulses add angular momentum at the contact point. The damage effects use bounded debris and smoke/spray pools.
+
+The crash system is a simplified game model, not a reproduction of another simulator or certified flight dynamics. Use Settings > Flight history and aircraft condition to inspect damage, replay, clear marks or repair an undamaged-enough parked aircraft. The iPad 10th-generation performance target is unchanged; actual device testing is still required.
+
 ## v6.4.0 — Flexible airframes, wreck interiors and systems
 
 Original enhancements to the Lyzal Air simulation, not assets from another game:

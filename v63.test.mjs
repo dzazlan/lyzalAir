@@ -62,7 +62,7 @@ assert.equal(frames.at(-1).p[0],1809);assert.equal(frames.at(-1).gear,.4);assert
 assert.equal(frames.at(-1).parts[0].id,7);assert.equal(sampleFlight(frames,0).a,frames[0]);assert.ok(Math.abs(sampleFlight(frames,.05).mix-.5)<1e-8);
 rec.clear();assert.equal(rec.snapshot().length,0);
 const html=fs.readFileSync('index.html','utf8');
-for(const id of ['replayBtn','replayExit','replaySeek','replayCam','sandboxPlace','sandboxReset','faultGear','faultEngine','damageReport','trimUp','trimDown'])assert.match(html,new RegExp('id="'+id+'"'));
+for(const id of ['replayBtn','replayExit','replaySeek','replayCam','repairParked','damageReport','trimUp','trimDown'])assert.match(html,new RegExp('id="'+id+'"'));
 assert.match(html,/trails.update\(ac,st,dt\)/);assert.match(html,/recorder.add\(ac,debris,dt\)/);assert.match(html,/CAMS.includes\(view.mode\)/);
 assert.match(html,/st.speedbrake\?\.11:0/);assert.match(html,/vehicle.impactVelocity/);
 const version=JSON.parse(fs.readFileSync('release.json','utf8')).version.split('.').map(Number);assert.ok(version[0]>6||version[0]===6&&version[1]>=3);

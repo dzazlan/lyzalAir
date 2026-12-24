@@ -3,11 +3,12 @@
 import * as T from './lib/three.module.min.js';
 const UP=new T.Vector3(0,1,0);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function wreckProbes(aircraft){
- const n=aircraft.noseZ,tail=aircraft.hullBounds?.min.z??-n*.9,span=aircraft.spec.span,gear=aircraft.gearH;
+export function wreckProbes(aircraft,gearDown=true){
+ const n=aircraft.noseZ,tail=aircraft.hullBounds?.min.z??-n*.9,span=aircraft.spec.span,gear=aircraft.gearH,belly=aircraft.bellyProfile?.height??gear*.56;
  return [
   {key:'nose',local:new T.Vector3(0,-gear*.26,n*.9)},
-  {key:'body',local:new T.Vector3(0,-gear*.56,0)},
+  {key:'body',local:new T.Vector3(0,-belly,0)},
+  {key:'body',local:new T.Vector3(0,-belly*.8,-n*.32)},
   {key:'gear',local:new T.Vector3(0,-gear,n*.33)},
   {key:'gear',local:new T.Vector3(0,-gear,-n*.12)},
   {key:'tail',local:new T.Vector3(0,-gear*.12,tail*.88)},
@@ -15,10 +16,10 @@ export function wreckProbes(aircraft){
   {key:'wingR',local:new T.Vector3(-span*.46,0,0)},
   {key:'engineL',local:new T.Vector3(span*.17,-gear*.35,n*.1)},
   {key:'engineR',local:new T.Vector3(-span*.17,-gear*.35,n*.1)}
- ];
+ ].filter(p=>gearDown||p.key!=='gear');
 }
-export function createWreck(plane,velocity,orientation,localSpin,water=false){
- return {vel:velocity.clone(),omega:localSpin.clone().applyQuaternion(orientation),probes:wreckProbes(plane),
+export function createWreck(plane,velocity,orientation,localSpin,water=false,gearDown=true){
+ return {vel:velocity.clone(),omega:localSpin.clone().applyQuaternion(orientation),probes:wreckProbes(plane,gearDown),
   mass:plane.spec.m, radius:Math.max(2,plane.spec.span*.33),water,age:0,flood:0,acc:0,rest:false,contacts:new Map(),maxImpulse:0};
 }
 export function impulseAt(v,omega,r,normal,mass,inertia,restitution,friction){
@@ -53,7 +54,7 @@ export function stepWreck(w,pos,q,dt,ground,damage,onImpact){
   if(g.water){
    waterContacts++;w.water=true;
    const buoyancy=Math.max(0,1-w.flood*1.25)*clamp(pen,0,3);
-   w.vel.y+=(buoyancy*8/Math.max(1,w.probes.length))*dt;
+   w.vel.y+=(buoyancy*15/Math.max(1,w.probes.length))*dt;
    // Water resistance sharply grows on immersion, without explosive impulses.
    const waterDrag=Math.exp(-dt*(.45+Math.min(2.5,pen*.8))/3);
    w.vel.multiplyScalar(waterDrag);w.omega.multiplyScalar(waterDrag);
@@ -73,7 +74,7 @@ export function stepWreck(w,pos,q,dt,ground,damage,onImpact){
  if(landContacts){
   w.water=false;pos.y+=Math.min(maxPen,.8);
   w.vel.x*=Math.exp(-dt*.75);w.vel.z*=Math.exp(-dt*.75);w.omega.multiplyScalar(Math.exp(-dt*1.1));
-  if(w.age>1&&w.vel.length()<.48&&w.omega.length()<.24&&deepest){w.vel.set(0,0,0);w.omega.set(0,0,0);w.rest=true;}
+  if(w.age>1&&maxPen<.08&&w.vel.length()<.48&&w.omega.length()<.24&&deepest){w.vel.set(0,0,0);w.omega.set(0,0,0);w.rest=true;}
  } else if(waterContacts){
   w.flood=clamp(w.flood+dt*(damage.body>.8?.042:.014),0,1);
   // A flooded wreck sinks slowly and stops consuming collision work well below the surface.

@@ -7,7 +7,7 @@ import {freeGates,gateCenter,isTerminalGate,runwayKey,taxiExit} from './airport-
 // an AI plane spawns. Copy only the visible exterior and small damage tags.
 // The 737 remains a flyable model, but never appears as autonomous traffic.
 export const AI_INTERNATIONAL_TYPES=Object.freeze(['A320','A330-200','B787-9']);
-export const aiTrafficAllowed=model=>model!=='B737-800';
+export const aiTrafficAllowed=model=>model!=='B737-800'&&model!=='Kandu';
 const AI_INTERIOR=/^(Cabin_|Cockpit_|Lavatory|Galley|Cargo_Pallet|Boarding_Stairs)/;
 export function cloneTrafficTree(source){
   if(source.name==="DistantAirframe")return null;

@@ -1,3 +1,4 @@
+import {surfaceUniforms} from './kandu-visuals.js?v=8.2.0';
 // v5.1: stable landscape composition, spatial broad phase and bounded vegetation tasks.
 export function flightNear(mode, distance=40, altitude=0) {
   if(mode==='wing'||mode==='tail') return .3;
@@ -67,9 +68,9 @@ export function canopyTile(THREE){
 export function paintAirportGround(THREE,m,mask,grass,sand,canopy){
   m.color.set('#ffffff');m.roughness=.96;
   m.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,{uLandMask:{value:mask.tex},uLandBox:{value:mask.box},uLandGrass:{value:grass},uLandSand:{value:sand},uLandCanopy:{value:canopy}});
+    Object.assign(sh.uniforms,{uLandMask:{value:mask.tex},uLandBox:{value:mask.box},uLandGrass:{value:grass},uLandSand:{value:sand},uLandCanopy:{value:canopy},uKanduGround:surfaceUniforms?.uKanduGround||{value:grass},uKanduVisual:surfaceUniforms?.uKanduVisual||{value:0}});
     sh.vertexShader='varying vec3 vLandWorld;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vLandWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader=`varying vec3 vLandWorld; uniform vec4 uLandBox; uniform sampler2D uLandMask,uLandGrass,uLandSand,uLandCanopy;
+    sh.fragmentShader=`varying vec3 vLandWorld; uniform vec4 uLandBox; uniform sampler2D uLandMask,uLandGrass,uLandSand,uLandCanopy,uKanduGround;uniform float uKanduVisual;
 `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec2 mapUV=(vec2(vLandWorld.x,-vLandWorld.z)-uLandBox.xy)/uLandBox.zw;
       vec3 mask=texture2D(uLandMask,mapUV).rgb;
@@ -86,6 +87,7 @@ export function paintAirportGround(THREE,m,mask,grass,sand,canopy){
       turf*=mowing*(.87+.26*texture2D(uLandCanopy,p*.003).g);
       diffuseColor.rgb=mix(mix(sand,turf,interior),ground,forest);
       diffuseColor.rgb=mix(diffuseColor.rgb,sand*vec3(.74,.75,.72),mask.g*.8);
+      if(uKanduVisual>.5)diffuseColor.rgb*=mix(1.,.80+.40*texture2D(uKanduGround,p*.12).r,(1.-smoothstep(100.,1500.,length(vLandWorld-cameraPosition)))*.6);
     `);
-  };m.customProgramCacheKey=()=> 'airport-ground-mask-v53';m.needsUpdate=true;
+  };m.customProgramCacheKey=()=> 'airport-ground-mask-v82';m.needsUpdate=true;
 }

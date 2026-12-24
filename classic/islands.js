@@ -1,3 +1,4 @@
+import {surfaceUniforms} from './kandu-visuals.js?v=8.2.0';
 // islands.js - the atolls of the wider Maldives: reef rims, lagoons, islands, villages, harbours and resorts.
 // Built from world.json (made by world_gen.py). Each atoll is a handful of merged meshes; palms, houses and water villas
 // are instanced and only shown near the camera.
@@ -81,9 +82,9 @@ export function buildAtolls(ctx) {
   terrainMat.userData.surfaceMaps={grass:{value:fallbackSurface},sand:{value:fallbackSurface},canopy:{value:fallbackSurface},enabled:{value:0}};
   terrainMat.onBeforeCompile = sh => {   // fine grain on the sand and leaf litter, fading with distance (no tiling texture)
     const sm=terrainMat.userData.surfaceMaps;
-    Object.assign(sh.uniforms,{uGrassTile:sm.grass,uSandTile:sm.sand,uCanopyTile:sm.canopy,uSurfaceDetail:sm.enabled});
+    Object.assign(sh.uniforms,{uGrassTile:sm.grass,uSandTile:sm.sand,uCanopyTile:sm.canopy,uSurfaceDetail:sm.enabled,uKanduGround:surfaceUniforms?.uKanduGround||sm.sand,uKanduVisual:surfaceUniforms?.uKanduVisual||{value:0}});
     sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = `varying vec3 vTW; uniform sampler2D uGrassTile,uSandTile,uCanopyTile;uniform float uSurfaceDetail;
+    sh.fragmentShader = `varying vec3 vTW; uniform sampler2D uGrassTile,uSandTile,uCanopyTile;uniform float uSurfaceDetail,uKanduVisual;uniform sampler2D uKanduGround;
 float th1(vec2 p) { vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(th1(i), th1(i + vec2(1, 0)), f.x), mix(th1(i + vec2(0, 1)), th1(i + vec2(1, 1)), f.x), f.y); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -99,6 +100,10 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     float aerial=smoothstep(65.,350.,cameraPosition.y-vTW.y)*green;
     vec3 trees=texture2D(uCanopyTile,vTW.xz*.018).rgb;
     diffuseColor.rgb=mix(diffuseColor.rgb,trees*1.25,aerial*.82);
+  }
+  if(uKanduVisual>.5){
+    float k=texture2D(uKanduGround,vTW.xz*.12).r;
+    diffuseColor.rgb*=mix(1.,.79+.40*k,(1.-smoothstep(100.,1250.,tdist))*.65);
   }
   float grain = .5; if(tdist < 950.0) grain = tn(vTW.xz * 2.3) * 0.6 + tn(vTW.xz * 7.0) * 0.4;
   // Alternating pale coral sand and warm wet shoreline, fading before aliasing.
@@ -119,7 +124,7 @@ float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.1, 0.06) * (0.8 + 0.4 * grain), lit * 0.32);
   diffuseColor.rgb *= 1.0 - 0.18 * green * smoothstep(0.5, 0.8, tn(vTW.xz * 0.05 + 7.0));`);
   };
-  terrainMat.customProgramCacheKey = () => 'island-terrain-v8';
+  terrainMat.customProgramCacheKey = () => 'island-terrain-v82';
   function beachGeoC(ring, width, drop) {   // the beach below the island edge: dry sand to wet sand at the waterline, then under water
     const g = beachGeo(ring.concat([ring[0]]), width, drop), n = g.attributes.position.count, c = [];
     for (let i = 0; i < n; i++) { const wet = i % 2; c.push(...(wet ? [0.36, 0.32, 0.23] : [0.75, 0.68, 0.53])); }

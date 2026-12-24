@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from './lib/three.module.min.js';
+import {decodePart} from './kandu-visuals.js';
+import {createOceanFactory} from './ocean-v52.js';
+import {aiTrafficAllowed} from './traffic.js';
+const buffer=new ArrayBuffer(80),dv=new DataView(buffer);
+for(let i=0;i<3;i++){
+ const k=i*24;dv.setInt16(k,i===1?32767:0,true);dv.setInt16(k+2,i===2?32767:0,true);dv.setInt16(k+4,-32767,true);dv.setInt8(k+10,-127);dv.setUint8(k+19,0);
+ dv.setUint16(k+12,32767,true);dv.setUint8(k+16,255);
+}new Uint16Array(buffer,72,3).set([0,1,2]);
+const meta={scale:11,bones:['body'],piv:{}},m={v:0,nv:3,i:72,ni:3};
+const g=decodePart(T,meta,buffer,m,0);assert.equal(g.index.count,3);assert.equal(g.attributes.position.getZ(0),11);assert.equal(g.attributes.position.getX(1),-11);assert.equal(g.attributes.normal.getZ(0),1);assert.equal(g.attributes.color.getX(0),1);
+const factory=createOceanFactory(T,{}),map={tex:new T.Texture(),x0:0,y1:0,W:1,H:1};
+const a=factory.material(map),b=factory.material(map);assert.equal(a.uniforms.uKanduVisual,b.uniforms.uKanduVisual);factory.visual.uKanduVisual.value=1;assert.equal(a.uniforms.uKanduVisual.value,1);
+const source=fs.readFileSync('index.html','utf8'),entry=fs.readFileSync('../index.html','utf8');
+assert.ok(entry.includes("location.replace(new URL('classic/'"));assert.ok(!entry.includes('main.js'));
+assert.ok(source.includes("kandu ? await loadKanduSeaplane"));assert.ok(source.includes("FLEET.Kandu={...FLEET.TwinOtter"));assert.ok(source.includes("const catalogFixedFloat"));
+assert.ok(!aiTrafficAllowed('Kandu'));assert.ok(aiTrafficAllowed('A320'));
+assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'8.2.0');
+console.log('8.2: single entry point, packed mesh coordinate/normal conversion, shared visual uniforms, water-only fleet/AI separation, version checks passed.');

@@ -18,7 +18,8 @@ void main(){
 `;
 export const OCEAN_FRAG = `
 varying vec3 vWaterWorld;
-uniform sampler2D uWave,uMap;
+uniform sampler2D uWave,uMap,uKanduBed,uKanduFoam;
+uniform float uKanduVisual;
 uniform vec4 uBox;
 uniform float uTime,uOverlay,uReal,uNight,uWaveGeom;
 uniform vec3 uSun,uSunColor,uDeep,uReef,uShallow,uSky;
@@ -58,6 +59,15 @@ void main(){
   // Broad underwater sand and reef mottling; no expensive procedural FBM.
   float seabed=texture2D(uWave,p*.0025+vec2(.24,.67)).b-.5;
   col*=1.+macro*.34*nearWave+seabed*.42*lagoon;
+  if(uKanduVisual>.5){
+    vec3 bed=texture2D(uKanduBed,p*.043).rgb;
+    float grain=dot(bed,vec3(.333));
+    float shallow=max(lagoon,shallows);
+    float detail=(1.-smoothstep(160.,2400.,dist))*shallow;
+    col*=mix(1.,.77+.46*grain,detail);
+    float caustic=pow(max(0.,1.-abs(a.r-b.g)*7.),3.);
+    col+=vec3(.07,.19,.15)*caustic*detail*(1.-uNight)*.65;
+  }
   float fresnel=pow(1.-clamp(dot(n,v),0.,1.),4.);
   vec3 reflection=mix(uSky,vec3(.035,.16,.30),.30);
   col=mix(col,reflection,(.11+fresnel*.62));
@@ -66,6 +76,7 @@ void main(){
   col+=uSunColor*gloss*(.09+nearWave*.40)*(1.-uNight*.9);
   float crest=.5+.5*sin(mask.r*32.+b.b*3.8-uTime*2.1);
   float foam=smoothstep(.60,.82,mask.r)*(1.-smoothstep(.92,1.,mask.r))*.60*smoothstep(.72,.98,crest)*smoothstep(.28,.65,a.b);
+  if(uKanduVisual>.5){float lace=texture2D(uKanduFoam,p*.052+vec2(uTime*.012,-uTime*.006)).r;foam*=mix(.23,1.55,smoothstep(.25,.72,lace));}
   float breaks=reef*smoothstep(.64,.83,a.b)*nearWave*.12;
   col=mix(col,vec3(.69,.86,.83),clamp(foam+breaks,0.,.48));
   col*=mix(1.,.16,uNight);
@@ -111,12 +122,13 @@ export function waveTexture(T,size=128){
 }
 export function createOceanFactory(T,state){
   const wave=waveTexture(T);
+  const visual={uKanduVisual:{value:0},uKanduBed:{value:wave},uKanduFoam:{value:wave},uKanduGround:{value:wave}};
   function material(map){
-    const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),uWaveGeom:{value:1},...state,uWave:{value:wave},uMap:{value:map.tex},uBox:{value:new T.Vector4(map.x0,map.y1,map.W,map.H)},
+    const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),uWaveGeom:{value:1},...state,...visual,uWave:{value:wave},uMap:{value:map.tex},uBox:{value:new T.Vector4(map.x0,map.y1,map.W,map.H)},
       uOverlay:{value:map.overlay?1:0},uDeep:{value:new T.Color('#064e86')},uReef:{value:new T.Color('#02aeb5')},uShallow:{value:new T.Color('#9cf5d9') }};
     return new T.ShaderMaterial({name:'LyzalOcean52',uniforms,vertexShader:OCEAN_VERT,fragmentShader:OCEAN_FRAG,fog:true,toneMapped:false,transparent:!!map.overlay,depthWrite:!map.overlay});
   }
-  return {material,wave};
+  return {material,wave,visual};
 }
 
 // A camera-following, nonuniform grid. Close vertices are eight metres apart;

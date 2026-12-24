@@ -35,12 +35,16 @@ void main(){vec3 P=vec3(iP.x+uOff.x,iP.y,iP.z+uOff.y),d=P+vec3(0.,iQ.y*.4,0.)-uC
  gl_Position=vA<.004?vec4(0.,0.,-9.,1.):projectionMatrix*viewMatrix*vec4(X,1.);}`,
 fs:/*glsl*/`uniform sampler2D uPuff;varying vec2 vT;varying vec3 vP,vL;varying float vA,vR;varying vec2 vTile;
 void main(){if(uPass!=0)discard;vec2 c=clamp(vec2(vT.x*.5+.5,.5-vT.y*.5),.004,.996),q=(vTile+c)*.25;
- vec2 g=vec2(1.,2./3.);vec3 a=texture2D(uPuff,q*g).rgb;float n=texture2D(uNoise,vT*1.7+vR*7.).r,f=texture2D(uNoise,vT*5.3+vR*3.).r;
- float A=smoothstep(.05+.38*n,.52+.40*n+.12*f,a.r+(f-.5)*.12)*smoothstep(.03,.12,a.r)*vA;if(A<.004)discard;
+ vec2 g=vec2(1.,2./3.),dr=vec2(uTime*.0021,-uTime*.0013);float n=texture2D(uNoise,vT*.9+vR*7.+dr).r,f=texture2D(uNoise,vT*2.9+vR*3.-dr*1.7).r;
+ // the picture is stirred a little, and thinned where it is thin already: edges like smoke that never stand quite still
+ vec3 a=texture2D(uPuff,(vTile+clamp(c+(vec2(n,f)-.5)*.030,.01,.99))*.25*g).rgb;float e=1.-a.r;
+ float A=pow(sat(a.r*1.04-e*(.10+.60*(n*.55+f*.45))),1.75);
+ // thin smoke round it: the same picture, blurred and torn by the noise
+ float s=texture2D(uPuff,(vTile+clamp(c+(vec2(f,n)-.5)*.11,.05,.95))*.25*g,3.2).r;A=max(A,s*s*smoothstep(.30,.78,n*.6+f*.4)*.50);A*=.96*vA;if(A<.004)discard;
  vec2 h=vec2(q.x*.5,2./3.+q.y/3.);vec3 b=texture2D(uPuff,h).rgb;float o=texture2D(uPuff,h+vec2(.5,0.)).r;a*=a;b*=b;o*=o;
  vec3 w=vL*vL;float lit=(vL.x>0.?b.r:b.g)*w.x+(vL.y>0.?a.g:o)*w.y+(vL.z>0.?a.b:b.b)*w.z;
  vec3 v=normalize(vP-uCam);float cs=dot(v,uSun);
  // the sun, its glow through thin edges, the blue sky above, the bright sea below
- vec3 L=uEa[0]*(lit*(.40+.10*(f-.5))+b.b*b.b*.55*hgP(cs,.62))+uAt*(.34+.62*a.g)+uAs*.55*o;
+ vec3 L=uEa[0]*(lit*(.33+.14*(f-.5))+b.b*b.b*.55*hgP(cs,.62))+uAt*(.34+.62*a.g)+uAs*.55*o;
  vec3 T,I;airTo(vP,T,I);L=L*T+I;L*=1.-.6*smoothstep(0.,.003,uNight.z);L=rainVeil(L,v,distance(vP,uCam));gl_FragColor=vec4(L*A,A);}`
 };

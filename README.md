@@ -1,4 +1,4 @@
-# Lyzal Air v9.5.0
+# Lyzal Air v9.5.1
 
 Play: https://dzazlan.github.io/lyzalAir/
 

@@ -1,9 +1,9 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-preview-core.js?v=9.5.0';
-import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.5.0';
+import {core} from '../kandu-preview-core.js?v=9.5.1';
+import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.5.1';
 import {atlas} from '../ui-map.js';
-import {createSceneLight} from './kandu-light.js?v=9.5.0';
+import {createSceneLight} from './kandu-light.js?v=9.5.1';
 const cap=(v,a,b)=>Math.min(b,Math.max(a,v));
 export async function createKanduRenderer(canvas,LOAD=null){
  LOAD?.stage('Starting the graphics',.01,.04);await LOAD?.breathe();
@@ -62,7 +62,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
    ctx.game.phase=started?'flight':'menu';
    if(flight){const a=toKandu(flight.pos.x,flight.pos.y,flight.pos.z,datum);Object.assign(ctx.ac,a);ctx.ac.v.copy(flight.vel);ctx.ac.q.copy(flight.q);ctx.ac.hdg=flight.yaw||0;ctx.ac.onWater=false;ctx.focus.X=a.X;ctx.focus.Y=a.Y;ctx.focus.Z=a.Z;}
    else {ctx.focus.X=p.X;ctx.focus.Y=p.Y;ctx.focus.Z=p.Z;}
-   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;if(env.clouds!==cloud){const o={clear:{cu:-900,ci:.06},few:{cu:-170,ci:.2},scattered:{},broken:{cu:190,ci:.34,top:1700}}[env.clouds]||{};ctx.m.sky.set('fair',{...o,windFrom:ctx.wx.windFrom,windSpd:Math.max(2,ctx.wx.windSpd),secs:5,now:cloud===null});cloud=env.clouds;}}
+   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;if(env.clouds!==cloud){const o={clear:{cu:-900,ci:.06},few:{cu:-400,ci:.18},scattered:{cu:-270,ci:.24},broken:{cu:-60,ci:.34}}[env.clouds]||{};ctx.m.sky.set('fair',{base:1450,top:1350,...o,windFrom:ctx.wx.windFrom,windSpd:Math.max(2,ctx.wx.windSpd),secs:5,now:cloud===null});cloud=env.clouds;}}
    renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;
    ctx.time+=Math.min(.05,Math.max(0,dt||0));ctx.U.uTime.value=ctx.time%3600;
    const stage=(name,fn)=>{try{return fn();}catch(e){throw new Error('Kandu '+name+': '+(e?.message||String(e)),{cause:e});}};

@@ -83,7 +83,7 @@ export async function make(ctx){
     let at=[1e12,0],t=-99,cu=0,bx=0,bz=0;
     return{update(now){const x=view.X-drift.X,z=view.Z-drift.Z;
       if(now||Math.hypot(x-at[0],z-at[1])>500||ctx.time-t>5||Math.abs(W.cu-cu)>12){at=[x,z];cu=W.cu;t=ctx.time;bx=x;bz=z;const L=[],i0=Math.floor(x/CELL),j0=Math.floor(z/CELL),N=Math.ceil(FAR/CELL);
-        for(let j=-N;j<=N;j++)for(let i=-N;i<=N;i++){const k=(mod(j0+j,CN)*CN+mod(i0+i,CN))*4,R=SD.cu[k+2]*1000+W.cu;if(R<75)continue;const X=(i0+i+SD.cu[k])*CELL-x,Z=(j0+j+SD.cu[k+1])*CELL-z,d=Math.hypot(X,Z);if(d>FAR||(d>11000&&R<170)||(d>22000&&R<300))continue;L.push([d,X,Z,R,k])}
+        for(let j=-N;j<=N;j++)for(let i=-N;i<=N;i++){const k=(mod(j0+j,CN)*CN+mod(i0+i,CN))*4,R=SD.cu[k+2]*1000+W.cu;if(R<75)continue;const X=(i0+i+SD.cu[k])*CELL-x,Z=(j0+j+SD.cu[k+1])*CELL-z,d=Math.hypot(X,Z);if(d>FAR||(d>9000&&R<210)||(d>18000&&R<330))continue;L.push([d,X,Z,R,k])}
         L.sort((a,b)=>a[0]-b[0]);if(L.length>MAX)L.length=MAX;L.reverse();
         L.forEach((e,n)=>{const f=SD.cu[e[4]+3]/TAU,R=e[3];iP.setXYZ(n,e[1],W.base,e[2]);iQ.setXYZW(n,R*1.12,W.top*(1-Math.exp(-R*1.75/W.top))*1.05,f,(f*37)%1)});g.instanceCount=L.length;iP.needsUpdate=iQ.needsUpdate=true}
       off.value.set(bx+drift.X-ctx.org.X,bz+drift.Z-ctx.org.Z)},get count(){return g.instanceCount}}})();

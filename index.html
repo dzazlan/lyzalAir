@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #bGearUp,#bGearDn{font-size:24px;min-width:64px}
 #bAuto.on{background:#0b8a5f!important}
 </style>
-<link rel="stylesheet" href="flight-v5.css?v=5.1.0">
+<link rel="stylesheet" href="flight-v5.css?v=7.0.0">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -127,14 +127,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .ctl[hidden]{display:none!important}
 </style>
 <div id="rudder" class="ctl" hidden><div id="rKnob"></div><span>Rudder</span></div>
-<div id="stick" class="ctl" hidden><div id="knob"></div><span id="stickLbl">Pull to climb</span></div>
+<div id="flightStickZone" hidden aria-hidden="true"></div><div id="stick" class="ctl" hidden><div id="knob"></div><span id="stickLbl">Pull to climb</span></div>
 <div id="right" class="ctl" hidden>
 <div id="wipers" hidden><i></i><i></i></div>
 <div id="swPanel" hidden><h3>COCKPIT SWITCHES <button id="swClose">Close</button></h3><div class="grid" id="swGrid"></div><div class="row" style="margin-top:10px;align-items:center"><button id="trimDown">Trim nose −</button><button id="trimZero">Trim 0°</button><button id="trimUp">Trim nose +</button></div></div>
   <div id="btns">
     <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button>
     <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
-    <button id="bDoors">DOORS</button><button id="bCam">CAMERA</button><button id="bSw" hidden style="font-size:15px">SWITCHES</button>
+    <button id="bSpoil" hidden>SPOILERS</button><button id="bDoors">DOORS</button><button id="bCam">CAMERA</button><button id="bSw" hidden style="font-size:15px">SWITCHES</button>
     <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button><button id="bGearUp" hidden>&#9650;</button><button id="bAuto" hidden>AUTO</button><button id="bGearDn" hidden>&#9660;</button>
     <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bJump" hidden>JUMP</button>
   </div>
@@ -225,7 +225,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <footer class="launch-footer">
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
-        <div id="buildVersion">v6.6.0</div>
+        <div id="buildVersion">v7.0.0</div>
       </div>
       <p class="update-status" data-update-status role="status"></p>
     </footer>
@@ -245,13 +245,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2>Flying help</h2>
     <p>Choose how quickly the controls respond. Smooth is easiest for new pilots.</p>
     <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
-    <div class="chips"><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
+    <div class="chips"><button id="optFloating" aria-pressed="true">Floating stick</button><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Graphics</h2>
     <div class="chips" id="gfxChips"><button data-gfx="low">Performance · adaptive</button><button data-gfx="medium">Balanced · 30 FPS</button><button data-gfx="high">Smooth · recommended</button><button data-gfx="ultra">Ultra · adaptive</button></div>
     <h2>Traffic</h2>
     <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy (adaptive)</button></div>
     <div class="chips"><button id="optAIPlanes" aria-pressed="true">AI planes</button><button id="optBoats" aria-pressed="true">Boats</button></div>
-    <h2>Scenery test (developer)</h2>
+    <div id="phaseDebug" hidden><h2>Flight debug</h2><div class="row"><label>Speed (kt) <input id="debugSpeed" type="number" min="30" max="600" value="130"></label><label>Height AGL (ft) <input id="debugHeight" type="number" min="30" max="30000" value="2000"></label><button class="utility" id="debugPose">Set flight state</button></div><div class="row"><select id="debugPart"><option value="wingL">Left wing</option><option value="wingR">Right wing</option><option value="engineL">Left engine</option><option value="engineR">Right engine</option><option value="gear">Gear</option><option value="tail">Tail</option></select><button class="utility" id="debugBreak">Break selected part</button></div></div><h2>Scenery test (developer)</h2>
     <div class="chips" id="scnChips"><button data-scn="ground">Ground</button><button data-scn="low">Low</button><button data-scn="medium">Medium</button><button data-scn="high">High</button><button data-scn="cockpit">Cockpit</button><button data-scn="external">Outside</button><button data-scn="airport">Airport</button><button id="scnStats">Performance monitor</button></div>
     <h2>Time of day</h2>
     <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
@@ -327,7 +327,8 @@ import { openHangar } from './hangar.js?v=6.2.0';
 import { refit } from './fleet.js?v=4.2.1';
 import { correctAirframe } from './airframe-shape.js?v=4.2.1';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads } from './damage.js?v=6.6.0';
-import { stallStep, wavePose, engineStep, enginePower, windAt, groundEffect, buildILS, ilsDev } from './flight.js';
+import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=7.0.0';
+import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=6.4.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=6.0.0';
@@ -908,11 +909,7 @@ async function loadPlane(id, onp, override=null, template=false) {
   try { P.detailGroup=addAirframeDetail({...P,id:mid}); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
   if(!procedural){const actualId=P.id;P.id=mid;try{refit(P);}finally{P.id=actualId;}}
   scene.add(root); mixer.update(0);
-  // derived aero numbers
-  const W = spec.m * G, vs1 = spec.vs1 / KT, vs0 = spec.vs0 / KT;
-  spec.clA = 5.2; spec.aS = 15 * D2R;
-  spec.clMax1 = 2 * W / (RHO * spec.S * vs1 * vs1); spec.clMax0 = 2 * W / (RHO * spec.S * vs0 * vs0);
-  spec.k = 1 / (Math.PI * 0.8 * spec.span * spec.span / spec.S);
+  spec.handling=profile(spec,mid);
   if(template){root.visible=false;trafficTemplates[id]=P;}else planes[id]=P;return P;
 }
 // ---- liveries: a side-view picture (left side on top, right side below) projected along the plane onto its white paint.
@@ -1081,12 +1078,12 @@ function parkAtStand(P) {
   P.root.position.copy(p); P.root.quaternion.setFromEuler(new THREE.Euler(0, (180 - s.heading_deg) * D2R, 0, 'YXZ'));
   P.water = false; setGear(true, true, P); P.root.updateMatrixWorld(true);
 }
-function setPose(pos, headingDeg, ground = true) { recorder.clear();st.speedbrake=false;st.trim=0;st.dome=true; st.bellySlide=false; st.skid=0; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function setPose(pos, headingDeg, ground = true) { recorder.clear();st.speedbrake=false;st.overspeed=0;st.speedBuffet=0;st.speedWarning="";st.trim=0;st.dome=true; st.bellySlide=false; st.skid=0; st.scrape=null; st.separation = st.buffet = 0; st.stall = false; repairAircraft(ac); clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   st.pos.copy(pos); st.yaw = (180 - headingDeg) * D2R; st.pitch = 0; st.ground = ground;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ')); st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
 }
 // hand the controls to plane P, starting from wherever it is standing
-function takeControl(P) { recorder.clear();st.speedbrake=false;st.trim=0;st.dome=true; st.bellySlide=!!P.bellySlide; clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
+function takeControl(P) { recorder.clear();st.speedbrake=false;st.overspeed=0;st.speedBuffet=0;st.speedWarning="";st.trim=0;st.dome=true; st.bellySlide=!!P.bellySlide; clearImpact(); clearWake(); impactMotion=null; landingCompression=0;
   ac = P; st.pos.copy(P.root.position); st.q.copy(P.root.quaternion);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
@@ -1161,29 +1158,23 @@ const input = { x: 0, y: 0, rud: 0, keys: {} };
 }
 let assist = store.get('assist', true), invert = store.get('invert', false);
 let controlFeel = store.get('controlFeel', 'smooth');
+let floatingStick=store.get('floatingStick',true);
 const flightInputFiltered = { x: 0, y: 0, rud: 0 };
 // Smooth touch/keyboard commands without adding latency to braking.
-function smoothFlightInput(raw, dt) {
-  const tau = controlFeel === 'direct' ? 0 : controlFeel === 'smooth' ? 0.11 : 0.2;
-  const t = tau ? 1 - Math.exp(-dt / tau) : 1;
-  for (const axis of ['x', 'y', 'rud']) {
-    const v = Math.max(-1, Math.min(1, raw[axis] || 0));
-    flightInputFiltered[axis] += (v - flightInputFiltered[axis]) * t;
-    if (Math.abs(flightInputFiltered[axis]) < 0.002) flightInputFiltered[axis] = 0;
-  }
-  return { x: flightInputFiltered.x, y: flightInputFiltered.y, rud: flightInputFiltered.rud, brake: raw.brake };
-}
-{ // virtual stick
-  const base = $('stick'), knob = $('knob'); let id = null, cx = 0, cy = 0;
-  let R = 70;
-  base.addEventListener('pointerdown', e => { id = e.pointerId; base.setPointerCapture(id); const r = base.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R=Math.max(20,(r.width-knob.offsetWidth)*.5-3);move(e); });
-  base.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
-  const end = e => { if (e.pointerId !== id) return; id = null; input.x = input.y = 0; knob.style.transform = ''; };
-  base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
-  function move(e) {
-    let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
-    knob.style.transform = `translate(${dx}px,${dy}px)`; input.x = dx / R; input.y = dy / R;
-  }
+function smoothFlightInput(raw, dt) {return filterControls(flightInputFiltered,raw,controlFeel,dt);}
+{ // Independent touch zone: the flight stick appears under the thumb.
+  const base=$('stick'),knob=$('knob'),zone=$('flightStickZone');
+  let id=null,owner=null,cx=0,cy=0,R=70;
+  const clear=()=>{id=null;owner=null;input.x=input.y=0;knob.style.transform='';base.style.left=base.style.top=base.style.bottom='';base.classList.remove('thumb-active');};
+  const move=e=>{let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}knob.style.transform=`translate(${dx}px,${dy}px)`;input.x=dx/R;input.y=dy/R;};
+  const start=e=>{if(id!==null)return;owner=e.currentTarget;id=e.pointerId;owner.setPointerCapture(id);
+    const r=base.getBoundingClientRect();R=Math.max(20,(r.width-knob.offsetWidth)*.5-3);
+    if(owner===zone){cx=Math.max(r.width/2,Math.min(innerWidth-r.width/2,e.clientX));cy=Math.max(r.height/2,Math.min(innerHeight-r.height/2,e.clientY));base.style.left=(cx-r.width/2)+'px';base.style.top=(cy-r.height/2)+'px';base.style.bottom='auto';base.classList.add('thumb-active');move({clientX:cx,clientY:cy});cx=e.clientX;cy=e.clientY;}
+    else{cx=r.left+r.width/2;cy=r.top+r.height/2;move(e);}
+  };
+  for(const el of [base,zone]){el.addEventListener('pointerdown',start);el.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e);});for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,e=>{if(e.pointerId===id)clear();});}
+  addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+  window.resetFlightStick=clear;
 }
 { // throttle
   const t = $('thr'); let id = null;
@@ -1207,34 +1198,26 @@ function smoothFlightInput(raw, dt) {
   canvas.addEventListener('wheel', e => { if (ZOOMS(view.mode)) view.zoom = Math.max(1, Math.min(8, view.zoom * (1 - Math.sign(e.deltaY) * 0.12))); else view.dist = Math.max(4, Math.min(400, view.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
   canvas.addEventListener('dblclick', () => { view.yaw = 0; view.pitch = 0.15; });
 }
-addEventListener('keydown', e => { if(replay)return;input.keys[e.code] = true; if (e.code === 'Space' && !e.repeat) jump();
-  if (e.code === 'KeyG') $('bGear').click(); if (e.code === 'KeyF') $('bFlaps').click(); if (e.code === 'KeyR') $('bRev').click();
+addEventListener('keydown', e => { if(replay||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||''))return;if(flying()&&started&&$('menu').hidden&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();input.keys[e.code] = true; if (e.code === 'Space' && !e.repeat) jump();
+  if(!flying()||!started||!$('menu').hidden||!$('start').hidden||e.repeat)return;
+  if(e.code==='KeyG')$('bGear').click();if(e.code==='KeyF')st.flaps=Math.min(3,st.flaps+1);if(e.code==='KeyV')st.flaps=Math.max(0,st.flaps-1);if(e.code==='KeyR')$('bRev').click();if(e.code==='KeyX')$('bSpoil').click();
   if (e.code === 'KeyC') $('bCam').click(); if (e.code === 'KeyM') $('mute').click(); });
 addEventListener('keyup', e => { input.keys[e.code] = false; });
 addEventListener('blur', () => { input.keys = {}; input.x = input.y = input.rud = 0; Object.assign(flightInputFiltered, {x: 0, y: 0, rud: 0}); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { input.keys = {}; Object.assign(flightInputFiltered, {x: 0, y: 0, rud: 0}); } });
 function keyAxes(dt) {
   const k = input.keys; let x = input.x, y = input.y;
-  if (k.ArrowLeft || k.KeyA) x = -1; if (k.ArrowRight || k.KeyD) x = 1;
-  if (k.ArrowUp || k.KeyW) y = -1; if (k.ArrowDown || k.KeyS) y = 1;
+  const fly=flying();
+  if (k.ArrowLeft || (!fly&&k.KeyA)) x=-1;if (k.ArrowRight||(!fly&&k.KeyD))x=1;
+  if(k.ArrowUp||(!fly&&k.KeyW))y=-1;if(k.ArrowDown||(!fly&&k.KeyS))y=1;
   // Throttle must respond identically on 30, 60 and 120 Hz displays.
-  if (k.ShiftLeft) st.thr = Math.min(1, st.thr + dt * 0.55);
-  if (k.ControlLeft) st.thr = Math.max(0, st.thr - dt * 0.55);
-  return { x, y, rud: (k.KeyQ || k.KeyE) ? (k.KeyQ ? 1 : 0) - (k.KeyE ? 1 : 0) : input.rud, brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
+  if (fly&&(k.KeyW||k.ShiftLeft)) st.thr = Math.min(1, st.thr + dt * 0.55);
+  if (fly&&(k.KeyS||k.ControlLeft)) st.thr = Math.max(0, st.thr - dt * 0.55);
+  return { x, y, rud: fly&&(k.KeyA||k.KeyD||k.KeyQ||k.KeyE) ? (k.KeyA||k.KeyQ?1:0)-(k.KeyD||k.KeyE?1:0) : input.rud, brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
 }
 
 // ------------------------------------------------------------------ flight model
 const fwd = new THREE.Vector3(), up = new THREE.Vector3(), left = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), qi = new THREE.Quaternion();
-function thrustN(V) {
-  const s = ac.spec, p = enginePower(st, s), t = Math.abs(p);   // spooled engine power, negative in reverse
-  const T = s.jet ? s.T * t * Math.max(0.35, 1 - V / 260) : Math.min(s.P * 0.0195 * t, 0.8 * s.P * t / Math.max(V, 1));
-  const d=damageState(ac);return Math.sign(p) * T * (1-.5*(d.engineL+d.engineR));
-}
-function clAt(a) {
-  const s = ac.spec, f = st.flaps / 3;
-  const cmax = s.clMax1 + (s.clMax0 - s.clMax1) * f, c0 = cmax - s.clA * s.aS;
-  return a < s.aS ? Math.max(-0.8, c0 + s.clA * a) : Math.max(0.3, cmax - (a - s.aS) * 2.8);
-}
 const debris=[];let debrisId=0;
 const trails=createImpactTrails(THREE,scene,groundAt,TOUCH);
 const recorder=new FlightRecorder(180,10);let replay=null;
@@ -1523,34 +1506,29 @@ function checkAircraftCollision(before,elapsed=0) {
  return true;
 }
 function physics(dt, inp) {
-  const s = ac.spec, m = s.m + (st.load || 0), W = m * G;   // passengers and cargo add weight
-  fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q); left.set(1, 0, 0).applyQuaternion(st.q);
-  st.t = (st.t || 0) + dt;
-  engineStep(st, s, dt);
-  windAt(fx && fx.env, st.t, st.agl || 0, WIND);
-  const VA = tmp2.copy(st.vel).sub(WIND), V = VA.length();     // airspeed: what the wings feel
-  st.ias = V;
-  const surfY = (() => { const g = groundAt(st.pos.x, st.pos.z, st.pos.y + 3); st.surfWater = g.water; st.surface=g.surface; return g.y; })();
-  st.water=ac.water=onFloats(st,ac);
+  const s=ac.spec,hp=s.handling,m=s.m+(st.load||0), damage=damageState(ac);
+  st.t=(st.t||0)+dt;
+  fwd.set(0,0,1).applyQuaternion(st.q);up.set(0,1,0).applyQuaternion(st.q);left.set(1,0,0).applyQuaternion(st.q);
+  windAt(fx&&fx.env,st.t,st.agl||0,WIND);
+  const air=tmp2.copy(st.vel).sub(WIND),V=air.length();
+  st.ias=V;
+  let g=groundAt(st.pos.x,st.pos.z,st.pos.y+3),surfY=g.y;
+  st.surfWater=g.water;st.surface=g.surface;st.water=ac.water=onFloats(st,ac);
   if(!st.water)st.floatMotion=null;
-  const damage=damageState(ac);
-  const belly=!st.gear || damage.gear>=1 || st.bellySlide;
-  const H = st.surfWater ? ac.waterH : (belly?ac.bellyProfile.height:ac.gearH);
-  st.agl = Math.max(0, st.pos.y - H - surfY);
-  if (st.ground) {
-    // --- on wheels or floats
-    const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
-    let u = st.vel.dot(fh); const initialU=u;
-    const uA = u - WIND.dot(fh);                                    // airspeed along the runway (a headwind helps)
-    const a = st.pitch, CL = clAt(a)*(st.speedbrake?.72:1)*(1-.45*(damageState(ac).wingL+damageState(ac).wingR)), qd = 0.5 * RHO * uA * uA, L = qd * s.S * CL * Math.sign(uA || 1);
-    const N = Math.max(0, W - L);
-    const water = st.surfWater;
-    if (water && !s.sea) { crash('Splash! This plane cannot land on water'); return; }
+  const belly=!st.gear||damage.gear>=1||st.bellySlide;
+  let H=g.water?ac.waterH:belly?ac.bellyProfile.height:ac.gearH;
+  st.agl=Math.max(0,st.pos.y-H-surfY);
+  const speedInfo=speedState(hp,V,st.gear,st.flaps,st.overspeed||0,st.ground?0:dt);
+  st.overspeed=st.ground?0:speedInfo.time;st.speedBuffet=st.ground?0:speedInfo.buff;st.speedWarning=st.ground?'':speedInfo.warning;
+  if(!st.ground&&speedInfo.fail&&damage.tail<1)damagePart(ac,'tail',1,st.vel);
+  if(st.ground&&st.surfWater&&!s.sea)return crash('Splash! This plane cannot land on water');
+  if(st.ground){
+    const water=st.surfWater;
     // The belly cannot taxi, reverse, deploy gear under load or take off again.
     if(belly&&!water){
       if(!st.bellySlide){st.bellySlide=ac.bellySlide=true;st.engOff=true;st.thr=0;st.rev=false;}
       st.thr=0;st.rev=false;st.engOff=true;st.abActive=false;st.rollout=null;
-      const speed=Math.hypot(st.vel.x,st.vel.z),slide=skidStep(speed,N/m,dt);
+      const speed=Math.hypot(st.vel.x,st.vel.z),slide=skidStep(speed,G,dt);
       const steer=Math.max(-1,Math.min(1,inp.rud-inp.x));
       st.yaw+=steer*Math.min(.075,slide.speed*.0025)*dt;
       st.pitch+=(0-st.pitch)*Math.min(1,dt*3.2);
@@ -1562,149 +1540,74 @@ function physics(dt, inp) {
       if(damage.body>=1)crash('Fuselage failure during slide');
       return;
     }
-    let F = thrustN(Math.abs(uA)) - qd * s.S * (s.cd0 + s.k * CL * CL + 0.05 * st.flaps / 3 + (st.speedbrake?.09:0) + 0.015) * Math.sign(uA);
-    const vrM = s.vr / KT, hump = Math.exp(-(((Math.abs(u) - 0.42 * vrM) / (0.2 * vrM)) ** 2));
-    const grip=surfaceGrip(st.surface,water);
-    const mu = water ? 0.05 + 0.2 * hump : grip.rolling + .09*damage.gear**2;          // floats: drag hump, then up on the step
-    F -= mu * N * Math.sign(u);
-    if (inp.brake && !water) F -= 0.45 * N * Math.sign(u);
-    else if (st.abActive && !water && u > 0.5) {                     // autobrake: hold the chosen deceleration
-      if (st.thr > 0.6) { st.abActive = false; toast('Autobrake off', 1000); }
-      else { const lvl = st.rollout && st.rollout.short ? 3 : (st.autobrake || 2), want = -[0, 1.7, 3.0, 4.5][lvl] * m, extra = want - F; if (extra < 0) F += Math.max(extra, -0.45 * N); }
-    }
-    if (u < 0.5 && st.abActive) st.abActive = false;
-    let du = F / m * dt;
-    if (Math.abs(u) < 0.3 && Math.abs(F) < (water ? 0.06 : (inp.brake ? 0.5 : 0.02)) * N) { u = 0; du = 0; }
-    if (u !== 0 && Math.sign(u + du) !== Math.sign(u) && (inp.brake || Math.abs(thrustN(0)) < 1)) u = 0; else u += du;
-    // steering (nose wheel / water rudder) and rudder at speed
-    const dmax = (water ? 35 : 60) * D2R * (1 - Math.min(1, Math.abs(u) / 35)) + 4 * D2R;
-    const delta = Math.max(-1, Math.min(1, inp.x - inp.rud)) * dmax, wb = s.span * 0.42;
-    st.yaw -= (u * Math.tan(delta) / wb) * dt;
-    { const right = tmp.set(-fh.z, 0, fh.x), xw = WIND.dot(right);   // crosswind pushes the tail: the nose weathervanes into the wind
-      st.yaw += xw * (water ? 0.006 : 0.0012) * dt * Math.min(1, Math.abs(u) / 8) * (1 - Math.min(1, Math.abs(u) / (s.vr / KT))); }
-    if (st.rollout) st.rev = Math.abs(u) > 18;                      // reverse during the roll-out, out again at taxi speed
-    if (st.rollout && Math.abs(inp.x) < 0.1) {                       // autoland roll-out: track the centreline
-      const R0 = st.rollout, d = ilsDev(R0, st.pos.x, -st.pos.z), want = (180 - R0.hdg) * D2R + Math.max(-0.15, Math.min(0.15, d.cross * 0.012));
-      st.yaw += Math.max(-0.25, Math.min(0.25, Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * 1.5)) * dt;
-      if (u < 3) { st.rev = false; toast('Autoland complete. Welcome to ' + R0.name.split(' runway')[0] + '!', 2600); st.rollout = null; }
-    } else if (st.rollout && Math.abs(inp.x) >= 0.1) { st.rollout = null; st.rev = false; }
-    // rotation for take-off
-    const pull = invert ? -inp.y : inp.y;
-    const vr = s.vr / KT;
-    if (pull > 0.1 && uA > 0.85 * vr) st.pitch = Math.min(11 * D2R, st.pitch + 4 * D2R * pull * dt);
-    else st.pitch = Math.max(0, st.pitch - 3 * D2R * dt);
-    const roll=tireStep(st.vel.x,st.vel.z,st.yaw,u-initialU,N/m,grip.grip*(1-.55*damage.gear),dt);
-    st.vel.set(roll.x,0,roll.z);st.skid=roll.slip;
-    st.pos.addScaledVector(st.vel, dt);
-    if (water) {
-      const pose = wavePose(waterHeight, st.pos.x, st.pos.z, SEA.uTime.value, st.yaw,
-        1.95, 3.6);
-      const motion=st.floatMotion??={y:0,v:0,pitch:0,roll:0};
-      floatStep(motion,pose,Math.abs(u),dt);
-      st.pos.y=surfY+H+motion.y;
-      st.q.setFromEuler(new THREE.Euler(-st.pitch-motion.pitch,st.yaw,motion.roll,'YXZ'));
-    } else {
-      st.pos.y = surfY + H - (belly?0:damage.gear*.45);
-      st.q.setFromEuler(new THREE.Euler(-st.pitch, st.yaw, 0, 'YXZ'));
-    }
-    if (L > W * 1.02 && st.pitch > 2 * D2R) { st.ground = false; st.water=ac.water=false; st.vel.y = 0.5; st.vsHold = 2.5; st.thHold = Math.min(st.pitch, 9 * D2R); st.w.set(0, 0, 0); toast('Lift-off!', 1200); }
-    st.vs = st.separation = 0; st.stall = false; st.buffet = 0;
-    return;
   }
-  // --- flying
-  qi.copy(st.q).invert();
-  const vb = tmp.copy(VA).applyQuaternion(qi);
-  const alpha = Math.atan2(-vb.y, Math.max(vb.z, 0.1)), beta = Math.atan2(vb.x, Math.max(vb.z, 0.1));
-  const ge = groundEffect(st.agl, s.span);
-  const separated = st.separation = stallStep(st.separation ?? 0, alpha, s.aS, V, dt);
-  const qd = 0.5 * RHO * V * V, CL = clAt(alpha) * (st.speedbrake?.82:1) * (1-.18*separated) * ge.lift * (1-.45*(damageState(ac).wingL+damageState(ac).wingR));
-  const vdir = VA.clone().normalize();
-  const liftDir = new THREE.Vector3().crossVectors(VA, left).normalize();
-  const CD = s.cd0 + (st.speedbrake?.11:0) + .11*separated + .035*damage.nose + .06*damage.tail + .12*(damageState(ac).wingL+damageState(ac).wingR)+.08*damageState(ac).body + s.k * CL * CL * ge.drag + 0.075 * st.flaps / 3 + (st.gear ? 0.025 : 0) + Math.min(.65,Math.max(0,Math.abs(alpha)-s.aS)*1.4);
-  const F = new THREE.Vector3(0, -W, 0)
-    .addScaledVector(liftDir, qd * s.S * CL)
-    .addScaledVector(vdir, -qd * s.S * CD)
-    .addScaledVector(left, -beta * qd * s.S * 0.6)
-    .addScaledVector(fwd, thrustN(V));
-  st.vel.addScaledVector(F, dt / m);
-  st.pos.addScaledVector(st.vel, dt);
-  st.stall = V > 5 && (alpha > s.aS - (st.stall ? 2.5 : 1.5)*D2R || separated > .25);
-  st.buffet = Math.max(0, Math.min(1, (alpha - (s.aS - 3 * D2R)) / (3 * D2R)));   // shakes the camera as the wing nears the stall
-  // fly-by-wire handling (Airbus-like): the stick commands g-load; let go = hold the flight path, turns hold height
-  const eff = Math.min(1.2, V / (s.vs1 / KT * 0.8));
-  const bank = Math.asin(Math.max(-1, Math.min(1, left.y)));
-  const theta = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
-  let apBank = null;
-  if (st.ap) {   // autopilot modes: HDG or NAV or APP sideways; ALT with V/S, or the glide slope; SPD autothrottle
-    if (Math.abs(inp.x) > 0.3 || Math.abs(inp.y) > 0.3) { st.ap = false; st.app = null; toast('Autopilot off', 1200); }
-    else {
-      const A = st.app ? apApproach(dt) : null;
-      if (!A && st.apNav) st.apHdg = navInfo(st.apNav).brg;   // 'fly to' keeps pointing at the airport
-      let e;
-      if (A && A.track !== null) { e = A.track - Math.atan2(st.vel.x, -st.vel.z); }     // follow a ground track (wind-proof)
-      else e = st.apHdg * D2R - Math.atan2(fwd.x, -fwd.z);
-      e = Math.atan2(Math.sin(e), Math.cos(e));
-      apBank = Math.max(-25 * D2R, Math.min(25 * D2R, e * 2.2));
-      if (A && A.flare) apBank = Math.max(-5 * D2R, Math.min(5 * D2R, apBank));
-      if (A && A.vs !== null) st.vsHold = A.vs;
-      else { const vmax = (st.apVsSel || 1500) / 196.85; st.vsHold = Math.max(-vmax, Math.min(vmax, ((A && A.alt !== null ? A.alt : st.apAlt / FT) - (st.pos.y - WATER_Y)) * 0.12)); }
-      if (A && A.retard) st.thr = Math.max(0, st.thr - dt * 0.6);
-      else { const spd = A && A.spd ? A.spd : st.apSpd, err = Math.max(spd, s.vs0 * 1.15) / KT - V;
-        st.thr = Math.max(0, Math.min(1, st.thr + Math.max(-0.3, Math.min(0.3, err * 0.06)) * dt)); }
-      inp = { x: 0, y: 0, rud: 0, brake: false };
+  // Existing world pose, collisions and mission data are the source of truth;
+  // the supplied scalar model is stepped at 60 Hz, then mapped back to them.
+  const e=new THREE.Euler().setFromQuaternion(st.q,'YXZ'),heading=st.ground?st.yaw:e.y;
+  const fh=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+  const oldU=st.vel.dot(fh),horizontal=Math.hypot(air.x,air.z),speed=st.ground?Math.abs(oldU):V;
+  const p={speed,alt:st.pos.y-WATER_Y,heading,track:horizontal>.1?Math.atan2(air.x,air.z):heading,
+    pitch:st.ground?st.pitch:-e.x,bank:st.ground?0:e.z,climb:st.ground?0:Math.atan2(air.y,Math.max(.01,horizontal)),
+    rollV:st.w.z,pitchV:-st.w.x,throttle:st.eng?.n||0,grounded:st.ground,stalled:st.stall};
+  let roll=inp.x,pull=invert?-inp.y:inp.y,yaw=inp.rud;
+  const lostWing=damage.wingL>=1||damage.wingR>=1;
+  if(st.ap&&!st.ground){
+    if(lostWing||damage.tail>=1||Math.abs(inp.x)>.3||Math.abs(inp.y)>.3){st.ap=false;st.app=null;toast('Autopilot off',1200);}
+    else{
+      const A=st.app?apApproach(dt):null;
+      if(!A&&st.apNav)st.apHdg=navInfo(st.apNav).brg;
+      const hGoal=A&&A.track!==null?A.track:st.apHdg*D2R;
+      const currentHeading=Math.atan2(fwd.x,-fwd.z),err=Math.atan2(Math.sin(hGoal-currentHeading),Math.cos(hGoal-currentHeading));
+      const bankGoal=Math.max(-25*D2R,Math.min(25*D2R,err*1.1));roll=Math.max(-1,Math.min(1,(bankGoal-p.bank)*3.5));yaw=0;
+      const altitude=A&&A.alt!==null?A.alt:st.apAlt/FT;
+      const maxVs=(st.apVsSel||1500)/196.85;
+      const wantedVs=A&&A.vs!==null?A.vs:Math.max(-maxVs,Math.min(maxVs,(altitude-(st.pos.y-WATER_Y))*.14));
+      const stall=hp.stall*(1-.15*st.flaps/3),lift=Math.max(0,Math.min(1,(V-stall)/(hp.fullLift-stall)));
+      const desiredPitch=Math.atan2(wantedVs,Math.max(20,V))+hp.slowNose*(1-lift);
+      pull=Math.max(-1,Math.min(1,(desiredPitch-p.pitch)*4+(wantedVs-st.vel.y)*.02));
+      if(A&&A.retard)st.thr=Math.max(0,st.thr-dt*.6);
+      else{const wantSpd=Math.max((A&&A.spd?A.spd:st.apSpd)/KT,stall*1.18);st.thr=Math.max(0,Math.min(1,st.thr+Math.max(-.3,Math.min(.3,(wantSpd-V)*.06))*dt));}
     }
   }
-  const pull = invert ? -inp.y : inp.y;
-  const aMax = pull > 0.85 ? s.aS + 0.06 : s.aS - 0.02;
-  let qRate;
-  if (st.ap) {   // autopilot: commands g-load to hold a climb/descent rate
-    let nCmd = 1 / Math.max(0.55, Math.cos(bank));
-    nCmd += Math.max(-0.35, Math.min(0.35, (st.vsHold - st.vel.y) * (st.app && st.app.flareOn ? 0.16 : 0.05)));
-    if (theta > 25 * D2R) nCmd = Math.min(nCmd, 1 - (theta - 25 * D2R) * 6);
-    if (theta < -15 * D2R) nCmd = Math.max(nCmd, 1 + (-15 * D2R - theta) * 6);
-    const clReq = nCmd * W / (Math.max(qd, 50) * s.S);
-    const aCmd = Math.max(-0.12, Math.min(aMax, (clReq - clAt(0)) / s.clA));
-    const qmax = (s.jet ? 7 : 11) * D2R;
-    qRate = Math.max(-qmax, Math.min(qmax, 2.4 * (aCmd - alpha))) * Math.min(1, eff);
-    st.thHold = theta;
-  } else {
-    // Hand flying, Turboprop Flight Simulator style: the stick moves the nose up or down; let go and the nose stays put.
-    // Power then decides climb or descent: throttle back and the plane sinks, throttle up and it climbs.
-    const qmax = (s.jet ? 6 : 8) * D2R * Math.min(1, Math.max(0.35, eff));
-    if (Math.abs(pull) > 0.05 || st.thHold === undefined) st.thHold = theta;
-    st.vsHold = st.vel.y;
-    const thT = Math.max(-20 * D2R, Math.min(25 * D2R, st.thHold+(st.trim||0)*D2R)) + (1 / Math.max(0.6, Math.cos(bank)) - 1) * 0.5;   // nose-up in turns so they hold their height
-    let q = Math.abs(pull) > 0.05 ? pull * qmax : Math.max(-qmax, Math.min(qmax, (thT - theta) * 1.6));
-    if (theta > 25 * D2R) q = Math.min(q, -(theta - 25 * D2R) * 2);
-    if (theta < -20 * D2R) q = Math.max(q, (-20 * D2R - theta) * 2);
-    if (alpha > aMax - 0.035) { q = Math.min(q, (aMax - alpha) * 3 - 0.01); st.thHold = Math.min(st.thHold, theta); }   // too slow: the nose lowers itself
-    qRate = q / Math.max(0.5, Math.cos(bank));
+  if(st.rollout&&st.ground){
+    st.rev=Math.abs(oldU)>18;
+    if(Math.abs(inp.x)<.1){
+      const R0=st.rollout,d=ilsDev(R0,st.pos.x,-st.pos.z),want=(180-R0.hdg)*D2R+Math.max(-.15,Math.min(.15,d.cross*.012));
+      const error=Math.atan2(Math.sin(want-p.heading),Math.cos(want-p.heading));yaw=Math.max(-1,Math.min(1,error*4));
+      if(Math.abs(oldU)<3){st.rev=false;toast('Autoland complete',2200);st.rollout=null;}
+    }else{st.rollout=null;st.rev=false;}
   }
-  let pRate = inp.x * s.roll * D2R * Math.min(1, eff);
-  const wingFailed=damage.wingL>=1||damage.wingR>=1;
-  if(wingFailed&&st.ap){st.ap=false;st.app=null;}
-  if (Math.abs(inp.x) < 0.06) pRate = assist&&!wingFailed ? -bank * 0.6 : 0;
-  if (apBank !== null&&!wingFailed) pRate = Math.max(-0.12, Math.min(0.12, (apBank - bank) * 1.2));
-  // Sideslip and asymmetric damage bias the break. A coordinated stall pitches down.
-  const imbalance = damageState(ac).wingL - damageState(ac).wingR;
-  pRate -= imbalance*(wingFailed?1.65:.48);
-  if(wingFailed)pRate*=1+Math.min(.5,V/160);
-  qRate *= 1-.88*damage.tail;
-  pRate += separated * .45 * Math.tanh(5*beta + 2*imbalance);
-  qRate -= separated * .13;
-  const BLIM = (assist ? 45 : 75) * D2R;
-  if (!wingFailed && Math.abs(bank) > BLIM && Math.sign(pRate) === Math.sign(bank)) pRate = 0;
-  if (!wingFailed && Math.abs(bank) > BLIM) pRate -= (bank - Math.sign(bank) * BLIM) * 1.5;
-  const rRate = beta * 2.4 * Math.min(1, eff)*(1-.8*damage.tail)
-    + (damage.engineL-damage.engineR)*.16*(st.eng?.n??0);
-  if (Math.abs(inp.rud) > 0.02) {   // rudder: a flat turn, the nose and the flight path swing round together, no bank
-    const yq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inp.rud * (1-damage.tail) * 0.16 * Math.min(1, eff) * dt);
-    st.q.premultiply(yq);
+  const brake=inp.brake?1:st.abActive?(st.autobrake||2)/3:0;
+  if(st.thr>.6&&st.abActive)st.abActive=false;
+  const grip=surfaceGrip(st.surface,st.surfWater);
+  const cmd={roll,pitch:Math.max(-1,Math.min(1,pull+(st.ap?0:(st.trim||0)*.025))),yaw,assist,
+    throttle:st.engOff||st.engStart>0?0:st.thr,gear:st.gear,flaps:st.flaps/3,spoiler:st.speedbrake?1:0,reverse:st.rev&&st.ground,
+    brake,engineFactor:Math.max(0,1-.5*(damage.engineL+damage.engineR)),damageDrag:.5*(damage.wingL+damage.wingR)+.2*damage.body,damageLift:(damage.wingL+damage.wingR)*3*D2R,
+    lostWing,wingBias:damage.wingR-damage.wingL,lostTail:damage.tail>=1,surfaceDrag:st.surfWater?.18:grip.rolling*G};
+  const result=stepFlight(p,cmd,hp,dt);
+  st.eng??={n:0,rev:0};st.eng.n=p.throttle;st.eng.rev+=(Number(cmd.reverse)-st.eng.rev)*Math.min(1,dt*2);
+  st.w.set(-p.pitchV,0,p.rollV);
+  st.yaw=p.heading;st.pitch=p.pitch;st.stall=p.stalled;st.buffet=p.stalled?.75:Math.max(0,1-result.grip)*.1;st.separation=st.stall?1:0;
+  if(st.ground){
+    let u=p.speed;
+    if(cmd.reverse&&oldU<=.05&&oldU>-8&&st.thr>.03)u=Math.max(-8,Math.min(0,oldU)-hp.reverse*p.throttle*dt);
+    else if(oldU<0&&!cmd.reverse)u=Math.min(0,oldU+hp.acceleration*p.throttle*dt+G*.02*dt);
+    const wheel=tireStep(st.vel.x,st.vel.z,p.heading,u-oldU,G,grip.grip*(1-.55*damage.gear),dt);
+    st.vel.set(wheel.x,0,wheel.z);st.skid=wheel.slip;st.pos.addScaledVector(st.vel,dt);
+    if(st.surfWater){
+      const pose=wavePose(waterHeight,st.pos.x,st.pos.z,SEA.uTime.value,p.heading,1.95,3.6),motion=st.floatMotion??={y:0,v:0,pitch:0,roll:0};
+      floatStep(motion,pose,Math.abs(u),dt);st.pos.y=surfY+H+motion.y;st.q.setFromEuler(new THREE.Euler(-p.pitch-motion.pitch,p.heading,motion.roll,'YXZ'));
+    }else{st.pos.y=surfY+H-damage.gear*.45;st.q.setFromEuler(new THREE.Euler(-p.pitch,p.heading,0,'YXZ'));}
+    if(result.lifted){st.ground=false;st.water=ac.water=false;st.vel.y=Math.max(.5,result.vertical);st.pos.y+=.06;st.w.set(0,0,0);toast('Lift-off!',1200);}
+    st.vs=st.vel.y;st.stall=false;return;
   }
-  st.w.lerp(new THREE.Vector3(-qRate, rRate, pRate), Math.min(1, dt * 6));
-  const wl = st.w.length();
-  if (wl > 1e-6) st.q.multiply(new THREE.Quaternion().setFromAxisAngle(st.w.clone().divideScalar(wl), wl * dt)).normalize();
-  st.vs = st.vel.y;
+  st.q.setFromEuler(new THREE.Euler(-p.pitch,p.heading,p.bank,'YXZ'));
+  st.vel.set(Math.sin(p.track)*result.flat,result.vertical,Math.cos(p.track)*result.flat).add(WIND);
+  st.pos.addScaledVector(st.vel,dt);st.vs=st.vel.y;
+  fwd.set(0,0,1).applyQuaternion(st.q);up.set(0,1,0).applyQuaternion(st.q);left.set(1,0,0).applyQuaternion(st.q);
+  // Re-sample at the predicted position so correct runway/shore heights are used.
+  if(st.agl<100){g=groundAt(st.pos.x,st.pos.z,st.pos.y+3);surfY=g.y;st.surfWater=g.water;st.surface=g.surface;H=g.water?ac.waterH:belly?ac.bellyProfile.height:ac.gearH;}
+  st.agl=Math.max(0,st.pos.y-H-surfY);
   // A low wing can strike before the wheels. Only charge once per scrape.
   const tip=new THREE.Vector3((left.y>0?-1:1)*s.span*.48,0,0).applyQuaternion(st.q);
   const clearance=st.pos.y-surfY+tip.y;
@@ -2018,16 +1921,16 @@ function driveStep(dt, inp) {
 
 // ------------------------------------------------------------------ cameras
 const view = { mode: 'chase', yaw: 0, pitch: 0.15, dist: 30, zoom: 1 };
-const ZOOMS = m => m !== 'chase' && m !== 'paint';   // chase pinches the distance instead
+const ZOOMS = m => !['chase','fixed','orbit','paint'].includes(m);   // chase pinches the distance instead
 let seated = null, lookInvert = store.get('lookInvert', false);     // { P, s, back } while sitting
 const flying = () => CAMS.includes(view.mode);
-const CAMS = ['chase', 'cockpit', 'wing', 'tail', 'flyby', 'tower'];
+const CAMS = ['chase','fixed','cockpit','wing','tail','belly','orbit','flyby','tower'];
 const flyby = { pos: new THREE.Vector3(), set: false };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-const chase = { hd: null, for: null, last: new THREE.Vector3(), floor: -10 };
+const chase = { hd: null, for: null, last: new THREE.Vector3(), floor: -10,heave:null };
 function cameraShake() {   // a gentle rumble on the runway and buffet near the stall: cockpit only, slow enough for 60 frames a second
-  if (!flying() || view.mode !== 'cockpit') return;
-  const gs = Math.hypot(st.vel.x, st.vel.z), amp = (st.buffet || 0) * 0.008 + (st.ground ? Math.min(1, gs / 70) * 0.0012 : 0);
+  if (!flying() || (view.mode !== 'cockpit'&&!st.speedBuffet)) return;
+  const gs = Math.hypot(st.vel.x, st.vel.z), amp = (st.buffet || 0) * 0.008+(st.speedBuffet||0)*.006 + (st.ground ? Math.min(1, gs / 70) * 0.0012 : 0);
   if (amp < 1e-4) return; const t = st.t || 0;
   camera.rotateX(Math.sin(t * 11.3) * amp + Math.sin(t * 7.1) * amp * 0.5); camera.rotateZ(Math.sin(t * 9.4) * amp * 0.6);
 }
@@ -2072,6 +1975,12 @@ function updateCamera0(dt) {
     camera.quaternion.copy(q); camera.fov = 68; camera.near = 0.05; camera.updateProjectionMatrix(); return;
   }
   camera.near = flightNear(view.mode, view.dist, st.agl);
+  if(view.mode==='fixed'||view.mode==='belly'){
+    const fixed=view.mode==='fixed',local=new THREE.Vector3(0,fixed?view.dist*.22:-ac.gearH*.65,fixed?-view.dist:ac.noseZ*.1);
+    camera.position.copy(local).applyQuaternion(r.quaternion).add(r.position);camera.position.y=Math.max(camera.position.y,groundAt(camera.position.x,camera.position.z,camera.position.y+5).y+.3);
+    camera.up.set(0,1,0).applyQuaternion(r.quaternion);
+    camera.lookAt(new THREE.Vector3(0,0,fixed?0:ac.noseZ+8).applyQuaternion(r.quaternion).add(r.position));camera.up.set(0,1,0);camera.fov=fixed?52:65;camera.updateProjectionMatrix();return;
+  }
   if (view.mode === 'wing' || view.mode === 'tail') {   // fixed to the plane
     if (!ac.wingBox) { const inv = new THREE.Matrix4().copy(r.matrixWorld).invert(), b = new THREE.Box3(), all = new THREE.Box3();
       r.traverse(o => { if (!o.isMesh || o.userData.fx) return; let n = o, w = false; while (n && n !== r) { if (/^Wing/.test(n.name)) w = true; n = n.parent; }
@@ -2102,10 +2011,11 @@ function updateCamera0(dt) {
   }
   // chase: fixed to the plane (so it never shakes on screen); only the swing round behind it is smoothed. Drag to orbit, pinch to zoom
   const f = tv.set(0, 0, 1).applyQuaternion(r.quaternion), hdT = Math.atan2(f.x, f.z);
-  if (chase.hd === null || chase.for !== ac || chase.last.distanceToSquared(r.position) > 2500) { chase.hd = hdT; chase.for = ac; }
-  chase.hd += Math.atan2(Math.sin(hdT - chase.hd), Math.cos(hdT - chase.hd)) * (1 - Math.exp(-3 * dt)); chase.last.copy(r.position);
-  const hd = chase.hd + view.yaw, el = 0.075 + view.pitch * 0.72;
+  if (chase.hd === null || chase.for !== ac || chase.last.distanceToSquared(r.position) > 2500) { chase.hd = hdT; chase.for = ac;chase.heave=r.position.y;chase.floor=-10; }
+  chase.hd += Math.atan2(Math.sin(hdT - chase.hd), Math.cos(hdT - chase.hd)) * frameEase(PHYS.chaseTurn,dt); chase.last.copy(r.position);
+  const hd = (view.mode==='orbit'?view.yaw:chase.hd+view.yaw), el = 0.075 + view.pitch * 0.72;
   camPos.set(-Math.sin(hd) * Math.cos(el), Math.sin(el), -Math.cos(hd) * Math.cos(el)).multiplyScalar(view.dist).add(r.position);
+  if(view.mode==='chase'){chase.heave+=(r.position.y-chase.heave)*frameEase(PHYS.chaseHeight,dt);camPos.y+=Math.max(-view.dist*.2,Math.min(view.dist*.2,chase.heave-r.position.y));}
   const gy = groundAt(camPos.x, camPos.z, camPos.y + 5).y; chase.floor += ((gy + 1.5) - chase.floor) * (1 - Math.exp(-8 * dt));
   if (camPos.y < chase.floor) camPos.y = chase.floor;
   camera.position.copy(camPos); camLook.copy(r.position); camLook.y += ac.spec.span * 0.027; camLook.addScaledVector(f,Math.min(ac.spec.span*.09,st.vel.length()*.016)); camera.lookAt(camLook);
@@ -2249,8 +2159,9 @@ function showControls(mode) {
   document.body.dataset.playMode=mode;
   if (MAP) MAP.setMini(mode === 'fly');
   const fly = mode === 'fly';
+  window.resetFlightStick?.();const float=fly&&TOUCH&&floatingStick;document.body.classList.toggle('floating-flight-stick',float);$('flightStickZone').hidden=!float;
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
-  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'rudder'].forEach(id => $(id).hidden = !fly);
+  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'bSpoil', 'rudder'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
   ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive'); $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
@@ -2263,8 +2174,8 @@ function showControls(mode) {
   $('act').hidden = !(mode === 'walk' || mode === 'seat'); actKey = '';
   $('hud').hidden = !fly; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
 }
-$('menuBtn').onclick = () => { $('resume').textContent='Back to the game'; $('menu').hidden = false; renderMenu(); };
-$('resume').onclick = () => $('menu').hidden = true;
+$('menuBtn').onclick = () => { window.resetFlightStick?.();input.keys={};input.rud=0;Object.assign(flightInputFiltered,{x:0,y:0,rud:0});st.brake=false;$('resume').textContent='Back to the game'; $('menu').hidden = false; renderMenu(); };
+$('resume').onclick = () => {input.keys={};window.resetFlightStick?.();$('menu').hidden=true;};
 $('mapBtn').onclick = () => MAP && MAP.open();
 const openMissions = async () => { if (!MISSIONS) { toast('Still loading the world\u2026', 1500); await allReady; } $('menu').hidden = true; MISSIONS && MISSIONS.open(); };
 $('missionsBtn').onclick = openMissions; $('missionsBtn2').onclick = openMissions;
@@ -2340,6 +2251,10 @@ $('replayBtn').onclick=startReplay;$('replayExit').onclick=stopReplay;
 $('replayPlay').onclick=()=>{if(!replay)return;if(replay.t>=replay.duration)replay.t=0;replay.playing=!replay.playing;$('replayPlay').textContent=replay.playing?'Pause':'Play';};
 $('replaySeek').oninput=()=>{if(replay){replay.t=+$('replaySeek').value;replay.playing=false;replay.tower=null;$('replayPlay').textContent='Play';}};
 $('replayCam').onchange=()=>{if(replay)replay.tower=null;};
+$('phaseDebug').hidden=new URLSearchParams(location.search).get('debug')!=='1';
+$('debugPose').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first.');const speed=Math.max(30,Math.min(600,Number($('debugSpeed').value)||130))/KT,h=Math.max(30,Math.min(30000,Number($('debugHeight').value)||2000))/FT;
+ const g=groundAt(st.pos.x,st.pos.z);st.pos.y=g.y+h+ac.gearH;st.q.setFromEuler(new THREE.Euler(0,st.yaw,0,'YXZ'));st.vel.set(0,0,speed).applyQuaternion(st.q);st.w.set(0,0,0);st.ground=false;st.ap=false;st.app=null;st.thHold=undefined;st.overspeed=0;setGear(false,true);$('menu').hidden=true;};
+$('debugBreak').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first.');damagePart(ac,$('debugPart').value,1,st.vel);$('menu').hidden=true;};
 function renderMenu() {
   setupFlightHistory();
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
@@ -2355,7 +2270,7 @@ function renderMenu() {
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   $('optAB').textContent = 'Autobrake: ' + ['OFF', 'LOW', 'MEDIUM', 'MAX'][st.autobrake || 0]; $('optAB').setAttribute('aria-pressed', !!st.autobrake);
   document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
-  $('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
+  $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
 $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
@@ -2410,6 +2325,7 @@ $('feelChips').onclick = e => {
   const b = e.target.closest('[data-feel]'); if (!b) return;
   controlFeel = b.dataset.feel; store.set('controlFeel', controlFeel); renderMenu();
 };
+$('optFloating').onclick=()=>{floatingStick=!floatingStick;store.set('floatingStick',floatingStick);if(flying()&&started)showControls('fly');renderMenu();};
 $('optAssist').onclick = () => { assist = !assist; store.set('assist', assist); renderMenu(); };
 $('optInvert').onclick = () => { invert = !invert; store.set('invert', invert); renderMenu(); if (flying()) showControls('fly'); };
 $('optShadows').onclick = () => {
@@ -2421,10 +2337,11 @@ const holdBtn = (el, on) => { el.addEventListener('pointerdown', e => { e.preven
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { on(false); el.classList.remove('on'); })); };
 holdBtn($('bBrake'), v => st.brake = v);
 $('bRev').onclick = () => { if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
+$('bSpoil').onclick=()=>{if(!ac||st.crashed)return;st.speedbrake=!st.speedbrake;$('bSpoil').classList.toggle('on',st.speedbrake);if(!$('swPanel').hidden)renderSwitches();};
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
 $('bGear').onclick = () => { if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair');  if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
-$('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = view.mode === 'chase' ? 0.15 : 0;
-  flyby.set = false; toast({ chase: 'Chase camera', cockpit: 'Cockpit', wing: 'Wing view', tail: 'Tail camera', flyby: 'Fly-by camera', tower: 'Control tower' }[view.mode], 900); };
+$('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = ['chase','fixed','orbit'].includes(view.mode) ? 0.15 : 0;
+  flyby.set = false; toast({ chase: 'Chase camera',fixed:'Fixed chase',orbit:'Orbit camera',belly:'Belly camera', cockpit: 'Cockpit', wing: 'Wing view', tail: 'Tail camera', flyby: 'Fly-by camera', tower: 'Control tower' }[view.mode], 900); };
 
 
 // ---- cockpit switch panel: engines, lights, seatbelt sign, parking brake, wipers
@@ -2659,7 +2576,7 @@ window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () =
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
 window.__sim = { scene, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
-  run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * 120 && !st.crashed; k++) physics(1 / 120, i);
+  run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
     return { kt: +(st.vel.length() * KT).toFixed(1), altFt: Math.round((st.pos.y - WATER_Y) * FT), hdg: Math.round(h), aglFt: Math.round(st.agl * FT), vsFpm: Math.round(st.vel.y * 196.85), pitch: +(Math.asin(fwd.y) / D2R).toFixed(1), ground: st.ground, crashed: st.crashed, ap: st.ap, thr: +st.thr.toFixed(2) }; },
@@ -2667,8 +2584,8 @@ window.__sim = { scene, st, view, planes, damagePart,repairAircraft, get car() {
 
 // ------------------------------------------------------------------ main loop
 const clock = new THREE.Clock(); let acc = 0, bgFrame = 0;
-// physics runs in fixed 1/120 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
-const STEP = 1 / (TOUCH?60:120), prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
+// physics runs in fixed 1/60 s steps; each frame draws the plane between the last two steps so motion is smooth at any frame rate
+const STEP = 1 / STEP_HZ, prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(); let prevFor = null;
 function hud() {
   const spd = st.crashed ? (impactMotion?.vel.length()||0)*KT : (st.ias ?? st.vel.length()) * KT, vs = st.crashed ? (impactMotion?.vel.y||0) : st.vs;   // after a crash the gauges drop to zero instead of freezing
   $('hSpd').textContent = Math.round(spd); $('hAgl').textContent = Math.round(st.agl * FT);
@@ -2683,10 +2600,10 @@ function hud() {
     .map(([k,v])=>k.replace(/([LR])$/, ' $1').toUpperCase()+'  '+(v>=1?'FAILED':Math.floor(v*100)+'% DMG')).join('\n');
   $('faults').hidden=!faults;
   if($('faults').textContent!==faults)$('faults').textContent=faults;
-  $('warn').style.display = st.stall && !st.ground ? 'block' : (st.agl < 150 && !st.gear && !(ac.spec.sea&&st.surfWater) && !st.ground && st.vs < 0 ? 'block' : 'none');
-  $('warn').textContent = st.stall ? 'STALL - push the stick and add power' : 'GEAR UP - tap GEAR';
+  $('warn').style.display = (st.stall && !st.ground || st.speedWarning&&!st.ground) ? 'block' : (st.agl < 150 && !st.gear && !(ac.spec.sea&&st.surfWater) && !st.ground && st.vs < 0 ? 'block' : 'none');
+  $('warn').textContent = st.stall ? 'STALL - push the stick and add power' : st.speedWarning || 'GEAR UP - tap GEAR';
   $('thrFill').style.height = `calc(${st.thr * 100}% - ${st.thr * 12}px)`; $('thrHandle').style.bottom = `calc(${st.thr * 100}% - ${st.thr * 24}px)`;
-  $('bFlaps').classList.toggle('on', st.flaps > 0); $('bGear').classList.toggle('on', !st.gear); $('bAP').classList.toggle('ap', st.ap);
+  $('bSpoil').classList.toggle('on',!!st.speedbrake);$('bFlaps').classList.toggle('on', st.flaps > 0); $('bGear').classList.toggle('on', !st.gear); $('bAP').classList.toggle('ap', st.ap);
   $('ap').hidden = !st.ap;
   if (fx) { const e = fx.env; $('hWindV').textContent = e.windKt ? String(e.windFrom).padStart(3, '0') + '/' + e.windKt : 'Calm'; }
   if (st.ap) { $('apMode').textContent = st.app ? st.app.mode : (st.apNav ? 'NAV ' : 'HDG ') + ' ALT  SPD'; $('apVs').textContent = st.apVsSel || 1500; $('apApp').classList.toggle('on', !!st.app); }
@@ -2723,6 +2640,7 @@ function frame(ts) {
   if(!AR.due(ts,target))return;
   const dt = frameDt(ts);
   if(replay){renderReplay(dt);renderer.render(scene,camera);return;}
+  if(started&&!$('menu').hidden){acc=0;renderer.render(scene,camera);return;}
   if (started) {
     const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };

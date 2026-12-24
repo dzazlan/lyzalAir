@@ -39,6 +39,6 @@ assert.ok(pos.y>.2,'inverted fuselage supported '+pos.y);
 assert.ok(wreck.vel.length()<1);
 const html=fs.readFileSync('index.html','utf8'),traffic=fs.readFileSync('traffic.js','utf8');
 for(const bad of ['structural.js','deformStructure','restoreStructure','structuralOriginal','damageBent','cabinSource','softFrame'])assert.ok(!html.includes(bad)&&!traffic.includes(bad),bad);
-for(const good of ['createRigidDebris','stepRigidDebris','restoreRigidParts','impulseAt','wingFailed','propStrikes','replayKey'])assert.ok(html.includes(good),good);
-assert.equal(JSON.parse(fs.readFileSync('release.json','utf8')).version,'6.6.0');
+for(const good of ['createRigidDebris','stepRigidDebris','restoreRigidParts','impulseAt','lostWing','propStrikes','replayKey'])assert.ok(html.includes(good),good);
+assert.ok(parseFloat(JSON.parse(fs.readFileSync('release.json','utf8')).version)>=6.6);
 console.log('v6.6 rigid geometry identity, selective failure, angular momentum, rotating debris contact, repair, inverted wreck, and eliminated soft mesh paths passed.');

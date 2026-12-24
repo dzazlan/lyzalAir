@@ -1,3 +1,11 @@
+## v7.0.0 — Phase 1: replaced flight handling and controls
+
+The active flight integrator is now the supplied brief's arcade-realistic speed/lift/climb model, adapted in `handling.js` to LyzalAir's aircraft, wind, damage, ground contacts and existing autopilot. The older force-based integrator is no longer active. Fixed 60 Hz simulation, progressive throttle spool, airplane-specific speed envelopes, stall recovery, delayed flight path, load-limited climb, overspeed warnings and tail failure, and physically significant wing loss are all part of the new model. Clean-level game speed targets are design values rather than certified aircraft data.
+
+Touch flight defaults to a floating left-thumb stick, with a fixed-stick option in Settings. Smooth and Gentle use curved inputs; Direct stays linear. Flight keyboard: arrows steer/pitch, A/D rudder, W/S throttle, F/V flaps, G gear, B brake, X spoilers, R reverse and C camera. Walking and driving retain WASD. Added direct spoiler button, fixed chase, orbit and belly cameras; settings pause the simulation. Open with `?debug=1` to reveal speed/height and component-break controls. Use the existing time-of-day buttons and performance monitor. Start-fire debugging is reserved for Phase 6.
+
+Test: `node v70.test.mjs` exercises the actual integrator without rendering. ATR takeoff was 209 km/h, 22.5 s, 679 m; clean-level cruise 570 km/h; released bank below 1° after six seconds; stall/recovery and diving impact passed. Real browser and iPad hardware tests remain outstanding. Terrain, water, lighting, aircraft geometry, crash-system replacement, fire and sound are subsequent phases.
+
 # Lyzal Air Flight Sim
 
 A Maldives flight simulator for iPad and desktop browsers, starting at Velana International Airport, built to real scale.

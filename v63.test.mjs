@@ -58,6 +58,6 @@ rec.clear();assert.equal(rec.snapshot().length,0);
 const html=fs.readFileSync('index.html','utf8');
 for(const id of ['replayBtn','replayExit','replaySeek','replayCam','repairParked','damageReport','trimUp','trimDown'])assert.match(html,new RegExp('id="'+id+'"'));
 assert.match(html,/trails.update\(ac,st,dt\)/);assert.match(html,/recorder.add\(ac,debris,dt\)/);assert.match(html,/CAMS.includes\(view.mode\)/);
-assert.match(html,/st.speedbrake\?\.11:0/);assert.match(html,/vehicle.impactVelocity/);
+assert.match(html,/spoiler:st.speedbrake\?1:0/);assert.match(html,/vehicle.impactVelocity/);
 const version=JSON.parse(fs.readFileSync('release.json','utf8')).version.split('.').map(Number);assert.ok(version[0]>6||version[0]===6&&version[1]>=3);
 console.log('v6.3: rigid separation, paint and source index preservation, intact AI clones, breakaway, bounded marks and 180 s replay, collision-enabled highland and bounded ocean grid passed.');

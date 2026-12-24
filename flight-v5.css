@@ -53,3 +53,10 @@ body[data-play-mode] #toast{border-radius:10px;font:600 20px Barlow,system-ui,sa
  body[data-play-mode] #stick{width:112px;height:112px;}
  body[data-play-mode] #thr{height:180px;}
 }
+
+/* Floating flight input only; walk, drive and desktop stick stay fixed. */
+#flightStickZone{position:fixed;left:0;bottom:90px;width:43vw;height:50vh;z-index:4;touch-action:none;}
+#flightStickZone[hidden]{display:none!important}
+body.floating-flight-stick #stick:not(.thumb-active){opacity:0;pointer-events:none}
+body.floating-flight-stick #stick.thumb-active{opacity:1;pointer-events:none}
+#phaseDebug input{max-width:100px;padding:8px;border-radius:6px}

@@ -1,7 +1,7 @@
 // Visual-only adapter for the authorised Kandu assets already in this repository.
 // No Kandu controller, audio, UI, simulation loop, or renderer is imported.
 import {file} from '../pack.js';
-const BASE='../', textures=new Map();
+const BASE=new URL('../',import.meta.url).href, textures=new Map();
 export function packedTexture(T,path,{repeat=false,color=true,max=512}={}){
  const key=path+':'+repeat+':'+color+':'+max;
  if(textures.has(key))return textures.get(key);
@@ -56,7 +56,7 @@ const PIVOTS={ailL:'Aileron_L_Pivot',ailR:'Aileron_R_Pivot',flapL:'Flap_L_Pivot'
 export async function loadKanduSeaplane(T,onProgress=()=>{}){
  onProgress(.05);
  const [meta,blob,a,b,liv]=await Promise.all([
-  fetch('../assets/plane/plane.json').then(r=>{if(!r.ok)throw Error('Kandu metadata');return r.json();}),
+  fetch(new URL('assets/plane/plane.json',BASE)).then(r=>{if(!r.ok)throw Error('Kandu metadata');return r.json();}),
   file('assets/plane/plane.bin',BASE),
   packedTexture(T,'assets/plane/a_col1.webp',{max:1024}),
   packedTexture(T,'assets/plane/b_col1.webp',{max:1024}),

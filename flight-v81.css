@@ -1,0 +1,40 @@
+/* 8.1: landing guide, crash card, and bigger controls for an iPad held in two hands. */
+#landingHelp{position:fixed;z-index:6;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 84px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 18px 9px 10px;border-radius:14px;background:rgba(10,26,35,.8);border:1px solid rgba(255,255,255,.2);color:#fff;font-family:Barlow,system-ui,sans-serif;pointer-events:none;width:max-content;max-width:min(470px,calc(100vw - 32px))}
+#landingHelp[hidden],body.replaying #landingHelp{display:none}
+.lhDial{position:relative;flex:none;width:76px;height:76px;border-radius:50%;background:#13303c;border:2px solid rgba(255,255,255,.35);overflow:hidden}
+.lhDial i{position:absolute;background:#ffcf5a;border-radius:2px;transition:transform .15s linear}
+.lhH{left:8px;right:8px;top:50%;height:4px;margin-top:-2px}.lhV{top:8px;bottom:8px;left:50%;width:4px;margin-left:-2px}
+.lhDial b{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff}
+#landingHelp small{display:block;font-size:13px;font-weight:600;line-height:1.3;color:#c4d6dc}
+#landingHelp strong{display:block;font-size:20px;font-weight:700;line-height:1.2}
+#landingHelp[data-level=good] i{background:#6fe39b}
+#landingHelp[data-level=warn]{background:rgba(163,50,38,.93)}#landingHelp[data-level=warn] i{background:#fff}
+.crashCard{position:fixed;z-index:15;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border-radius:18px;background:#f7f5ee;color:#172d3b;box-shadow:0 14px 40px #02152299;font-family:system-ui,sans-serif;touch-action:pan-y}
+.crashCard[hidden]{display:none}.crashCard h2{margin:0 0 6px;font:850 27px/1.1 system-ui,sans-serif;letter-spacing:-.6px}.crashCard p{margin:0;font:550 16px/1.4 system-ui,sans-serif;color:#48626f}
+.crashCard ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:14px 0 0;padding:0}.crashCard li{background:#fbe9c6;color:#6b4a07;border-radius:8px;padding:6px 10px;font:700 14px system-ui,sans-serif}.crashCard li.broken{background:#f3d9d2;color:#8c2a18}
+.crashActions{display:grid;gap:9px;margin-top:18px}.crashActions button{min-height:52px;border-radius:12px;background:#e1ece9;color:#25414a;font:750 17px system-ui,sans-serif}.crashActions button.main{background:#f8c744;color:#152d3d;border-bottom:4px solid #cb9220}.crashActions button[hidden]{display:none}.crashActions button:disabled{opacity:.55}
+@media(max-height:550px){#landingHelp{top:calc(max(8px,env(safe-area-inset-top)) + 58px);padding:5px 12px 5px 6px;gap:9px}.lhDial{width:52px;height:52px}#landingHelp strong{font-size:16px}.crashCard{padding:14px 18px}.crashActions{grid-template-columns:1fr 1fr;margin-top:12px}.crashCard ul{margin-top:9px}}
+@media(max-width:720px) and (orientation:portrait){#landingHelp{top:calc(max(8px,env(safe-area-inset-top)) + 236px)}#landingHelp strong{font-size:17px}}
+@media(pointer:coarse) and (min-width:744px) and (min-height:700px){
+ body[data-play-mode] #stick{width:180px;height:180px}
+ body[data-play-mode] #knob{width:78px;height:78px;margin:-39px 0 0 -39px}
+ body[data-play-mode] #rudder{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 14px);width:220px;height:62px;border-radius:31px}
+ body[data-play-mode] #rKnob{width:74px;height:48px;margin:-24px 0 0 -37px;border-radius:24px}
+ body[data-play-mode] #rudder:not([hidden]) ~ #stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 116px)}
+ body[data-play-mode] #right{gap:12px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 14px)}
+ body[data-play-mode] #btns{grid-template-columns:repeat(2,94px);gap:8px}
+ body[data-play-mode] #btns button{height:58px;border-radius:12px;font-size:16px}
+ body[data-play-mode] #thr{width:78px;height:310px;border-radius:18px}
+ body[data-play-mode] #thrHandle{height:36px;border-radius:10px}
+ body[data-play-mode] #menuBtn,body[data-play-mode] #mapBtn{height:52px;font-size:16px;padding:0 16px}
+ body[data-play-mode] #mute{width:60px;height:52px}
+ body[data-play-mode] #mapBtn{left:calc(max(10px,env(safe-area-inset-left)) + 88px)}
+ body[data-play-mode] #miniMap{top:calc(max(10px,env(safe-area-inset-top)) + 58px)!important}
+ body[data-play-mode] #rudder span,body[data-play-mode] #stick span,body[data-play-mode] #thr span{font-size:13px}
+ #flightStickZone{bottom:96px;height:56vh}
+ body[data-play-mode] #hud{max-width:calc(100vw - 370px)}
+}
+@media(pointer:coarse) and (min-width:744px) and (max-width:900px) and (min-height:700px){
+ body[data-play-mode] #hud{top:calc(max(8px,env(safe-area-inset-top)) + 60px);max-width:calc(100vw - 250px)}
+ body[data-play-mode] #warn{top:calc(max(8px,env(safe-area-inset-top)) + 152px)}
+}

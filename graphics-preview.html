@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.2.0 preview</title>
+<title>Lyzal Air Flight Sim · v9.2.1 preview</title>
 <base href="./classic/">
+<!-- Preview only: every classic module and loader shares the Kandu runtime. -->
+<script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
 <link rel="apple-touch-icon" href="../lyzal/icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lyzal Air">
@@ -201,7 +203,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.2.0</span> PREVIEW</span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.2.1</span> PREVIEW</span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button><a href="../?v=9.1.1" style="font:600 12px system-ui;color:#25555c">Stable release</a></div>
     </header>
     <div class="launch-scroll">
@@ -282,7 +284,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="menu-update.js?v=9.2.0"></script>
+<script src="menu-update.js?v=9.2.1"></script>
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -316,9 +318,9 @@ import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './kandu-map.js?v=9.2.0';
-import { createKanduRenderer } from './kandu-render.js?v=9.2.0';
-import { initMissions } from './kandu-missions.js?v=9.2.0';
+import { initMap } from './kandu-map.js?v=9.2.1';
+import { createKanduRenderer } from './kandu-render.js?v=9.2.1';
+import { initMissions } from './kandu-missions.js?v=9.2.1';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.1';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
@@ -385,7 +387,7 @@ const canvas = $('c');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>1;
 const EXTRA_FLEET_LIMIT=TOUCH?4:8;
 document.getElementById('loadStage').textContent='Preparing satellite scenery';
-let kandu;try{kandu=await createKanduRenderer(canvas);}catch(error){document.getElementById('bootMsg').hidden=false;document.getElementById('bootMsg').textContent='The satellite graphics could not start on this browser. Use the stable release or try again.';throw error;}
+let kandu;try{kandu=await createKanduRenderer(canvas);}catch(error){window.__lzShow('Preview graphics setup: '+(error?.message||String(error))+' — use the stable release if this persists.');throw error;}
 const renderer=kandu.renderer;
 window.__KANDU_GRAPHICS=kandu;   // iPads: a little softer, much lighter on memory
 let contextLost = false, renderFailed=false, restoredCount=0;
@@ -395,7 +397,17 @@ const recoveryCard=document.createElement('div'), recoveryText=document.createEl
 recoveryReload.textContent='Reload game';recoveryReload.style.cssText='padding:14px 24px;border:0;border-radius:12px;background:#f7fafc;color:#123c50;font:700 18px system-ui';
 recoveryReload.onclick=()=>location.reload();recoveryCard.append(recoveryText,recoveryReload);recovery.append(recoveryCard);document.body.append(recovery);
 function showRecovery(message){recoveryText.textContent=message;recovery.style.display='flex';}
-function hideRecovery(){recovery.style.display='none';}
+const recoveryDetails=document.createElement('pre');
+recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height:28vh;overflow:auto;white-space:pre-wrap;text-align:left;font:13px ui-monospace,monospace;color:#d4e9f2;user-select:text;-webkit-user-select:text';
+const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../?v=9.1.1',document.baseURI);recoveryStable.textContent='Open stable release';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
+recoveryCard.append(recoveryDetails,recoveryStable);
+function reportPreviewError(stage,e){
+ const diagnostic='v9.2.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
+ showRecovery('Preview stopped. You can reload or return to the stable release.');
+ recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
+}
+function hideRecovery(){recoveryDetails.style.display='none';recovery.style.display='none';}
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();contextLost=true;
   try{store.set('lastGraphicsLoss',{phase:st?.ground?'ground':'air',plane:ac?.id||null,at:Date.now()});}catch{store.set('lastGraphicsLoss',{at:Date.now()});}
@@ -2699,10 +2711,11 @@ $('inspectFleet').onclick=async()=>{
 };
 function frame(ts) {
   requestAnimationFrame(frame);
-  if(document.hidden||contextLost||renderFailed)return;
+  if(document.hidden||contextLost||renderFailed||!loadReady)return;
   try{
   ts=ts||performance.now();
   if(hangar){if(hangar.draw(renderer))return;hangar=null;}
+  if(!started)return;
   const target=started?Math.min(30,AR.target(targetFPS(GFX[gfxLevel]||GFX.medium,TOUCH),TOUCH)):15;
   if(!AR.due(ts,target))return;
   const dt = frameDt(ts);
@@ -2784,7 +2797,7 @@ function frame(ts) {
   renderer.shadowMap.autoUpdate = false;
   if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
   renderKandu(dt);
-  }catch(e){renderFailed=true;console.error("Game frame stopped",e);showRecovery("The game encountered an error. Reload to restart.");}
+  }catch(e){renderFailed=true;reportPreviewError("Frame",e);}
 }
 renderStart(); frame();
 // load the airport, then every plane, behind the start menu
@@ -2846,7 +2859,7 @@ const allReady = (async () => {
   catch (e) { console.error('paint', e); }
   OBSTACLES.refresh(); applyGfx(); loadReady = true; renderStart(); prog(1);
 })();
-allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; console.error(e); toast('Could not load the airport: ' + e.message, 5000); });
+allReady.catch(e => { $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; reportPreviewError('World loading',e); });
 </script>
 
 </body>

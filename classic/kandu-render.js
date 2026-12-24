@@ -26,7 +26,7 @@ export async function createKanduRenderer(canvas){
  // Do not wait forever for the streamed tiles. Their normal update continues.
  const pending=Promise.allSettled(ctx.load.list);
  await Promise.race([pending,new Promise(r=>setTimeout(r,18000))]);
- ctx.chart.fill(ctx.view.X,ctx.view.Z).catch(e=>console.warn('Kandu chart',e));
+ // Tile streaming advances in the single render loop, not concurrently with classic aircraft loading.
  const renderer=ctx.renderer;
  let cloud=null,lastTier=0,lastScale=1,drawn=0;
  const scratch={};
@@ -41,10 +41,11 @@ export async function createKanduRenderer(canvas){
    ctx.game.phase=started?'flight':'menu';
    if(flight){const a=toKandu(flight.pos.x,flight.pos.y,flight.pos.z,datum);Object.assign(ctx.ac,a);ctx.ac.v.copy(flight.vel);ctx.ac.q.copy(flight.q);ctx.ac.hdg=flight.yaw||0;ctx.ac.onWater=false;ctx.focus.X=a.X;ctx.focus.Y=a.Y;ctx.focus.Z=a.Z;}
    else {ctx.focus.X=p.X;ctx.focus.Y=p.Y;ctx.focus.Z=p.Z;}
-   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;const next={clear:'clear',few:'fair',scattered:'fair',broken:'cloudy'}[env.clouds]||'fair';if(next!==cloud){cloud=next;if(ctx.m.sky.presets?.includes(next))ctx.m.sky.set(next);}}
+   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;const next={clear:'clear',few:'fair',scattered:'fair',broken:'cloudy'}[env.clouds]||'fair';if(next!==cloud){cloud=next;if(typeof ctx.m.sky.set==='function' && (Array.isArray(ctx.m.sky.presets)?ctx.m.sky.presets.includes(next):!!ctx.m.sky.presets?.[next]))ctx.m.sky.set(next);}}
    renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;
    ctx.time+=Math.min(.05,Math.max(0,dt||0));ctx.U.uTime.value=ctx.time%3600;
-   ctx.m.sky.update(dt);ctx.place();ctx.chart.update();ctx.m.sea.update(dt);ctx.m.isles.update(dt);ctx.m.velana.update(dt);
+   const stage=(name,fn)=>{try{return fn();}catch(e){throw new Error('Kandu '+name+': '+(e?.message||String(e)),{cause:e});}};
+   stage('sky',()=>ctx.m.sky.update(dt));stage('camera',()=>ctx.place());stage('terrain',()=>ctx.chart.update());stage('sea',()=>ctx.m.sea.update(dt));stage('islands',()=>ctx.m.isles.update(dt));stage('airport',()=>ctx.m.velana.update(dt));
    if(ctx.m.velana.hall)ctx.m.velana.hall.visible=false;
    // Reparent for this draw only; restore classic world matrices before any
    // flight physics, raycasts, input, terminal animation or camera calculations.
@@ -54,7 +55,7 @@ export async function createKanduRenderer(canvas){
     scene.position.set(datum.X-ctx.org.X,datum.Y,datum.Z-ctx.org.Z);
     ctx.scene.add(scene);scene.updateMatrixWorld(true);
     renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;
-    ctx.render(dt);drawn++;
+    stage('draw',()=>ctx.render(dt));drawn++;
    }finally{
     ctx.scene.remove(scene);if(oldParent)oldParent.add(scene);scene.position.copy(oldPosition);scene.updateMatrixWorld(true);
     for(const [o,v]of saved)o.visible=v;

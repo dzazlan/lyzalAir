@@ -145,6 +145,9 @@ void main(){vec3 D=normalize(vB-uCam);if(D.y>-.002)discard;vec2 p=uCam.xz-D.xz*(
 export const SURF_FS=/*glsl*/`
 uniform sampler2D uWak;uniform vec4 uWkW;      // wakes round the camera: slope x,z, foam, calm. window: xy middle, z 1/width, w 1 when there are any
 uniform vec4 uFo;                              // whitecap share, streaks, swash time, swell period
+#ifdef MOWN
+uniform vec4 uMw[MOWN];uniform vec2 uMs[MOWN];   // mown strips: middle, direction | half length, half width
+#endif
 uniform vec4 uLd;                              // from where to where the ground under trees turns into the look of a closed canopy seen from afar
 const vec3 FOAM=vec3(.86,.89,.90);
 // lace: covers the share c of the area with the foam picture's pattern, at any distance
@@ -176,6 +179,11 @@ vec3 ground(Chart c,vec2 p,vec2 A,float fa,float dist,vec3 V,float wet,float edg
   vec3 bare=mix(sand,mix(sand*.8,C*1.05,.8),inl);
   // how much is green: the picture says how much, the pattern says where
   float v=sat((c.veg-.10)/.62)*smoothstep(2.5,7.,c.sd),l1=smoothstep(.5,5.,fa),k=mix(sat(.5+(v-rk.r)/mix(.10,1.,l1))*sat(v*20.),v,l1*.6);
+#ifdef MOWN
+  // short grass round the runways of the islands
+  {float m=0.;for(int i=0;i<MOWN;i++){vec2 q=p-uMw[i].xy;m=max(m,smoothstep(16.,0.,abs(dot(q,uMw[i].zw))-uMs[i].x)*smoothstep(16.,0.,abs(dot(q,vec2(-uMw[i].w,uMw[i].z)))-uMs[i].y));}
+   if(m>0.){float t=det(A*(1900./8192.),3).r;vec3 gr=mix(vec3(.052,.072,.024),vec3(.120,.112,.056),sat(n1*.8+rk.g*.6-.22))*(.72+.56*mix(.5,t,1.-smoothstep(.1,.8,fa)));k*=1.-m;bare=mix(bare,gr,m*smoothstep(5.,13.,c.sd+3.*(n1-.5)));}}
+#endif
   float far=smoothstep(uLd.x,uLd.y,dist);vec4 cr=det(A*(57./8192.),2);
   vec3 leaf=mix(vec3(.034,.058,.020),clamp(C,vec3(.015,.025,.008),vec3(.09,.10,.06)),.55);float hh=cr.r;
   vec3 crown=leaf*(.35+1.35*hh)*(.8+.4*n1);vec3 soil=mix(vec3(.115,.088,.055),leaf*1.25,.45+.4*rk.g)*(.40+.8*det(A*(2400./8192.),3).r);

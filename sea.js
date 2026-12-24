@@ -79,11 +79,13 @@ export async function make(ctx){
   // ---------- the mesh and its two materials
   const wk=wakes(ctx),uFan={value:new THREE.Vector4()},uFan2={value:new THREE.Vector4()},uBedR={value:new THREE.Vector4(100,180,1,1)},uGu={value:new THREE.Vector4()},uFo={value:new THREE.Vector4(0,0,0,10)},uLd={value:new THREE.Vector4(250,700,0,0)},uWak={value:null};
   const uni={uHb,uFan,uFan2,uExp:{value:exT},uExpW,uWv,uWa,uGrp,uRip,uRc,uRv,uDet:{value:detRT.texture},uCau,uBedR,uGu,uWak,uWkW:{value:wk.win},uFo,uLd};
+  const MOWN=ctx.mown?.length?4:0;if(MOWN){uni.uMw={value:Array.from({length:MOWN},()=>new THREE.Vector4(1e9,1e9,1,0))};uni.uMs={value:Array.from({length:MOWN},()=>new THREE.Vector2())}}
+  const mow=()=>{const v=ctx.view;ctx.mown.map(q=>[Math.hypot(q.X-v.X,q.Z-v.Z),q]).sort((a,b)=>a[0]-b[0]).slice(0,MOWN).forEach(([,q],i)=>{uni.uMw.value[i].set(q.X-ctx.org.X,q.Z-ctx.org.Z,q.ux,q.uz);uni.uMs.value[i].set(q.hl,q.hw)})};
   const surf=new THREE.Mesh(),bed=new THREE.Mesh();for(const[m,o]of[[bed,-8],[surf,-7]]){m.frustumCulled=false;m.renderOrder=o;ctx.scene.add(m)}let T=null,geo=null,bgeo=null;
   const build=()=>{T=TIERS[q()];geo?.dispose();bgeo?.dispose();surf.material.dispose?.();bed.material.dispose?.();const n=T.col,m=T.ring,p=new Float32Array((n+1)*(m+1)*3),ix=new Uint32Array(n*m*6);let k=0;
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){p[k++]=i/n;p[k++]=j/m;p[k++]=0}k=0;for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix[k++]=a;ix[k++]=a+1;ix[k++]=b;ix[k++]=a+1;ix[k++]=b+1;ix[k++]=b}
     const A=new THREE.BufferAttribute(p,3),I=new THREE.BufferAttribute(ix,1),mk=()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',A);g.setIndex(I);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);return g};geo=surf.geometry=mk();bgeo=bed.geometry=mk();
-    const D={TIER:q(),CAPS:T.caps};
+    const D={TIER:q(),CAPS:T.caps,...(MOWN?{MOWN}:{})};
     surf.material=ctx.mat({vs:G.WAVES+G.FAN_VS,fs:G.WAVES+G.SEA+G.SURF_FS,uniforms:uni,defines:D,side:THREE.DoubleSide,transparent:true,depthWrite:true,depthTest:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
     bed.material=ctx.mat({vs:G.WAVES+G.FAN_VS,fs:G.WAVES+G.SEA+G.BED_FS,uniforms:uni,defines:{...D,BED:1},side:THREE.DoubleSide,transparent:true,depthWrite:false,depthTest:true,blending:THREE.NoBlending});
     rip(T)};
@@ -107,6 +109,6 @@ export async function make(ctx){
     // debugging: how far height() is from what is drawn cannot be read from the card, but its parts can
     probe(X,Z,n=16,step=7){const rt=new THREE.WebGLRenderTarget(n,1,{type:THREE.FloatType,depthBuffer:false}),m=ctx.mat({vs:ctx.passVS,vlib:false,fs:G.WAVES+'uniform vec3 uQ;uniform sampler2D uExp;uniform vec4 uExpW;void main(){vec2 p=uQ.xy+vec2(floor(gl_FragCoord.x)*uQ.z,0.),sl;float l;Chart c=chart(p);vec2 e=texture(uExp,(p-uExpW.xy)*uExpW.z+.5).rg;float w=spotW(p+uOrg),a,b;gl_FragColor=vec4(seaWaves(p+uOrg,c.depth,c.sd,e,vec2(0.),vec2(0.),sl,l)+(w>0.?spot(p+uOrg,c.sd,w,a,b):0.),sl,c.sd);}',uniforms:{...uni,uQ:{value:new THREE.Vector3(X-ctx.org.X,Z-ctx.org.Z,step)}},depthTest:false,depthWrite:false});ctx.pass(m,rt);const b=new Float32Array(n*4);R.readRenderTargetPixels(rt,0,0,n,1,b);rt.dispose();m.dispose();return Array.from({length:n},(_,i)=>{const N=normal(X+i*step,Z);return[b[i*4],height(X+i*step,Z),b[i*4+1],-N.x/N.y,b[i*4+3]].map(v=>+v.toFixed(3))})},
     stats:()=>({hsw:aim.hsw,hss:aim.hss,amps:waves.map(w=>[+w.lam.toFixed(1),+w.amp.toFixed(3)]),ex:exSample(ctx.view.X,ctx.view.Z,{})}),
-    update(dt){stepWaves(dt);stepExp(dt);fan();wash(dt);const w=U.uWind.value,sp=w.z,s=ctx.time*.55;
+    update(dt){if(MOWN)mow();stepWaves(dt);stepExp(dt);fan();wash(dt);const w=U.uWind.value,sp=w.z,s=ctx.time*.55;
       const v=uGu.value,a=sp*.7*dt,b=sp*.9*dt;v.set(mod(v.x+w.x*a,B),mod(v.y+w.y*a,B),mod(v.z+w.x*b,B),mod(v.w+w.y*b,B));
       uFo.value.set(sp<3.5?0:Math.min(.10,3.84e-6*sp**3.41)*(1+U.uSea.value.w*.6),sst(10,19,sp),mod(s,TAU*400),clamp(7.5+U.uSea.value.x*1.6,7.5,12))}}}

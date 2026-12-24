@@ -17,8 +17,9 @@ export async function make(ctx){
   // ---------- tiles
   const tiles=new Map(),free=Array.from({length:SLOTS-1},(_,i)=>i),DYN=SLOTS-1;let asked=0,last=0,force=true;
   // what velana.js builds itself is left out: a 20 m picture of its ground goes to the worker with the tile
-  const claims=async(i,j)=>{const far=Math.abs(i+.5)>2||Math.abs(j+.5)>2,f=far?ctx.claims?.near(i*TILE,j*TILE,TILE):ctx.m.velana?.claims;if(!f)return null;   // ctx.claims: ground kept free elsewhere
-    const n=512,b=new Uint8Array(n*n);let any=false,t=performance.now();for(let z=0;z<n;z++){for(let x=0;x<n;x++)if(f(i*TILE+x*20+10,j*TILE+z*20+10)){b[z*n+x]=1;any=true}if(performance.now()-t>3){await new Promise(r=>setTimeout(r,8));t=performance.now()}}return any?b:null};
+  const claims=async(i,j)=>{const far=Math.abs(i+.5)>2||Math.abs(j+.5)>2;if(!far&&ctx.velanaReady)await ctx.velanaReady;   // or a quick start plants woods on the airport before it has said what is its own
+    const f=far?ctx.claims?.near(i*TILE,j*TILE,TILE):ctx.m.velana?.claims;if(!f)return null;   // ctx.claims: ground kept free elsewhere
+    const n=512,b=new Uint8Array(n*n);let any=false,t=performance.now();for(let z=0;z<n;z++){for(let x=0;x<n;x++){const v=+f(i*TILE+x*20+10,j*TILE+z*20+10);if(v){b[z*n+x]=v;any=true}}if(performance.now()-t>3){await new Promise(r=>setTimeout(r,8));t=performance.now()}}return any?b:null};
   // one mesh for the whole tile (seen from far), and one for each of its squares (near), all from the same buffers
   const mesh=(d,mt,g,cast)=>{if(!d)return null;const at={},A=(k,a,n,norm)=>at[k]=new THREE.BufferAttribute(a,n,norm),ix=new THREE.BufferAttribute(d.i,1),mk=(from,count,x,z,r)=>{const G=new THREE.BufferGeometry();for(const k in at)G.setAttribute(k,at[k]);G.setIndex(ix);G.setDrawRange(from,count);G.boundingSphere=new THREE.Sphere(new THREE.Vector3(x,2,z),r);const m=new THREE.Mesh(G,mt);m.matrixAutoUpdate=false;m.visible=false;g.add(m);return m};
     A('position',d.p,3);A('normal',d.n,4,true);A('uv',d.u,2);A('aT',d.t,4,true);A('aM',d.m,4);const all=mk(0,d.i.length,TILE/2,TILE/2,TILE*.8),part=[];for(let q=0;q<d.parts.length;q+=5){const m=mk(...d.parts.slice(q,q+5));ctx.flag(m,{cast,mirror:cast});part.push(m)}return{tris:d.i.length/3,show(on,near){all.visible=on&&!near;for(const m of part)m.visible=on&&near}}};

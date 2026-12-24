@@ -27,6 +27,7 @@ export function createSceneLight(ctx){
    const now=performance.now();refresh(now);
    const E=U.uSunE.value,H=S.uSH.value,e=Math.max(E.x,E.y,E.z,1e-6);saved=[];
    for(const o of scene.children){
+    if(o.isLight&&o.layers.mask!==-1)o.layers.enableAll();   // the same lights in every pass, or each material is built once more for the shadows
     if(o.isHemisphereLight||o.isAmbientLight){saved.push([o,o.intensity]);o.intensity=0;}
     else if(o.isDirectionalLight){saved.push([o,o.intensity,o.color.clone(),o.position.clone()]);o.color.setRGB(E.x/e,E.y/e,E.z/e);o.intensity=e*Math.max(.25,S.uShdP.value.z);
      o.position.copy(o.target.position).addScaledVector(U.uSun.value,300);o.updateMatrixWorld();}

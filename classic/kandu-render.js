@@ -1,13 +1,14 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-preview-core.js?v=9.4.0';
-import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.4.0';
+import {core} from '../kandu-preview-core.js?v=9.5.0';
+import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.5.0';
 import {atlas} from '../ui-map.js';
-import {createSceneLight} from './kandu-light.js?v=9.4.0';
+import {createSceneLight} from './kandu-light.js?v=9.5.0';
 const cap=(v,a,b)=>Math.min(b,Math.max(a,v));
 export async function createKanduRenderer(canvas,LOAD=null){
  LOAD?.stage('Starting the graphics',.01,.04);await LOAD?.breathe();
  const ctx=await core(canvas,{tier:0,classicFleet:true});
+ ctx.lightSky=true;   // clouds as pictures: see glsl/puffs.js
  const T=ctx.THREE;
  // the small line under the bar: what has really arrived so far
  let bytes=0,done=0;if(LOAD)LOAD.waiting=()=>ctx.load.done<ctx.load.asked;const eye=setInterval(()=>{if(ctx.load.bytes!==bytes||ctx.load.done!==done){bytes=ctx.load.bytes;done=ctx.load.done;LOAD?.alive();}},300),got=()=>`${(ctx.load.bytes/1e6).toFixed(1)} MB downloaded`;
@@ -15,7 +16,8 @@ export async function createKanduRenderer(canvas,LOAD=null){
  ctx.wx={preset:'fair',hour:10.5,day:356,windFrom:Math.PI/3,windSpd:5,gust:.2,hs:.35,cover:.3,base:650,top:2200,rain:0,vis:35,sun:new T.Vector3(.4,.75,.5).normalize(),night:0,flash:0};
  ctx.ac={X:0,Y:5,Z:0,q:new T.Quaternion(),v:new T.Vector3(),w:new T.Vector3(),onWater:false,floats:[],hdg:0};
  const [runways,sites,seats]=await Promise.all([ctx.json('data/runways.json'),ctx.json('data/sites.json'),fetch(new URL('regional-seats.json',import.meta.url)).then(r=>r.json()).catch(()=>({}))]);
- ctx.claims=claimed(seats,runways);
+ ctx.claims=claimed(seats,runways);ctx.mown=ctx.claims.mown;
+ let velanaIsIn;ctx.velanaReady=new Promise(r=>velanaIsIn=r);
  const datum=runwayDatum(runways);
  const hub=sites.find(s=>s.code==="VRMM");
  const waterStart={x:(hub?.lanes?.[1]?.X??578)-datum.X,y:datum.Z-(hub?.lanes?.[1]?.Z??-833)},waterDock={x:(hub?.dock?.berth?.X??581)-datum.X,y:datum.Z-(hub?.dock?.berth?.Z??-187)};
@@ -29,6 +31,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
   const module=await import('../'+(name==='velana'?'kandu-preview-velana':name)+'.js');
   ctx.m[name]=await module.make(ctx)||{};
  }
+ velanaIsIn();
  if(ctx.skyU)for(const k in ctx.skyU)ctx.U[k]??=ctx.skyU[k];
  ctx.place();ctx.running=true;
  LOAD?.stage('Fetching the scenery',.22,.28,()=>`${ctx.load.done} of ${ctx.load.asked} files · ${got()}`);
@@ -42,7 +45,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
  let arriving=false,seen=null;
  const arrive=async()=>{arriving=true;try{await Promise.race([ctx.chart.fill(),new Promise(r=>setTimeout(r,12000))]);}finally{arriving=false;}};
  const renderer=ctx.renderer;
- let cloud=null,lastTier=0,lastScale=1,drawn=0;
+ let lit=false,cloud=null,lastTier=0,lastScale=1,drawn=0;
  const scratch={};
  return {
   picture:()=>atlas(ctx),   // the satellite picture for the map screen
@@ -59,7 +62,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
    ctx.game.phase=started?'flight':'menu';
    if(flight){const a=toKandu(flight.pos.x,flight.pos.y,flight.pos.z,datum);Object.assign(ctx.ac,a);ctx.ac.v.copy(flight.vel);ctx.ac.q.copy(flight.q);ctx.ac.hdg=flight.yaw||0;ctx.ac.onWater=false;ctx.focus.X=a.X;ctx.focus.Y=a.Y;ctx.focus.Z=a.Z;}
    else {ctx.focus.X=p.X;ctx.focus.Y=p.Y;ctx.focus.Z=p.Z;}
-   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;const next={clear:'clear',few:'fair',scattered:'fair',broken:'cloudy'}[env.clouds]||'fair';if(next!==cloud){cloud=next;if(typeof ctx.m.sky.set==='function' && (Array.isArray(ctx.m.sky.presets)?ctx.m.sky.presets.includes(next):!!ctx.m.sky.presets?.[next]))ctx.m.sky.set(next);}}
+   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;if(env.clouds!==cloud){const o={clear:{cu:-900,ci:.06},few:{cu:-170,ci:.2},scattered:{},broken:{cu:190,ci:.34,top:1700}}[env.clouds]||{};ctx.m.sky.set('fair',{...o,windFrom:ctx.wx.windFrom,windSpd:Math.max(2,ctx.wx.windSpd),secs:5,now:cloud===null});cloud=env.clouds;}}
    renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;
    ctx.time+=Math.min(.05,Math.max(0,dt||0));ctx.U.uTime.value=ctx.time%3600;
    const stage=(name,fn)=>{try{return fn();}catch(e){throw new Error('Kandu '+name+': '+(e?.message||String(e)),{cause:e});}};
@@ -81,6 +84,17 @@ export async function createKanduRenderer(canvas,LOAD=null){
     for(const [o,v]of saved)o.visible=v;
     renderer.setRenderTarget(null);
    }
+  },
+  /** Has the graphics card build every shader of both scenes side by side, while the page goes on; without this the first picture builds them one by one and everything stands still. */
+  async prepare({scene,camera,env,hide=[]}){
+   if(!renderer.compileAsync)return;const saved=[];for(const o of hide)if(o){saved.push([o,o.visible]);o.visible=false;}
+   const parent=scene.parent;let ready=null;
+   if(!drawn&&!lit){lit=true;ctx.m.sky.update(1/60);ctx.place();ctx.emit('before',1/60);}   // the light of the sky first: planes that mirror it are other programs than planes that do not
+   try{ctx.place();ctx.scene.add(scene);renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;light.before(scene,camera,null,env);renderer.setRenderTarget(ctx.main);ctx.cam.layers.set(0);
+    const seen=[];ctx.scene.traverseVisible(o=>{if(o.material)seen.push(o);});   // only what can be seen: the rest is built when it appears
+    ready=renderer.compileAsync({traverse:f=>seen.forEach(f),traverseVisible(){}},ctx.cam,ctx.scene);
+   }finally{light.after();ctx.scene.remove(scene);if(parent)parent.add(scene);for(const [o,v]of saved)o.visible=v;renderer.setRenderTarget(null);}
+   await Promise.race([ready,new Promise(r=>setTimeout(r,15000))]);
   },
   shade:o=>light.shade(o),
   stats(){return {drawn,tier:ctx.q.tier,scale:ctx.q.scale,origin:{...ctx.org}}}

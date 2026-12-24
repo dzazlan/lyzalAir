@@ -6,6 +6,7 @@
 import * as THREE from './lib/three.module.js';
 import {DECL,NOISE} from './glsl/common.js';import {SKY} from './glsl/sky.js';
 import {ATMO,NOISE3,MAP,CLOUD} from './assets/sky/clouds.glsl.js';
+import {PUFF} from './glsl/puffs.js';
 import {PRESETS,NAKAIY} from './assets/sky/weather.js';
 const V2=THREE.Vector2,V3=THREE.Vector3,V4=THREE.Vector4,RAD=Math.PI/180,TAU=Math.PI*2,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},mod=(a,n)=>((a%n)+n)%n;
 const val=x=>({value:x}),v2=(...a)=>val(new V2(...a)),v3=(...a)=>val(new V3(...a)),v4=(...a)=>val(new V4(...a));
@@ -35,6 +36,7 @@ export function seeds(){const r=rnd(11),cu=new Float32Array(CN*CN*4),tw=new Floa
   return{cu,tw,base,live(t){for(let k=0;k<CN*CN;k++){const f=cu[k*4+3];cu[k*4+2]=base[k]+.17*Math.sin(t*TAU/(1300+260*f)+f*7)}}}}
 
 export async function make(ctx){
+  const LITE=!!ctx.lightSky;   // clouds as pictures (glsl/puffs.js) in place of the walk through a volume: no 3D noise, no cloud passes
   const {renderer,U,wx,view}=ctx,gl=renderer.getContext(),HF=THREE.HalfFloatType,LIN=THREE.LinearFilter,NEAR=THREE.NearestFilter;
   // ---------- numbers and pictures that every material sees (glsl/sky.js)
   const S=ctx.skyU={uSkyT:val(null),uEnvT:val(null),uShdT:val(null),uSkS:v4(1,0,.5,.6),uAir:v4(1e-4,1/1200,1,0),uSunS:v3(0,1,0),uFog:v3(.5,.55,.6),uNight:v3(0,0,0),uShdC:val([new V4(0,0,1,0),new V4(0,0,1,0)]),uShdP:v4(600,1800,.8,0),uSH:val(Array.from({length:9},()=>new V3())),uSeaL:v3(.1,.2,.28)};
@@ -45,14 +47,14 @@ export async function make(ctx){
   const data=(a,w,h)=>{const t=new THREE.DataTexture(a,w,h,THREE.RGBAFormat,THREE.FloatType);t.minFilter=t.magFilter=NEAR;t.needsUpdate=true;return t},dCu=data(SD.cu,CN,CN),dTw=data(SD.tw,TN,TN);
   const blue=new THREE.DataTexture(new Uint8Array(await ctx.bin('assets/sky/blue.bin')),64,64,THREE.RedFormat);blue.wrapS=blue.wrapT=THREE.RepeatWrapping;blue.needsUpdate=true;
   const n3=(n)=>{const t=new THREE.WebGL3DRenderTarget(n,n,n,{format:THREE.RGFormat,type:THREE.UnsignedByteType,depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:LIN});t.texture.mipmapsAutoUpdate=false;t.texture.wrapS=t.texture.wrapT=t.texture.wrapR=THREE.RepeatWrapping;return t};
-  const tN=n3(128),tD=n3(32);
+  const tN=n3(LITE?1:128),tD=n3(LITE?1:32);
   // ---------- numbers only the passes here need
   const C=ctx.cloudU={uTrT:val(tTrans.texture),uMsT:val(tMulti.texture),uAtm:v4(.11,1/1.2,.03,0),uE0:v3(...SUN0),uWm:val(tMap.texture),uWt:val(tTall.texture),uN3:val(tN.texture),uN3d:val(tD.texture),uBlue:val(blue),
     uWo:v4(0,0,1/MAPW,0),uNo:v3(),uNdo:v3(),uCu:v4(0,600,1500,.05),uTw:v4(-9999,10000,5000,0),uSt:v4(0,500,500,0),uSq:v4(0,-1,0,0),uSq2:v4(9000,300,1,0),uCi:v4(.3,10000,0,0),uSo:v2(),uLean:v2(),uShell:v4(0,2500,9e4,0),
     uEa:val([new V3(),new V3(),new V3()]),uAt:v3(),uAs:v3(),uFl:v4(0,0,0,0),uMinK:val(.01),uShC:v4(),uFrame:v4()};
   const mk=(fs,u={},D={},o={})=>new THREE.ShaderMaterial({uniforms:{...U,...S,...C,...u},defines:{...(ctx.rev?{REVZ:1}:{}),...D},vertexShader:o.vs||ctx.passVS,fragmentShader:DECL+NOISE+SKY+ATMO.lib+(o.lib||'')+'varying vec2 vUv;\n'+fs,depthTest:false,depthWrite:false,...(o.mrt?{glslVersion:THREE.GLSL3}:{})});
   // ---------- 3D noise, once
-  {const m=mk(NOISE3.big,{uZs:val(0)},{},{lib:NOISE3.lib}),d=mk(NOISE3.fine,{uZs:val(0)},{},{lib:NOISE3.lib}),g=new THREE.BufferGeometry(),q=new THREE.Mesh(g),sc=new THREE.Scene(),oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));q.frustumCulled=false;sc.add(q);
+  if(!LITE){const m=mk(NOISE3.big,{uZs:val(0)},{},{lib:NOISE3.lib}),d=mk(NOISE3.fine,{uZs:val(0)},{},{lib:NOISE3.lib}),g=new THREE.BufferGeometry(),q=new THREE.Mesh(g),sc=new THREE.Scene(),oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));q.frustumCulled=false;sc.add(q);
     const ac=renderer.autoClear;renderer.autoClear=false;for(const[t,k,n]of[[tN,m,128],[tD,d,32]]){q.material=k;for(let z=0;z<n;z++){k.uniforms.uZs.value=(z+.5)/n;t.texture.mipmapsAutoUpdate=z===n-1;renderer.setRenderTarget(t,z);renderer.render(sc,oc)}}
     renderer.autoClear=ac;renderer.setRenderTarget(null);m.dispose();d.dispose();g.dispose()}
   // ---------- the passes
@@ -61,19 +63,30 @@ export async function make(ctx){
   const pPoke=mk(`uniform sampler2D uSmall;uniform ivec2 uSub;void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(any(notEqual(p&3,uSub)))discard;gl_FragColor=texelFetch(uSmall,p>>2,0);}`,{uSmall:val(null),uSub:val(new V2())});
   const pSH=mk(CLOUD.sh),pRes=mk(CLOUD.resolve,{uTr:val(null),uHi:val(null),uJit:v2(),uTs:v2(1,1),uHs:v2(1,1),uPX:v3(),uPY:v3(),uPF:v3(),uPD:v3(),uMixK:v4(.2,.05,1,1)}),ray={uRX:v3(),uRY:v3(),uRF:v3()};Object.assign(pRes.uniforms,ray);
   let tTr=null,tHi=[],hi=0,frame=0,cut=2;
-  const size=()=>{const w=Math.max(8,Math.round(ctx.main.width*Q.R/2)*2),h=Math.max(8,Math.round(ctx.main.height*Q.R/2)*2);if(tHi[0]?.width===w&&tHi[0].height===h)return;tTr?.dispose();tHi.forEach(t=>t.dispose());tTr=rt(w/2,h/2,{count:2,minFilter:LIN});tHi=[rt(w,h),rt(w,h)];pRes.uniforms.uTs.value.set(w/2,h/2);pRes.uniforms.uHs.value.set(w,h);cut=2};
+  const size=()=>{if(LITE)return;const w=Math.max(8,Math.round(ctx.main.width*Q.R/2)*2),h=Math.max(8,Math.round(ctx.main.height*Q.R/2)*2);if(tHi[0]?.width===w&&tHi[0].height===h)return;tTr?.dispose();tHi.forEach(t=>t.dispose());tTr=rt(w/2,h/2,{count:2,minFilter:LIN});tHi=[rt(w,h),rt(w,h)];pRes.uniforms.uTs.value.set(w/2,h/2);pRes.uniforms.uHs.value.set(w,h);cut=2};
   const build=()=>{Q=TIERS[ctx.q.tier];pTrace?.dispose();pEnv?.dispose();pShade?.dispose();const D={STEPS:Q.N,LT:Q.L};
-    pTrace=mk(CLOUD.trace,{...ray,uJit:v2(),uTs:v2(1,1),uHs:v2(1,1)},ctx.q.tier>0?{...D,SHAFTS:1}:D,{lib:CLOUD.lib,mrt:true});pEnv=mk(CLOUD.env,{uEnvN:v4()},{STEPS:Math.min(30,Q.N),LT:2,ENV:1},{lib:CLOUD.lib});pShade=mk(CLOUD.shade,{uCas:v4()},{STEPS:8,LT:1,ENV:1},{lib:CLOUD.lib});
+    if(LITE){pEnv=mk(PUFF.env,{uEnvN:v4()},{},{lib:PUFF.lib});pShade=mk(PUFF.shade,{uCas:v4()},{},{lib:PUFF.lib})}else{pTrace=mk(CLOUD.trace,{...ray,uJit:v2(),uTs:v2(1,1),uHs:v2(1,1)},ctx.q.tier>0?{...D,SHAFTS:1}:D,{lib:CLOUD.lib,mrt:true});pEnv=mk(CLOUD.env,{uEnvN:v4()},{STEPS:Math.min(30,Q.N),LT:2,ENV:1},{lib:CLOUD.lib});pShade=mk(CLOUD.shade,{uCas:v4()},{STEPS:8,LT:1,ENV:1},{lib:CLOUD.lib})}
     if(tEnv?.width!==Q.env){tEnv?.dispose();tEnvS?.dispose();tEnv=rt(Q.env,Q.env,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});tEnvS=rt(Q.env/4,Q.env/4,{minFilter:NEAR,magFilter:NEAR});S.uEnvT.value=tEnv.texture}
     C.uMinK.value=Q.k;cut=2;size()};
   build();ctx.on('quality',build);ctx.on('resize',size);
   // ---------- what is seen: the dome behind everything, the sheet of clouds in front of the sea
   const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
-  const seen={uHist:val(null),uHs:pRes.uniforms.uHs,uSheet:val(0),uMoon:v4(0,-1,0,0),...ray},shown=(fs,o)=>{const m=new THREE.ShaderMaterial({uniforms:{...U,...S,...C,...seen},defines:ctx.rev?{REVZ:1}:{},vertexShader:`varying vec2 vUv;uniform float uSheet;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,${o.z},1.);}`,fragmentShader:DECL+NOISE+SKY+ATMO.lib+CLOUD.seen+'varying vec2 vUv;\n'+fs,depthWrite:false,...o.m}),q=new THREE.Mesh(tri,m);q.frustumCulled=false;q.renderOrder=o.order;ctx.scene.add(q);return q};
-  shown(CLOUD.dome,{z:ctx.rev?'0.':'1.',order:900,m:{}});
+  const seen={uHist:val(null),uHs:pRes.uniforms.uHs,uSheet:val(0),uMoon:v4(0,-1,0,0),...ray},shown=(fs,o)=>{const m=new THREE.ShaderMaterial({uniforms:{...U,...S,...C,...seen},defines:ctx.rev?{REVZ:1}:{},vertexShader:`varying vec2 vUv;uniform float uSheet;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,${o.z},1.);}`,fragmentShader:DECL+NOISE+SKY+ATMO.lib+CLOUD.seen+(LITE?PUFF.lib:'')+'varying vec2 vUv;\n'+fs,depthWrite:false,...o.m}),q=new THREE.Mesh(tri,m);q.frustumCulled=false;q.renderOrder=o.order;ctx.scene.add(q);return q};
+  shown(LITE?PUFF.dome:CLOUD.dome,{z:ctx.rev?'0.':'1.',order:900,m:{}});
   // the water is drawn at -8 to -6 (sea.js), all else that is transparent from 0 on: the clouds go between
-  const sheet=shown(CLOUD.sheet,{z:'uSheet',order:-5,m:{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}});
+  const sheet=LITE?{visible:false}:shown(CLOUD.sheet,{z:'uSheet',order:-5,m:{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}});
 
+  // ---------- the light sky's clouds: two sets of cards at the same places, upright ones and flat ones for clouds overhead or below
+  const puffs=LITE&&(()=>{const MAX=260,FAR=36000,iP=new THREE.InstancedBufferAttribute(new Float32Array(MAX*3),3),iQ=new THREE.InstancedBufferAttribute(new Float32Array(MAX*4),4),off=v2(),pic=ctx.tex('assets/sky/puffs.webp',{srgb:false,repeat:false,flipY:false,aniso:2}),g=new THREE.InstancedBufferGeometry();
+    iP.setUsage(THREE.DynamicDrawUsage);iQ.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('iP',iP);g.setAttribute('iQ',iQ);g.instanceCount=0;
+    for(const flat of[1,0]){const m=new THREE.ShaderMaterial({uniforms:{...U,...S,...C,uPuff:val(pic),uOff:off,uFlat:val(flat),uFar:val(FAR)},defines:ctx.rev?{REVZ:1}:{},vertexShader:DECL+PUFF.vs,fragmentShader:DECL+NOISE+SKY+ATMO.lib+PUFF.lib+PUFF.fs,side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=-5;ctx.scene.add(o)}
+    let at=[1e12,0],t=-99,cu=0,bx=0,bz=0;
+    return{update(now){const x=view.X-drift.X,z=view.Z-drift.Z;
+      if(now||Math.hypot(x-at[0],z-at[1])>500||ctx.time-t>5||Math.abs(W.cu-cu)>12){at=[x,z];cu=W.cu;t=ctx.time;bx=x;bz=z;const L=[],i0=Math.floor(x/CELL),j0=Math.floor(z/CELL),N=Math.ceil(FAR/CELL);
+        for(let j=-N;j<=N;j++)for(let i=-N;i<=N;i++){const k=(mod(j0+j,CN)*CN+mod(i0+i,CN))*4,R=SD.cu[k+2]*1000+W.cu;if(R<75)continue;const X=(i0+i+SD.cu[k])*CELL-x,Z=(j0+j+SD.cu[k+1])*CELL-z,d=Math.hypot(X,Z);if(d>FAR||(d>11000&&R<170)||(d>22000&&R<300))continue;L.push([d,X,Z,R,k])}
+        L.sort((a,b)=>a[0]-b[0]);if(L.length>MAX)L.length=MAX;L.reverse();
+        L.forEach((e,n)=>{const f=SD.cu[e[4]+3]/TAU,R=e[3];iP.setXYZ(n,e[1],W.base,e[2]);iQ.setXYZW(n,R*1.12,W.top*(1-Math.exp(-R*1.75/W.top))*1.05,f,(f*37)%1)});g.instanceCount=L.length;iP.needsUpdate=iQ.needsUpdate=true}
+      off.value.set(bx+drift.X-ctx.org.X,bz+drift.Z-ctx.org.Z)},get count(){return g.instanceCount}}})();
   // ---------- light that is left of the sun after the air, here in JavaScript (the same air as on the card)
   const sunT=(mu,h,out)=>{const Rg=6371,r=Rg+h,a=C.uAtm.value;let tR=0,tM=0,tO=0;const N=24,end=-r*mu+Math.sqrt(Math.max(0,r*r*(mu*mu-1)+6451*6451));for(let i=0;i<N;i++){const t0=end*(i/N)**2,t1=end*((i+1)/N)**2,t=(t0+t1)/2,y=Math.sqrt(r*r+t*t+2*r*t*mu)-Rg,d=t1-t0;tR+=Math.exp(-Math.max(y,0)/8)*d;tM+=(Math.exp(-Math.max(y,0)*a.y)*a.x+.004*Math.exp(-Math.max(y,0)/8))*d;tO+=Math.max(0,1-Math.abs(y-25)/15)*d}
     const dip=-Math.sqrt(2*h/Rg),e=smooth(dip-.0052,dip+.0052,mu);return out.set(SUN0[0]*Math.exp(-tR*.005802-tM-tO*.00065),SUN0[1]*Math.exp(-tR*.013558-tM-tO*.001881),SUN0[2]*Math.exp(-tR*.0331-tM-tO*.000085)).multiplyScalar(e)};
@@ -169,7 +182,7 @@ export async function make(ctx){
     const top=Math.max(W.base+W.top+350,W.tw>-4000?W.base+W.twt+200:0,W.st>.05?W.stb+W.stt+200:0,W.sq>.01?W.base+W.twt+200:0),bot=W.twr>.02||W.rain>.02||W.sq>.01?0:Math.min(W.base-20,W.st>.05?W.stb-W.stt*.25-60:1e9);const floor=Math.min(W.base-20,W.st>.05?W.stb-W.stt*.25-60:1e9,W.sq>.01?W.base-265:1e9);C.uShell.value.set(bot||0,top,W.reach,floor);
     light();
     // map of the clouds: cells grow and shrink slowly
-    if(cut>1||ctx.time-last.mapT>8){last.mapT=ctx.time;last.mapS=0;SD.live(ctx.time);dCu.needsUpdate=true;const n=W.from+2.6;pTall.uniforms.uDown.value.set(-Math.sin(n),Math.cos(n));ctx.pass(pTall,tTall)}
+    if(cut>1||ctx.time-last.mapT>8){last.mapT=ctx.time;last.mapS=0;SD.live(ctx.time);dCu.needsUpdate=true;const n=W.from+2.6;pTall.uniforms.uDown.value.set(-Math.sin(n),Math.cos(n));if(!LITE)ctx.pass(pTall,tTall)}
     if(last.mapS<8){const n=cut>1?8:1;tMap.scissorTest=n<8;tMap.scissor.set(0,last.mapS*128,1024,128);ctx.pass(pMap,tMap);last.mapS+=n}   // an eighth of the map a frame
     // camera
     const th=Math.tan(ctx.cam.fov*RAD/2),tw=th*ctx.cam.aspect;row(RX,0).multiplyScalar(tw);row(RY,4).multiplyScalar(th);row(RF,8).negate();
@@ -186,20 +199,20 @@ export async function make(ctx){
     let last15=15;if(cut>1){   // after a jump nothing may be left of the old light: start in the dark, and twice, since clouds are lit by the sky and the sky has clouds in it
       for(const v of S.uSH.value)v.set(0,0,0);for(let k=0;k<2;k++){light();for(let i=0;i<16;i++)doEnv(i);readSH(true)}light()}else{last15=envStep;doEnv(envStep);envStep=(envStep+1)%16;if(++shWait>11){shWait=0;readSH(false)}}
     // clouds
-    const u=pTrace.uniforms,r=pRes.uniforms;C.uFrame.value.set(frame%64*.61803399%1,frame,0,0);u.uTs.value.copy(r.uTs.value);u.uHs.value.copy(r.uHs.value);
+    if(LITE)puffs.update(cut);else{const u=pTrace.uniforms,r=pRes.uniforms;C.uFrame.value.set(frame%64*.61803399%1,frame,0,0);u.uTs.value.copy(r.uTs.value);u.uHs.value.copy(r.uHs.value);
     r.uPX.value.copy(prev.x).divideScalar(prev.tx**2||1);r.uPY.value.copy(prev.y).divideScalar(prev.ty**2||1);r.uPF.value.copy(prev.f);r.uPD.value.set(V.X-prev.X-(drift.X-prev.dX),V.Y-prev.Y,V.Z-prev.Z-(drift.Z-prev.dZ));
     const O=[[0,0],[1,1],[1,0],[0,1]],n=cut?4:1;for(let i=0;i<n;i++){const j=O[(cut?i:frame)%4];u.uJit.value.set(j[0],j[1]);r.uJit.value.set(j[0],j[1]);ctx.pass(pTrace,tTr);
       r.uTr.value=tTr.textures[0];r.uTd&&(r.uTd.value=tTr.textures[1]);r.uHi.value=tHi[hi].texture;if(cut){r.uMixK.value.set(1,0,i?1:0,0);r.uPX.value.copy(RX).divideScalar(tw*tw);r.uPY.value.copy(RY).divideScalar(th*th);r.uPF.value.copy(RF);r.uPD.value.set(0,0,0)}else r.uMixK.value.set(.17,.04,1,1);ctx.pass(pRes,tHi[1-hi]);hi=1-hi}
-    seen.uHist.value=tHi[hi].texture;
+    seen.uHist.value=tHi[hi].texture}
     // the sheet lies behind the aircraft and before everything else
-    const ac=ctx.ac,d=ac?Math.hypot(ac.X-V.X,ac.Y-V.Y,ac.Z-V.Z):0,D=clamp((d<1500?d:0)+16,30,1500),e=ctx.cam.projectionMatrix.elements;seen.uSheet.value=(e[10]*-D+e[14])/D;sheet.visible=bot===0||V.Y>bot-200;
+    const ac=ctx.ac,d=ac?Math.hypot(ac.X-V.X,ac.Y-V.Y,ac.Z-V.Z):0,D=clamp((d<1500?d:0)+16,30,1500),e=ctx.cam.projectionMatrix.elements;seen.uSheet.value=(e[10]*-D+e[14])/D;sheet.visible=!LITE&&(bot===0||V.Y>bot-200);
     seen.uMoon.value.set(moon.x,moon.y,moon.z,phase);
     prev.X=V.X;prev.Y=V.Y;prev.Z=V.Z;prev.dX=drift.X;prev.dZ=drift.Z;prev.x.copy(RX);prev.y.copy(RY);prev.f.copy(RF);prev.tx=tw;prev.ty=th;cut=0;frame++};
   const live=[],ha=()=>W.ha;pRes.uniforms.uTd=val(null);
   ctx.on('before',before);
   // ---------- after the main picture: rain that falls near the camera, the aircraft inside a cloud
   const pComp=mk(CLOUD.near,{uSrc:val(null),uDep:val(null),uHist:seen.uHist,uHs:pRes.uniforms.uHs,uVel:v3(),...ray},{STEPS:1,LT:1,ENV:1},{lib:CLOUD.lib+CLOUD.seen});
-  const need=()=>rainC>.01||(view.Y>Math.min(W.base,W.st>.05?W.stb:1e9)-150&&view.Y<C.uShell.value.y+50);
+  const need=()=>rainC>.01||!LITE&&(view.Y>Math.min(W.base,W.st>.05?W.stb:1e9)-150&&view.Y<C.uShell.value.y+50);
   const comp=(src,dst)=>{const u=pComp.uniforms;u.uSrc.value=src.texture;u.uDep.value=ctx.main.depthTexture;const v=ctx.ac?.v;u.uVel.value.set(v?.x||0,v?.y||0,v?.z||0);ctx.pass(pComp,dst)};
 
   // ---------- the traditional calendar

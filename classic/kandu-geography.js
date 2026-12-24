@@ -27,11 +27,14 @@ const rect=(x,y,w,l,h)=>{const s=Math.sin(h*radians),c=Math.cos(h*radians);retur
 // scenery from Kandu chart streaming supplies the real coastline and terrain.
 // seats: where terminal, tower and hangar stand, in the world's metres. Chosen beforehand on level ground clear of the real houses.
 export function claimed(seats,runways){
- const list=[];for(const r of runways){const s=seats?.[r.icao];if(!s?.term)continue;const l=Math.hypot(r.X1-r.X0,r.Z1-r.Z0),ux=(r.X1-r.X0)/l,uz=(r.Z1-r.Z0)/l,mx=(r.X0+r.X1)/2,mz=(r.Z0+r.Z1)/2;
+ const list=[],mown=[];for(const r of runways){if(r.icao==='VRMM')continue;const s=seats?.[r.icao]||{};const l=Math.hypot(r.X1-r.X0,r.Z1-r.Z0),ux=(r.X1-r.X0)/l,uz=(r.Z1-r.Z0)/l,mx=(r.X0+r.X1)/2,mz=(r.Z0+r.Z1)/2;
   const add=([X,Z],a,b0,b1)=>{const u=(X-mx)*ux+(Z-mz)*uz,d=-(X-mx)*uz+(Z-mz)*ux;list.push({mx,mz,ux,uz,u,a,d0:Math.min(Math.abs(d),b0(Math.abs(d))),d1:b1(Math.abs(d)),s:Math.sign(d)});};
+  // the strip along the runway and the ground up to the terminal are mown: short grass, no trees
+  mown.push({X:mx,Z:mz,ux,uz,hl:l/2+75,hw:r.wid/2+72});
+  if(!s.term)continue;const du=(s.term[0]-mx)*ux+(s.term[1]-mz)*uz,dd=-(s.term[0]-mx)*uz+(s.term[1]-mz)*ux,sd=Math.sign(dd),b=(Math.abs(dd)+26)/2;mown.push({X:mx+ux*du-uz*sd*b,Z:mz+uz*du+ux*sd*b,ux,uz,hl:105,hw:b+2});
   add(s.term,60,()=>r.wid/2,d=>d+16);if(s.tow)add(s.tow,10,d=>d-10,d=>d+10);if(s.han)add(s.han,32,d=>d-24,d=>d+26);}
- const inside=o=>(X,Z)=>{for(const q of o){const x=X-q.mx,z=Z-q.mz,u=x*q.ux+z*q.uz,d=(-x*q.uz+z*q.ux)*q.s;if(Math.abs(u-q.u)<q.a&&d>q.d0&&d<q.d1)return true;}return false;};
- return {near(X,Z,S){const o=list.filter(q=>q.mx>X-2500&&q.mx<X+S+2500&&q.mz>Z-2500&&q.mz<Z+S+2500);return o.length?inside(o):null;}};
+ const inside=o=>(X,Z)=>{for(const q of o){const x=X-q.mx,z=Z-q.mz,u=x*q.ux+z*q.uz,d=(-x*q.uz+z*q.ux)*q.s;if(Math.abs(u-q.u)<q.a&&d>q.d0&&d<q.d1)return 1;}for(const q of mown){const x=X-q.X,z=Z-q.Z;if(Math.abs(x*q.ux+z*q.uz)<q.hl&&Math.abs(-x*q.uz+z*q.ux)<q.hw)return 2;}return 0;};
+ return {near(X,Z,S){const o=list.filter(q=>q.mx>X-2500&&q.mx<X+S+2500&&q.mz>Z-2500&&q.mz<Z+S+2500);return o.length||mown.some(q=>q.X>X-2500&&q.X<X+S+2500&&q.Z>Z-2500&&q.Z<Z+S+2500)?inside(o):null;},mown};
 }
 export function regionalAirports(runways,datum,seats={}){
  return runways.filter(r=>r.icao!=='VRMM').map(r=>{

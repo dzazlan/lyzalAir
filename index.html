@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.7.0</title>
+<title>Lyzal Air Flight Sim · v10.8.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -144,7 +144,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="crashBar" class="emergencyBar crashBar" hidden><span>Aircraft disabled</span><button id="retryFlight">Retry flight</button></div>
 <div id="swPanel" hidden><h3>COCKPIT SWITCHES <button id="swClose">Close</button></h3><div class="grid" id="swGrid"></div><div class="row" style="margin-top:10px;align-items:center"><button id="trimDown">Trim nose −</button><button id="trimZero">Trim 0°</button><button id="trimUp">Trim nose +</button></div></div>
   <div id="btns">
-    <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button><button id="bTilt" hidden>PLANE</button>
+    <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button><button id="bTilt" hidden>PLANE</button><button id="bWinch" hidden>WINCH</button>
     <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
     <button id="bSpoil" hidden>SPOILERS</button><button id="bDoors">DOORS</button><button id="bCam">CAMERA</button><button id="bSw" hidden style="font-size:15px">SWITCHES</button>
     <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button><button id="bGearUp" hidden>&#9650;</button><button id="bAuto" hidden>AUTO</button><button id="bGearDn" hidden>&#9660;</button>
@@ -210,7 +210,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.7.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.8.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -362,7 +362,7 @@ import { surfFactory } from './shore-surf.js?v=8.0.0';
 import { surfaceGrip,tireStep } from './ground-roll.js?v=5.5.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js?v=6.2.0';
-import { refit } from './fleet.js?v=10.7.0';
+import { refit } from './fleet.js?v=10.8.0';
 import { correctAirframe } from './airframe-shape.js?v=4.2.1';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads, touchdownResult } from './aircraft-preview-damage.js?v=10.0.1-preview';
 import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=10.7.0';
@@ -371,7 +371,8 @@ import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
 import { VehicleAudio } from './vehicle-audio.js?v=10.3.0';
 import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.3.0';
-import { stepTilt, toSpot } from './tilt.js?v=10.7.0';
+import { stepTilt, toSpot, haul } from './tilt.js?v=10.8.0';
+import { createWinch } from './winch.js?v=10.8.0';
 import { createFlightSounds } from './flight-sounds.js?v=10.6.0';
 import { createFuel } from './fuel.js?v=10.4.0';
 import { kanduPaint, vanPaint } from './extra-paint.js?v=10.7.0';
@@ -474,7 +475,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.7.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.8.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1231,7 +1232,7 @@ function takeControl(P) { recorder.clear();st.speedbrake=false;st.overspeed=0;st
   setGear(!st.bellySlide, true, P);
   if(st.bellySlide) st.engOff=true;
 }
-function spawn(where) { spawnAt(where); tiltReset(); st.fuelOut = false; FUEL.stop(); FUEL.ready(ac); }
+function spawn(where) { WINCH.stow(true); spawnAt(where); tiltReset(); st.fuelOut = false; FUEL.stop(); FUEL.ready(ac); }
 function spawnAt(where) {
   const sp = ac.spec; let hdg = 0, p;
   if(sp.fixedFloat&&!['dock','water','highland','approach'].includes(where))where='water';
@@ -1504,7 +1505,7 @@ const CRASH=createCrashCard({
   menu:()=>{CRASH.hide();$('start').hidden=false;renderStart();showLaunchPage(false);}
 });
 function updateLandingHelp(){
-  if(!landingGuide||!ac||st.ground||st.crashed||st.ap||st.agl>1200){LANDING.hide();if(!st.crashed&&(st.ground||st.agl>1200))lastRunway=null;return;}
+  if(!landingGuide||!ac||st.ground||st.crashed||st.ap||st.agl>1200||ac.spec.tilt&&st.tilt>0){LANDING.hide();if(!st.crashed&&(st.ground||st.agl>1200))lastRunway=null;return;}
   const found=runwayAhead(ILS,st.pos.x,-st.pos.z,Math.atan2(st.vel.x,-st.vel.z),ilsDev);
   if(!found||(st.vs>2.5&&found.d.along<1500)){LANDING.hide();if(!found)lastRunway=null;return;}   // climbing away
   const {ils,d,turn}=found;lastRunway=ils;
@@ -1636,7 +1637,7 @@ function hullBox(P){
  return P.hullBounds.clone().applyMatrix4(P.root.matrixWorld);
 }
 function aircraftContact(before,delta,elapsed){
- const candidates=Object.values(planes).filter(p=>p!==ac);
+ const candidates=Object.values(planes).filter(p=>p!==ac&&!p.carried);
  for(const a of TRAFFIC?.planes||[])candidates.push(a.c);
  let best=null;
  for(const P of candidates){
@@ -1732,7 +1733,7 @@ function checkAircraftCollision(before,elapsed=0) {
  const offsets=ac.sceneryProbes||=(airframeProbes(ac).filter((p,i)=>i<5||i%(TOUCH?5:3)===0).slice(0,TOUCH?15:24));
  const radius=Math.max(span*.6,ac.noseZ*1.4)+2;
  const targets=st.agl<150?OBSTACLES.query(before,st.pos,radius):[];
- if(st.agl<20)for(const c of cars)if(c.g.visible&&c.g.position.distanceToSquared(before)<(radius+c.len+distance)**2){c.proxy.updateWorldMatrix(true,false);targets.push(c.proxy);}
+ if(st.agl<20)for(const c of cars)if(c.g.visible&&!c.carried&&c.g.position.distanceToSquared(before)<(radius+c.len+distance)**2){c.proxy.updateWorldMatrix(true,false);targets.push(c.proxy);}
  if(!targets.length)return false;let best=null;
  impactRay.firstHitOnly=false;
  for(const [key,x,y,z] of offsets){if(damageState(ac)[key]>=1&&key!=='body')continue;const origin=new THREE.Vector3(x,y,z).applyQuaternion(st.q).add(before);impactRay.set(origin,dir);impactRay.far=distance;const hit=impactRay.intersectObjects(targets,true).find(h=>!h.object.userData.damageOriginal&&(h.object.visible||h.object.userData.car));if(hit&&(!best||hit.distance<best.hit.distance))best={hit,key};}
@@ -1763,10 +1764,54 @@ const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function tiltReset(){if(!ac?.spec.tilt)return;st.tilt=st.tiltGoal=st.ground?1:0;st.flaps=0;st.tiltTurn=0;}
 function setTilt(goal,say){
   st.tiltGoal=goal;
-  if(goal){if(!(st.tilt>0))st.tilt=.01;if(!st.ap)st.thr=.5;}else if(!st.ap)st.thr=Math.max(st.thr,.75);
+  if(!goal&&WINCH.out&&!WINCH.load)WINCH.stow();
+  if(!goal&&WINCH.load&&!say)say='Carrying: faster, but it stays low and careful';
+  if(goal){if(!(st.tilt>0))st.tilt=.01;if(!st.ap)st.thr=.5;}else if(!st.ap)st.thr=WINCH.load?Math.max(.5,Math.min(st.thr,.6)):Math.max(st.thr,.75);
   toast(say||(goal?'Slowing down, rotors up':'Rotors forward, speeding up'),1800);
 }
+const winchThings=new WeakMap();
+const WINCH=createWinch({THREE,scene,shade:o=>kandu.shade(o),toast:(...x)=>toast(...x),under:(x,z,y)=>groundAt(x,z,Math.max(y,2)),
+  things(){const out=[],me=st.pos;
+    for(const c of cars){if(c===car&&view.mode==='drive'||c.boat||c.tow||FUEL.pump?.c===c||!c.proxy||c.g.position.distanceToSquared(me)>8100)continue;let o=winchThings.get(c);
+      if(!o){const h=c.proxy.position.y*2+.15;o={kind:'car',id:c,name:(c.label.charAt(0).toUpperCase()+c.label.slice(1)).replace(/^Suv/,'SUV'),pos:c.g.position,h,base:0,r:c.len/2,mass:c.len*c.wid*h*130,pts:[[c.wid*.42,h*.85,c.len*.32],[-c.wid*.42,h*.85,c.len*.32],[-c.wid*.42,h*.85,-c.len*.32],[c.wid*.42,h*.85,-c.len*.32]],
+        world:(m,v)=>c.g.localToWorld(v.set(...m)),take(){c.home0={p:c.g.position.clone(),yaw:c.yaw};c.ai=null;c.speed=0;c.carried=true;if(c.siren)c.siren=false;},place(x,r,yw){c.g.position.copy(x);c.g.quaternion.copy(r);c.yaw=yw;c.g.updateMatrixWorld(true);}};winchThings.set(c,o);}
+      o.yaw=c.yaw;out.push(o);}
+    for(const P of Object.values(planes)){if(P===ac||P.wrecked||!P.root.visible||P.collisionWreck||P.root.position.distanceToSquared(me)>12100)continue;let o=winchThings.get(P);
+      if(!o){hullBox(P);const b=P.hullBounds,top=z=>{impactRay.set(P.root.localToWorld(new THREE.Vector3(0,b.max.y+3,z)),new THREE.Vector3(0,-1,0));impactRay.far=60;impactRay.firstHitOnly=true;const h=impactRay.intersectObjects(P.meshes.filter(m=>!P.interior.includes(m)),false)[0];return h?P.root.worldToLocal(h.point.clone()).y:1;};
+        const f=P.noseZ*.42,k=-P.noseZ*.42,a=top(f),e=top(k),w=.6;o={kind:'plane',id:P,name:P.spec.label,pos:P.root.position,h:Math.max(b.max.y,a+2)+.3,get base(){return P.water?P.waterH:P.gearH;},r:Math.min(P.spec.span,P.noseZ*2)*.3,mass:P.spec.m,pts:[[w,a,f],[-w,a,f],[-w,e,k],[w,e,k]],world:(m,v)=>P.root.localToWorld(v.set(...m)),
+        take(){P.carried=true;parkedMotion.delete(P);if(P.stairs)P.stairs.visible=false;for(const n in P.doors)if(P.doors[n]&&!/Cockpit|Lav|Inner/.test(n))toggleDoor(n,P);},place(x,r){P.root.position.copy(x);P.root.quaternion.copy(r);P.root.updateMatrixWorld(true);if(P.stairs)P.stairs.visible=false;}};winchThings.set(P,o);}
+      const v=new THREE.Vector3(0,0,1).applyQuaternion(P.root.quaternion);o.yaw=Math.atan2(v.x,v.z);out.push(o);}
+    return out;},
+  settle(o,g,yaw){
+    const flat=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),x=o.pos.x,z=o.pos.z,at=new THREE.Vector3(x,g.y,z);
+    if(o.kind==='plane'){const P=o.id;P.carried=false;const floats=P.spec.sea||P.spec.fixedFloat;
+      if(g.water&&!floats){parkAtStand(P);toast('Splash! The '+o.name+' was towed back to its stand',2600);return;}
+      if(!g.water&&P.spec.fixedFloat){parkAtStand(P);toast('A seaplane needs water. It is back at its dock',2600);return;}
+      P.water=!!g.water;setGear(!g.water,true,P);o.place(at.setY((g.water?WATER_Y:g.y)+(g.water?P.waterH:P.gearH)),flat);if(P.stairs)P.stairs.visible=!g.water;OBSTACLES.refresh();fleetSnapshot(P);return;}
+    if(o.kind==='car'){const c=o.id;c.carried=false;c.speed=c.vy=0;c.pitch=c.roll=0;if(g.water){o.place(c.home0.p,flat.setFromAxisAngle(new THREE.Vector3(0,1,0),c.home0.yaw),c.home0.yaw);toast('Splash! The '+c.label+' is back where it was',2600);return;}o.place(at,flat,yaw);return;}
+    if(g.water){o.g.visible=false;toast('Splash!',1500);return;}o.place(at,flat,yaw);}});
+const winchFree=(x,z,y,r)=>!solidAt(x,z,y+1.5)&&!TERMINAL?.contains({x,z})&&Object.values(planes).every(P=>Math.hypot(P.root.position.x-x,P.root.position.z-z)>P.spec.span*.55+r)&&cars.every(c=>Math.hypot(c.g.position.x-x,c.g.position.z-z)>c.len/2+r);
+function winchButton(){
+  if(!ac?.spec.tilt||st.crashed)return;
+  if(!WINCH.out){if(st.ground)return toast('Lift off first, then let the winch down',2000);if(!st.tiltGoal||!(st.tilt>.6))return toast('Hover first: tap HOVER',1800);if(st.agl>120)return toast('Come lower first, below 400 feet',1800);WINCH.lower(ac,()=>({pos:st.pos,q:st.q,vel:st.vel,yaw:st.yaw}),winchFree,st.yaw);return;}
+  if(WINCH.load){WINCH.release();return;}
+  if(WINCH.label==='HOOK UP'){if(WINCH.grab())view.dist=Math.max(view.dist,Math.min(95,ac.spec.cam+WINCH.load.h+WINCH.load.r*1.6));return;}
+  WINCH.stow();view.dist=ac.spec.cam;toast('Winch in',900);
+}
+function winchFrame(dt){
+  if(WINCH.out&&(!flying()&&!inCabin()||!ac?.spec.tilt||st.crashed||st.ground)){const sit=st.ground&&!st.crashed;WINCH.stow(sit);if(ac?.spec)view.dist=ac.spec.cam;}
+  WINCH.draw(dt);
+}
 function tiltPose(P,tilt){for(const n of ['Nacelle_L_Pivot','Nacelle_R_Pivot'])if(P.pivots[n])P.pivots[n].rotation.x=(1-tilt)*Math.PI/2;}
+function winchSteer(h){const s=WINCH.flight?.steer;return s?[s[0]*Math.sin(h)+s[1]*Math.cos(h),-s[0]*Math.cos(h)+s[1]*Math.sin(h)]:null;}
+// the autopilot with a load: straight there at a low height, then it stops over the runway and gives the controls back
+function winchHaul(h){
+  const L=st.app?.ils,to=L?{x:L.aimX,y:L.aimY}:null;if(to)st.haul=to;else if(!st.apNav){const e=(180-st.apHdg)*D2R;return haul(9e4,wrapA(e-h),st.pos.y-WATER_Y,130);}
+  const g=st.haul,n=to?null:navInfo(st.apNav),dx=to?g.x-st.pos.x:Math.sin(n.brg*D2R)*n.km*1000,dy=to?g.y+st.pos.z:Math.cos(n.brg*D2R)*n.km*1000,d=Math.hypot(dx,dy);
+  if(st.app)st.app.mode='Carrying · '+(d>950?(d/1000).toFixed(1)+' km':Math.round(d)+' m');
+  if(d<14&&st.vel.length()<4){apEngage(false);st.tiltGoal=1;st.thr=.5;toast('Here we are! Pull the lever down gently, then tap RELEASE',3200);return {u:0,w:0,vy:0,turn:0};}
+  return haul(d,wrapA(Math.atan2(dx,-dy)-h),st.agl,Math.max(30,WINCH.flight.minAgl+12));
+}
 // returns 0: the plane model flies, 1: on the ground, 2: hovering or changing over
 function tiltFly(dt,inp,damage,hp,floor){
   if(damage.wingL>=1||damage.wingR>=1||damage.tail>=1){st.tilt=st.tiltGoal=0;return 0;}
@@ -1783,9 +1828,9 @@ function tiltFly(dt,inp,damage,hp,floor){
   if(st.ground)st.abActive=false;
   const h=st.ground?st.yaw:new THREE.Euler().setFromQuaternion(st.q,'YXZ').y,e=new THREE.Euler().setFromQuaternion(st.q,'YXZ'),sn=Math.sin(h),cs=Math.cos(h);
   const m={tilt:st.tilt,goal:st.tiltGoal,u:st.vel.x*sn+st.vel.z*cs,w:-st.vel.x*cs+st.vel.z*sn,vy:st.ground?0:st.vel.y,heading:h,bank:e.z,pitch:-e.x,agl:st.agl,grounded:st.ground,turn:st.tiltTurn};
-  const power=st.engOff||st.engStart>0?0:enginePower(ac.fire,damage),auto=app&&st.tiltGoal&&!st.ground?toSpot(D.along,D.cross,wrapA((180-app.ils.hdg)*D2R-h),st.agl):null;
-  if(auto)app.mode=st.tilt<.8?'Slowing down':'Coming down';
-  const held=st.ap&&!auto,out=stepTilt(m,{roll:held?0:inp.x,pull:held?0:invert?-inp.y:inp.y,yaw:held?0:inp.rud,lever:held?.72:st.thr,power,brake:inp.brake,auto,water:!!st.surfWater},hp,dt);
+  const power=st.engOff||st.engStart>0?0:enginePower(ac.fire,damage),auto=WINCH.load&&st.ap&&!st.ground?winchHaul(h):app&&st.tiltGoal&&!st.ground?toSpot(D.along,D.cross,wrapA((180-app.ils.hdg)*D2R-h),st.agl):null;
+  if(auto&&!WINCH.load&&app)app.mode=st.tilt<.8?'Slowing down':'Coming down';
+  const held=st.ap&&!auto,out=stepTilt(m,{roll:held?0:inp.x,pull:held?0:invert?-inp.y:inp.y,yaw:held?0:inp.rud,lever:held?.72:st.thr,power,brake:inp.brake,auto,water:!!st.surfWater,...WINCH.flight&&{...WINCH.flight,steer:winchSteer(h)}},hp,dt);
   st.tilt=m.tilt;st.tiltTurn=m.turn;st.yaw=m.heading;st.pitch=m.pitch;st.w.set(0,0,0);st.stall=false;st.separation=st.buffet=0;st.skid=0;st.rev=false;st.speedbrake=false;
   const n=!power?0:st.ground?.12+.7*st.thr:.6+.25*Math.max(0,st.thr-.5)*2;st.eng??={n:0,rev:0};st.eng.rev=0;st.eng.n+=(n-st.eng.n)*Math.min(1,dt*1.5);
   const flap=m.tilt>.5?2:m.tilt>.12?1:0;if(st.flaps!==flap)st.flaps=flap;
@@ -2148,7 +2193,7 @@ function crewVans(dt) {
 const TRAVEL = /crew|pickup|roadster|suv|monster/, travel = { at: null, t: 0 };
 function carsTo(F) {
   let i = 0; for (const c of [...cars].sort((a, b) => (b.tour ? 2 : b.crew ? 1 : 0) - (a.tour ? 2 : a.crew ? 1 : 0))) {
-    if (c === car && view.mode === 'drive' || c.ai || c.tow || FUEL.pump?.c === c || !(c.tour || TRAVEL.test(c.label)) || /police/.test(c.label)) continue; c.home ??= { p: c.g.position.clone(), yaw: c.yaw };
+    if (c === car && view.mode === 'drive' || c.ai || c.tow || c.carried || FUEL.pump?.c === c || !(c.tour || TRAVEL.test(c.label)) || /police/.test(c.label)) continue; c.home ??= { p: c.g.position.clone(), yaw: c.yaw };
     if (i >= 6) break; const n = i++; c.speed = 0; c.vy = 0; c.pitch = c.roll = 0;
     if (!F) { c.g.position.copy(c.home.p); c.yaw = c.home.yaw; }
     else { const h = F.runway.heading * D2R, u = [Math.sin(h), Math.cos(h)], v = [Math.cos(h), -Math.sin(h)], side = Math.sign(F.apron.c[0] * v[0] + F.apron.c[1] * v[1]) || 1, a = -F.apron.L / 2 + 4 + n * 4.2, b = side * (F.apron.W / 2 - 4);
@@ -2695,7 +2740,7 @@ function showControls(mode) {
   ['bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'bSpoil', 'rudder'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
   ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive' || !!car?.boat || !!car?.ground);
-  $('bTilt').hidden = !(fly && ac?.spec.tilt); $('bHook').hidden = true; $('bDeckUp').hidden = $('bDeckDn').hidden = !(mode === 'drive' && car?.lift); for (const c of cars) { if (c.tow && !(mode === 'drive' && c === car)) GROUND.crew.release(c); if (c.lift) c.lift.go = 0; } $('dhud').hidden = mode !== 'drive';
+  $('bTilt').hidden = $('bWinch').hidden = !(fly && ac?.spec.tilt); $('bHook').hidden = true; $('bDeckUp').hidden = $('bDeckDn').hidden = !(mode === 'drive' && car?.lift); for (const c of cars) { if (c.tow && !(mode === 'drive' && c === car)) GROUND.crew.release(c); if (c.lift) c.lift.go = 0; } $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
   $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
   if (mode !== 'drive') stopVehicleAudio();
@@ -2881,6 +2926,7 @@ const holdBtn = (el, on) => { el.addEventListener('pointerdown', e => { e.preven
 holdBtn($('bBrake'), v => st.brake = v);
 $('bRev').onclick = () => { if (view.mode === 'drive') { if (!car) return; const to = !(car.back ?? car.gear === 0); car.back = to; car.thr = 0; return toast(to ? 'Reverse' : 'Forward', 800); } if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
 $('bTilt').onclick = () => { if (!ac?.spec.tilt || st.crashed) return; if (st.ground) return toast('Push the lever up to lift off first', 2000); if (st.ap) apEngage(false); setTilt(st.tiltGoal ? 0 : 1); };
+$('bWinch').onclick = winchButton;
 $('bSpoil').onclick=()=>{if(!ac||st.crashed)return;st.speedbrake=!st.speedbrake;$('bSpoil').classList.toggle('on',st.speedbrake);if(!$('swPanel').hidden)renderSwitches();};
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
 $('bGear').onclick = () => { if(ac?.spec.fixedFloat)return toast('This aircraft has fixed floats'); if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair');  if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
@@ -2952,7 +2998,8 @@ function apGo(name, now) {
   if (!st.ap) apEngage(true); if (!st.ap) return false;
   const n = navInfo(name); st.apAlt = Math.max(st.apAlt, n.km > 25 ? 5000 : 2000); st.apSpd = Math.max(st.apSpd, Math.round(ac.spec.handling.top * .62 * KT / 10) * 10);
   st.app = planApp(n.name); st.apNav = n.name; st.landedAt = null;
-  if (st.app) toast((now ? 'Landing at ' : 'Flying to ') + n.name + (now ? '' : ', ' + Math.round(n.km) + ' km') + '\nThe autopilot lands by itself', 2600);
+  if (WINCH.load) toast('Carrying it to ' + n.name + ', ' + Math.round(n.km) + ' km\nIt stops above the runway for you to set it down', 3200);
+  else if (st.app) toast((now ? 'Landing at ' : 'Flying to ') + n.name + (now ? '' : ', ' + Math.round(n.km) + ' km') + '\nThe autopilot lands by itself', 2600);
   else toast('Flying to ' + n.name + '\n' + (ac.spec.fixedFloat ? 'No water lane is known there, so you land' : 'Its runway is too short for this plane, so it cannot land there'), 3200);
   return true;
 }
@@ -3177,7 +3224,7 @@ function sceneryView(name) {
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
-window.__sim = { setTilt, GROUND, FUEL, AIRSOUND, fuelStep, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { setTilt, WINCH, winchButton, GROUND, FUEL, AIRSOUND, fuelStep, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -3198,6 +3245,7 @@ function hud() {
   { const f = FUEL.get(ac); $('hFuel').querySelector('b').textContent = Math.ceil(f * 100) + '%'; $('hFuel').classList.toggle('on', f <= .2); }
   { const T = !!ac.spec.tilt, hov = T && st.tilt > 0; $('hFlp').querySelector('small').textContent = T ? 'Rotors' : 'Flaps'; $('hFlp').querySelector('b').textContent = T ? (hov ? Math.round(st.tilt * 90) + '°' : 'PLANE') : ['UP', '1', '2', 'FULL'][st.flaps];
     $('bTilt').hidden = !T || inCabin(); if (T) { $('bRev').hidden = $('bFlaps').hidden = $('bSpoil').hidden = true; $('bTilt').textContent = st.tiltGoal ? 'PLANE' : 'HOVER'; $('bTilt').classList.toggle('on', hov && st.tilt < .97 && !st.ground); }
+    $('bWinch').hidden = !T || inCabin() || st.ground; if (T) { const l = WINCH.label; if ($('bWinch').textContent !== l) $('bWinch').textContent = l; $('bWinch').classList.toggle('on', l === 'HOOK UP' || l === 'RELEASE'); }
     $('thr').classList.toggle('hover', hov); if ($('thrLbl').textContent !== (hov ? 'Up / down' : 'Throttle')) $('thrLbl').textContent = hov ? 'Up / down' : 'Throttle'; }
   $('hGear').querySelector('b').textContent = st.gear ? 'DOWN' : 'UP'; $('hGear').classList.toggle('on', !st.gear);
   const brk = st.brake || (!inCabin()&&(input.keys.KeyB || input.keys.Space)); $('hBrk').querySelector('b').textContent = st.rev ? 'REV' : brk ? 'ON' : st.abActive ? 'AUTO' : st.autobrake ? 'A-' + ['', 'LO', 'MED', 'MAX'][st.autobrake] : 'OFF'; $('hBrk').classList.toggle('on', brk || st.rev);
@@ -3277,7 +3325,7 @@ function frame(ts) {
       if (!flying()) st.thr = 0;
       if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
       const fast = ffCheck(); ffT = performance.now();
-      if (!st.crashed) { acc += dt * fast; let elapsed=0; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if(!st.crashed) checkAircraftCollision(prevPos,elapsed/fast); elapsed+=STEP; acc -= STEP; if (st.crashed) break; if (fast > 1 && (performance.now() - ffT > 12 || !st.ap)) { if (acc > STEP) acc %= STEP; break; } } gone = fast > 1 ? Math.max(dt, elapsed) : dt; }
+      if (!st.crashed) { acc += dt * fast; let elapsed=0; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if (WINCH.out) WINCH.step(STEP); if(!st.crashed) checkAircraftCollision(prevPos,elapsed/fast); elapsed+=STEP; acc -= STEP; if (st.crashed) break; if (fast > 1 && (performance.now() - ffT > 12 || !st.ap)) { if (acc > STEP) acc %= STEP; break; } } gone = fast > 1 ? Math.max(dt, elapsed) : dt; }
       if(st.crashed){prevPos.copy(st.pos);prevQ.copy(st.q);updateImpactMotion(dt);}
       const a = st.crashed ? 1 : Math.min(1, acc / STEP);
       ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
@@ -3296,7 +3344,7 @@ function frame(ts) {
       const far = P.root.position.distanceTo(camera.position) > P.spec.span + 50; if(!P.lod?.visible&&P.interiorVisible!==!far){P.interiorVisible=!far;P.interior.forEach(m=>m.visible=!far&&!m.userData.damageOriginal);}
     }
     if(TERMINAL){
-      const parked=Object.values(planes).filter(P=>P.spec.jet&&!P.wrecked&&!(P===ac&&flying()));
+      const parked=Object.values(planes).filter(P=>P.spec.jet&&!P.wrecked&&!P.carried&&!(P===ac&&flying()));
       const visitors=TRAFFIC?.parkedVisitors()||[];
       TERMINAL.updateBridges(parked.concat(visitors.filter(a=>!a.claiming).map(a=>a.c)),dt,view.mode==='walk'?walker.pos:null);
       TERMINAL.updateGateBoards(parked,TRAFFIC?.planes||[]);
@@ -3321,7 +3369,7 @@ function frame(ts) {
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
     if (view.mode === 'drive') driveStep(dt, inp); if (BOATS) { BOATS.idle(view.mode === 'drive' ? car : null, camera.position, dt); if ((boatTidy -= dt) < 0) { boatTidy = 1; BOATS.tidy(); } } travelCars(dt); crewVans(dt);
-    carVisuals(dt);
+    carVisuals(dt); winchFrame(dt);
     const fire=ac?.fire,activeFire=fire&&[fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4);
     $('fireBar').hidden=!(flying()&&activeFire);
     if(activeFire){$('fireStatus').textContent=st.engOff?'Engines secured · '+fire.uses+' extinguishers':'ENGINE FIRE / SMOKE · Secure engines';$('fireExt').disabled=![fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4&&e.uses>0)||!st.engOff;}
@@ -3369,7 +3417,7 @@ function ensurePlane(id) {
 }
 function makeRoom() {
   if (!LEAN.coarse || !loadReady) return;
-  const all = Object.values(planes).filter(P => !P.spec.owned), free = all.filter(P => P !== ac && P !== seated?.P && P !== PAINT?.plane && P.id !== chosen && P.root.position.distanceTo(walker.pos) > (view.mode === 'walk' ? 150 : 0)).sort((a, b) => (a.usedAt || 0) - (b.usedAt || 0));
+  const all = Object.values(planes).filter(P => !P.spec.owned), free = all.filter(P => P !== ac && !P.carried && P !== seated?.P && P !== PAINT?.plane && P.id !== chosen && P.root.position.distanceTo(walker.pos) > (view.mode === 'walk' ? 150 : 0)).sort((a, b) => (a.usedAt || 0) - (b.usedAt || 0));
   for (let n = all.length - ROOM + 1; n > 0 && free.length; n--){const P=free.shift();fleetSnapshot(P);disposeOwnedAircraft(P);}
   OBSTACLES.refresh();
 }

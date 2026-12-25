@@ -100,3 +100,9 @@ The original Kandu credits remain in `data/credits.json`.
 - **Tiltrotor** in the style of the V-22 (`tools/build-tiltrotor.py`, 135 KB): engines on the wing tips that lean from rotors up to rotors forward, twin fins, rear ramp, walk-in cabin and cockpit.
 - Its own flight model (`classic/tilt.js`, test `classic/tilt.test.mjs`): hovering, changing over, and landing on a spot; as a plane it uses the usual model. Lever in the middle keeps the height; let go of the stick and it stops. Buttons PLANE / HOVER. It tilts its rotors up by itself when it gets too slow or comes in to land, comes down gently with the engines off, and does not sink into the sea. The autopilot flies it to an airport and sets it down upright.
 - The frame strip between ramp and upper door of the A400M is gone.
+
+## 10.8.0
+
+- **Winch** for the tiltrotor (`classic/winch.js`, test `classic/winch.test.mjs`): one button, WINCH → HOOK UP → RELEASE. Lifts the airport's vehicles, any parked plane, and three crates that appear nearby. The hook finds its height by itself, the tiltrotor steers itself over the object when the stick is let go, the load swings and calms down. Let go high up and it comes down on a parachute. Heavy loads climb slower.
+- PLANE with a load: about 160 km/h, rotors half forward. The autopilot carries a load to an airport, stops above the runway and gives the controls back.
+- What falls into the sea goes back to its place.

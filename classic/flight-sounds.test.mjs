@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';import {SYNTH,warningOf} from './flight-sounds.js';
+let bytes=0;for(const [k,f] of Object.entries(SYNTH))for(const n of k==='thunder'?[true,false]:[0]){const t=performance.now(),a=f(n),ms=performance.now()-t;let m=0,s=0,bad=0;for(const v of a){if(!Number.isFinite(v))bad++;m=Math.max(m,Math.abs(v));s+=v*v}assert.equal(bad,0,k);assert.ok(m>.4&&m<=1,k+' peak '+m);assert.ok(ms<400,k+' takes '+ms);bytes+=a.byteLength;if(process.argv[2])console.log(k,(a.length/22050).toFixed(2)+'s peak',m.toFixed(2),'rms',Math.sqrt(s/a.length).toFixed(3),ms.toFixed(0)+'ms')}
+assert.ok(bytes<3e6);
+assert.equal(warningOf({stall:true,heavy:true}),'shaker');assert.equal(warningOf({stall:true}),'reed');assert.equal(warningOf({stall:true,ground:true}),'');assert.equal(warningOf({speed:'OVERSPEED',gear:true}),'clacker');assert.equal(warningOf({speed:'FLAP SPEED'}),'triple');assert.equal(warningOf({gear:true}),'horn');
+console.log('flight sounds ok,',(bytes/1e6).toFixed(2),'MB if every one is used');

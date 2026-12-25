@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.5.0</title>
+<title>Lyzal Air Flight Sim · v10.6.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -209,7 +209,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.5.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.6.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -260,7 +260,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2>Flying help</h2>
     <p>Choose how quickly the controls respond. Smooth is easiest for new pilots.</p>
     <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
-    <div class="chips"><button id="optFloating" aria-pressed="true">Floating stick</button><button id="optLanding" aria-pressed="true">Landing guide</button><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
+    <div class="chips"><button id="optFloating" aria-pressed="true">Floating stick</button><button id="optLanding" aria-pressed="true">Landing guide</button><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optWarn" aria-pressed="true">Cockpit warning sounds</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Fuel</h2>
     <p>A full tank lasts about four hours. Park the fuel truck beside a plane and tap REFUEL. Seaplanes: stop on the water and tap REFUEL.</p>
     <div class="chips"><button id="optFuel" aria-pressed="true">Never run out of fuel</button></div>
@@ -301,7 +301,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 <script src="offline.js?v=9.9.0"></script>
 <script src="menu-update.js?v=9.9.0"></script>
-<script src="engine_audio.js?v=10.5.0"></script>
+<script src="engine_audio.js?v=10.6.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -370,6 +370,7 @@ import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
 import { VehicleAudio } from './vehicle-audio.js?v=10.3.0';
 import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.3.0';
+import { createFlightSounds } from './flight-sounds.js?v=10.6.0';
 import { createFuel } from './fuel.js?v=10.4.0';
 import { kanduPaint, vanPaint } from './extra-paint.js?v=10.5.0';
 import { LEAN, slim } from '../lean.js';
@@ -392,7 +393,7 @@ const $ = id => document.getElementById(id);
 // Use the original save namespace. Import only missing persistent choices;
  // do not overwrite the player's fleet/settings or copy preview crash flags.
 try {
-  for (const key of ['daylightPct','ownedFleet','fleetSerial','plane','spawn','apt','gfx','traffic','aiPlanes','aiBoats','controlFeel','floatingStick','landingGuide','fuelNever','fuelLevels','assist','invert','lookInvert','livery','muted','sounds','autobrake','shadows','softShadows','tod','clouds','windKt','weatherMode','fleetPosition101']) {
+  for (const key of ['daylightPct','ownedFleet','fleetSerial','plane','spawn','apt','gfx','traffic','aiPlanes','aiBoats','controlFeel','floatingStick','landingGuide','fuelNever','cockpitSounds','fuelLevels','assist','invert','lookInvert','livery','muted','sounds','autobrake','shadows','softShadows','tod','clouds','windKt','weatherMode','fleetPosition101']) {
     const dst='lzsim_'+key,src=localStorage.getItem('lzweatherpreview_'+key)??localStorage.getItem('lzcolourpreview_'+key);
     if(localStorage.getItem(dst)===null&&src!==null){try{JSON.parse(src);localStorage.setItem(dst,src);}catch{}}
   }
@@ -470,7 +471,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.5.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.6.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1933,7 +1934,7 @@ function physics(dt, inp) {
       st.abActive=false;st.rollout=null;
     }
     st.vel.y=0; st.skid=lateral.length();
-    toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : water ? 'Splashdown! Nice' : touchdownResult(-vy)+' landing', 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
+    toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : water ? 'Splashdown! Nice' : touchdownResult(-vy)+' landing', 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy }); try { if (!belly || water) AIRSOUND.touchdown(-vy, uTd, { water: !!water, size: Math.min(1, ac.spec.m / 150000) ** .5, inside: soundInside() }); } catch {}
   }
 }
 // a surface turns about its own hinge line, which on a swept wing is not the plane's sideways axis
@@ -2520,6 +2521,13 @@ function startAudio() {
   if (actx.state === 'suspended') actx.resume();loadImpactSound();
   if (ac && flying() && started && !engine) { engine = new EngineSound(actx, soundFor(ac.id), muffle); engine.start(1.2); }
 }
+const AIRSOUND = createFlightSounds({ audio: () => ({ ctx: actx, out: master }), store }); let thunderOn = false;
+const soundInside = () => inCabin() || view.mode === 'cockpit' || view.mode === 'seat';
+function airSounds(dt, show) {
+  if (!thunderOn && kandu.ctx?.on) { thunderOn = true; kandu.ctx.on('thunder', d => { if (started && !document.hidden && !muted) AIRSOUND.thunder(d, { inside: soundInside() || !!TERMINAL?.inside }); }); }
+  const f = !!(show && ac && flying() && !replay);
+  AIRSOUND.step(dt, f ? { flying: true, ground: st.ground, water: !!st.surfWater, slide: !!st.bellySlide, crashed: st.crashed, speed: Math.hypot(st.vel.x, st.vel.z), stall: st.stall, speedWarning: st.speedWarning, gearWarning: st.agl < 150 && !st.gear && !(ac.spec.sea && st.surfWater) && st.vs < 0, ap: st.ap, fuel: FUEL.get(ac), heavy: ac.spec.m > 10000, inside: soundInside() } : { flying: false });
+}
 function setEngineSound(id) { if (!actx) return; if (engine) engine.stop(.08); engine = new EngineSound(actx, id, muffle); engine.start(0.6); }
 function engineOff() { if (engine) { engine.stop(.08); engine = null; } }
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => startAudio(), { once: false, passive: true }));
@@ -2753,7 +2761,7 @@ function renderMenu() {
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   $('optAB').textContent = 'Autobrake: ' + ['OFF', 'LOW', 'MEDIUM', 'MAX'][st.autobrake || 0]; $('optAB').setAttribute('aria-pressed', !!st.autobrake);
   document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
-  $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optFuel').setAttribute('aria-pressed',FUEL.never);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
+  $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optFuel').setAttribute('aria-pressed',FUEL.never);$('optWarn').setAttribute('aria-pressed',AIRSOUND.warnings);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
 $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
@@ -2811,6 +2819,7 @@ $('feelChips').onclick = e => {
 };
 $('optLanding').onclick=()=>{landingGuide=!landingGuide;store.set('landingGuide',landingGuide);if(!landingGuide)LANDING.hide();renderMenu();};
 $('optFloating').onclick=()=>{floatingStick=!floatingStick;store.set('floatingStick',floatingStick);if(flying()&&started)showControls('fly');renderMenu();};
+$('optWarn').onclick = () => { AIRSOUND.setWarnings(!AIRSOUND.warnings); toast(AIRSOUND.warnings ? 'Cockpit warning sounds on' : 'Cockpit warning sounds off'); renderMenu(); };
 $('optFuel').onclick = () => { FUEL.setNever(!FUEL.never); toast(FUEL.never ? 'The gauge goes down, but the engines never stop' : 'Real fuel: an empty tank stops the engines', 2600); renderMenu(); };
 $('optAssist').onclick = () => { assist = !assist; store.set('assist', assist); renderMenu(); };
 $('optInvert').onclick = () => { invert = !invert; store.set('invert', invert); renderMenu(); if (flying()) showControls('fly'); };
@@ -3119,7 +3128,7 @@ function sceneryView(name) {
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
-window.__sim = { GROUND, FUEL, fuelStep, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { GROUND, FUEL, AIRSOUND, fuelStep, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -3168,7 +3177,7 @@ function frameDt(ts){
 }
 document.addEventListener('visibilitychange',()=>{
   lastTs=0;acc=0;AR.last=AR.next=0;
-  if(document.hidden){snowDraw(0,0,false,0,0);try{rainAudio(actx,master,0,false);}catch{}quietVehicleAudio();input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
+  if(document.hidden){snowDraw(0,0,false,0,0);AIRSOUND.hush();try{rainAudio(actx,master,0,false);}catch{}quietVehicleAudio();input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
 });
 addEventListener('resize',()=>{renderResolution();AR.last=AR.next=0;});
 let hangar;const oldWorldVisuals=[];
@@ -3180,6 +3189,7 @@ function renderKandu(dt){
   const show=started&&$('menu').hidden&&!MAP?.isOpen&&!document.hidden;
   snowDraw(dt,weather.mode==='snow'?weather.snow:0,show&&!indoors,AR.fps,fx?.env.windKt||0);
   try{rainAudio(actx,master,show&&(weather.mode==='rain'||weather.mode==='storm')?weather.wet:0,indoors||view.mode==='cockpit');}catch{}
+  try{airSounds(dt,show);}catch(e){console.warn('Sounds',e);}
   const on=view.mode==='drive'?car.g:null;FOOT.pos=on?on.position:walker.pos;kandu.render({scene,camera,dt,flight:!started?null:on||view.mode==='walk'?FOOT:st,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:!started?null:on||(ac?ac.root:null)});curtain(kandu.arriving);}
 // the cover stays for a few pictures after a start, so the first heavy one is drawn behind something that moves
 let cover=0;function curtain(on){LOAD.sky(on||cover>0,...(on?[]:['Getting ready…','Nearly there']));}

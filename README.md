@@ -88,3 +88,9 @@ The original Kandu credits remain in `data/credits.json`.
 
 - **Airbus A400M**: modelled in Blender from the real aircraft's published dimensions (`tools/build-a400m.py`, shared parts in `tools/airkit.py`). Rear ramp and upper door, side doors, walk-in hold with seats, rollers, ladder and pallets; eight-blade propellers that turn opposite ways on each wing. 210 KB, loaded only when chosen; not used by computer traffic, so it takes no extra memory otherwise.
 - Cockpit view of the C-130J, C-295 and Dornier 228: the camera sat behind the pilot's seat back; it now looks out of the windscreen.
+
+## 10.6.0
+
+- **New sounds, all worked out in code** (`classic/flight-sounds.js`, no recordings): tyre chirps for each wheel and the thump of the legs (harder landing, louder), rumble of the runway, splash and spray on the water, thunder that follows each flash (about 3 s for every kilometre), and cockpit warnings: stick shaker or stall horn, overspeed clacker, gear horn, flap/gear speed bells, a bell at 20 % and 10 % fuel, falling notes when the autopilot lets go. Settings: "Cockpit warning sounds".
+- Propellers: the tone is built on the turning speed with uneven blades, and the rush of air beats with every blade.
+- Each sound is made when it is first heard (mono, 22 kHz, at most 2.5 MB in all); the shared noise loop is 1.4 MB smaller than before.

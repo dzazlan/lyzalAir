@@ -84,6 +84,12 @@ for(const [id,s] of Object.entries(REAL_ENGINE_SPECS)){
  ENGINE_TRIM[id]=ENGINE_TRIM[s.base]*.95;
 }
 const NOISE_CACHE=new WeakMap();
+function propWave(c,blades,roll){
+ const n=blades*12+2,re=new Float32Array(n),im=new Float32Array(n);let q=7;const r=()=>(q=q*16807%2147483647)/2147483647;
+ for(let h=1;h<n;h++){const a=r()*6.283,k=h/blades,note=h%blades===0;const v=note?1/Math.pow(k,roll):(h<blades?.030:.055)/Math.pow(Math.max(1,k),roll*.8)*(.4+r());re[h]=v*(note?Math.sin(k*k*.7):Math.cos(a));im[h]=v*(note?Math.cos(k*k*.7):Math.sin(a));}
+ return c.createPeriodicWave(re,im);
+}
+function beatWave(c,blades){const n=blades*5+1,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<=5;k++)re[k*blades]=1/Math.pow(k,.6);re[1]=.10;re[2]=.05;return c.createPeriodicWave(re,im);}
 
 class EngineSound {
   constructor(ctx, presetId, out) {
@@ -109,7 +115,10 @@ class EngineSound {
     // ---- core tone: a custom waveform with steeply falling harmonics (mellow, not buzzy), one voice per engine, slightly detuned
     const N = 24, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
     for (let h = 1; h <= N; h++) im[h] = 1 / Math.pow(h, p.roll) * (h % 2 ? 1 : 0.8);
-    const wave = c.createPeriodicWave(re, im);
+    // A propeller repeats once a turn, not once a blade: the blades are never quite alike. So its tone is built on the turning speed, strong at
+    // the blade notes and with a little of the notes between them, which gives the uneven growl of a real one.
+    const prop = p.model && !p.model.fan; this.prop = prop;
+    const wave = prop ? propWave(c, p.model.blades, p.roll) : c.createPeriodicWave(re, im);
     this.coreLP = c.createBiquadFilter(); this.coreLP.type = 'lowpass'; this.coreLP.Q.value = 0.6;
     this.coreG = c.createGain(); this.coreLP.connect(this.coreG); this.coreG.connect(this.amp);
     this.voices = []; this.voiceGains=[]; this.spool=1; this.flight={reverse:false,speed:0,ground:true,damage:{}};
@@ -122,7 +131,7 @@ class EngineSound {
     // ---- noise sources (brown for rumble, pink for air)
     const noiseBuf = (kind) => {
       const cache=NOISE_CACHE.get(c)||{}; NOISE_CACHE.set(c,cache);
-      const len = c.sampleRate * 12; let buf=cache[kind];
+      const len = c.sampleRate * 8; let buf=cache[kind];
       if(!buf){buf = c.createBuffer(1, len, c.sampleRate);const d=buf.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0, last = 0;
       for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1;
@@ -156,6 +165,12 @@ class EngineSound {
       this.fanG=c.createGain();this.fanG.gain.value=0;
       this.fan.connect(this.fanG);this.fanG.connect(this.bus);this.nodes.push(this.fan);
     }
+    if (prop) {   // the air is cut by every blade: a rush of noise that beats in time with them
+      this.chopBP = c.createBiquadFilter(); this.chopBP.type = 'bandpass'; this.chopBP.Q.value = 0.55; this.chopG = c.createGain(); this.chopG.gain.value = 0; this.chopL = c.createGain(); this.chopL.gain.value = 0;
+      this.air.connect(this.chopBP); this.chopBP.connect(this.chopG); this.chopG.connect(this.chopL); this.chopL.connect(this.amp);
+      this.beat = c.createOscillator(); this.beat.setPeriodicWave(beatWave(c, p.model.blades)); this.beat.connect(this.chopG.gain); this.nodes.push(this.beat);
+      this.turn = c.createOscillator(); this.turnG = c.createGain(); this.turnG.gain.value = 0.05; this.turn.connect(this.turnG); this.turnG.connect(this.amp.gain); this.nodes.push(this.turn);
+    }
     this.drift = 0; this.setThrottle(0, true);
   }
   start(fade = 1.2) {   // engines spool up: level rises over a second or so, never a jump
@@ -184,12 +199,13 @@ class EngineSound {
     // Constant-speed props retain their governed RPM in flight even as thrust falls.
     const governor=model&&!model.fan&&!flight.ground ? .30+.70*t : t;
     const rpm=model?(model.rpm[0]+(model.rpm[1]-model.rpm[0])*Math.pow(governor,.70))*Math.max(.10,sp):0;
-    const f=model?(model.fan?rpm/60:rpm*model.blades/60):L(p.core,0.8);
+    const f=model?rpm/60:L(p.core,0.8);
     this.bladeFrequency=model?rpm*model.blades/60:f;
     if(this.fan){this.fan.frequency.setTargetAtTime(this.bladeFrequency,T,kf);this.fanG.gain.setTargetAtTime((.002+.024*t*t)*sp,T,kg);}
     const rev=flight.reverse?1:0,airflow=Math.min(1,(flight.speed||0)/105);
     this.voices.forEach((o, i) => o.frequency.setTargetAtTime(f * (1 + (i % 2 ? 1 : -1) * 0.0015 * (i + 1) + this.drift * 0.0008), T, kf));
-    this.coreLP.frequency.setTargetAtTime(L(p.coreCut), T, kf);
+    if(this.prop){const pull=Math.pow(t,1.2),hz=Math.max(2,f);this.beat.frequency.setTargetAtTime(hz,T,kf);this.turn.frequency.setTargetAtTime(hz,T,kf);this.chopBP.frequency.setTargetAtTime(520+900*pull,T,kf);this.chopL.gain.setTargetAtTime((.09+.59*pull)*(1+.8*rev)*Math.min(1,sp*1.4),T,kg);this.turnG.gain.setTargetAtTime(.09-.05*t,T,kg);}
+    this.coreLP.frequency.setTargetAtTime(L(p.coreCut)*(this.prop?1.35:1), T, kf);
     const load=.13+.87*Math.pow(t,1.5);
     this.coreG.gain.setTargetAtTime(L(p.coreGain)*load*(1+.18*rev), T, kg);
     if(model)this.voiceGains.forEach((g,i)=>{const side=i<Math.ceil(model.engines/2)?'engineL':'engineR';const health=1-Math.min(1,Math.max(0,flight.damage?.[side]||0));g.gain.setTargetAtTime(1.05/Math.sqrt(model.engines)*health,T,kg);});

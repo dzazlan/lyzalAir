@@ -1,5 +1,5 @@
-// Touchdown, runway, spray, thunder and cockpit warning sounds. Everything is worked out here in code: no recordings. Each short sound
-// is made the first time it is heard, in mono at 22 kHz, so all of them together take well under 2 MB.
+// Touchdown, runway, spray, thunder and cockpit warning sounds. Tyres, splash and thunder are recordings (CC0, see the credits); the rest, and
+// anything whose recording has not arrived yet, is worked out here in code. Each short made sound is made the first time it is heard, in mono at 22 kHz, so all of them together take well under 2 MB.
 const SR=22050,TAU=Math.PI*2;
 let seed=20261225;const rnd=()=>((seed=Math.imul(seed^seed>>>15,seed|1),seed^=seed+Math.imul(seed^seed>>>7,seed|61),(seed^seed>>>14)>>>0)/4294967296);
 const noise=()=>rnd()*2-1;
@@ -40,10 +40,13 @@ export const SYNTH={
 /** Which steady warning sounds now, most urgent first. */
 export function warningOf(s){return s.off||s.ground?'':s.stall?(s.heavy?'shaker':'reed'):/OVERSPEED/.test(s.speed||'')?'clacker':/SPEED/.test(s.speed||'')?'triple':s.gear?'horn':''}
 const LOUD={shaker:.42,reed:.16,clacker:.30,horn:.17,triple:.24};
+const RECORDED={chirp:'tyre-skid.mp3',splash:'splash.mp3',near:'thunder-near.mp3',far:'thunder-far.mp3'};
 export function createFlightSounds({audio,store}){
- const bufs={};let loop=null,roll=null,was={ap:false,fuel:1},wait=0,on=store?.get('cockpitSounds',true)!==false;
+ const bufs={},real={};let asked=false;
+ function fetchReal(c){asked=true;for(const [k,f] of Object.entries(RECORDED))fetch('audio/'+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>c.decodeAudioData(b)).then(b=>{real[k]=b}).catch(()=>{})}
+ let loop=null,roll=null,was={ap:false,fuel:1},wait=0,on=store?.get('cockpitSounds',true)!==false;
  const buffer=(c,k,f)=>bufs[k]??=(()=>{const a=f(),b=c.createBuffer(1,a.length,SR);b.getChannelData(0).set(a);return b})();
- function play(k,f,{v=1,rate=1,at=0,low=0,pan=0,loops=false}={}){const {ctx:c,out}=audio();if(!c||!out)return null;const s=c.createBufferSource(),g=c.createGain();s.buffer=buffer(c,k,f);s.playbackRate.value=rate;s.loop=loops;let n=s;const chain=[s,g];
+ function play(k,f,{v=1,rate=1,at=0,low=0,pan=0,loops=false}={}){const {ctx:c,out}=audio();if(!c||!out)return null;const s=c.createBufferSource(),g=c.createGain();s.buffer=real[k.replace(/\d$/,'')]||buffer(c,k,f);s.playbackRate.value=rate;s.loop=loops;let n=s;const chain=[s,g];
   if(low){const l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=low;n.connect(l);n=l;chain.push(l)}n.connect(g);let last=g;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);last=p;chain.push(p)}last.connect(out);
   g.gain.value=v;s.start(c.currentTime+at);const h={s,g,l:chain[2],stop(t=.05){g.gain.setTargetAtTime(0,c.currentTime,t/3);try{s.stop(c.currentTime+t)}catch{}}};s.onended=()=>chain.forEach(x=>x.disconnect());return h}
  const api={
@@ -59,7 +62,7 @@ export function createFlightSounds({audio,store}){
   bell(k='ding',v=.3){if(on)play(k,SYNTH[k],{v})},
   hush(){hush()},
   /** once a picture. s: flying, ground, water, speed, stall, speedWarning, gearWarning, ap, fuel, heavy, inside */
-  step(dt,s){const {ctx:c}=audio();if(!c)return;
+  step(dt,s){const {ctx:c}=audio();if(!c)return;if(!asked)fetchReal(c);
    const rolling=s.flying&&s.ground&&s.speed>1.5&&!s.slide;
    if(rolling&&!roll)roll={kind:s.water?'spray':'roll',...play(s.water?'spray':'roll',s.water?()=>{const A=svf(),B=svf();const a=make(2,()=>{const n=noise();return A(n,1400,.9)[1]+B(n,300,1)[0]*.8});return level(a,.7)}:SYNTH.roll,{v:0,loops:true,low:900})};
    if(roll){const T=c.currentTime,k=Math.min(1,s.speed/75);if(!rolling||roll.kind!==(s.water?'spray':'roll')){roll.stop?.(.5);roll=null}else{roll.g.gain.setTargetAtTime((s.water?.30:.26)*k**.8*(s.inside?1:.7),T,.12);roll.s.playbackRate.setTargetAtTime(.55+.95*k,T,.15);roll.l.frequency.setTargetAtTime((s.inside?420:650)+1500*k*(s.inside?.4:1),T,.2)}}

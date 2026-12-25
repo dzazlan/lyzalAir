@@ -110,3 +110,10 @@ The original Kandu credits remain in `data/credits.json`.
 ## 10.8.1
 
 - C-130J and C-295 removed from the fleet (models, paint, seats, cabin floors). "Heavy lift to Gan" is flown with the A400M, "Supplies for the north" with the tiltrotor. Both models stay in the git history (commit 2f3da8e).
+
+## 10.9.0
+
+- **ATR 72-600 and ATR 42-600**: new outside from the models by AF267 (Sketchfab, CC BY 4.0), fitted by `tools/build-atr.py` (shared parts in `tools/artkit.py`, `glbkit.py`). Windows, airstair, cargo, service and exit doors are cut into the artist's skin where the walk-in cabin has them; the cabin and cockpit are the ones the game already had. New: gear doors, spoilers, wipers, wheels with pictures.
+- **Dornier 228**: new outside, doors and cabin lining from the model by helijah / Emmanuel Baranger (Sketchfab, CC BY 4.0; his FlightGear package of the same model says GPL), fitted by `tools/build-dornier.py`. Double cabin doors and both cockpit doors open. 12 seats.
+- **Recorded sounds** (`classic/audio`, cut by `tools/cut-sounds.py`, all CC0): a Dash 8 Q400 propeller under every propeller aircraft, tuned to its own blade note; a jet engine; a helicopter rotor for the tiltrotor; tyre skid, splash and thunder. The made sounds stay underneath and take over if a file is missing.
+- Measured memory at iPad Air 4 screen size: 5 to 12 MB more than 10.8.1.

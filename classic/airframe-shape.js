@@ -2,16 +2,13 @@
    paint, pivot names and animations intact; operate before damage and BVHs. */
 import * as T from './lib/three.module.min.js';
 const profiles={
- 'ATR42-600':{start:3.4, tipLift:.045, tipWidth:.045, brow:.035},
- 'ATR72-600':{start:3.4, tipLift:.045, tipWidth:.045, brow:.035},
  'Dash8-200':{start:3.2,tipLift:.085,tipWidth:.055,brow:.035},
  'Dash8-300':{start:3.2,tipLift:.085,tipWidth:.055,brow:.035},
  'Dash8-Amb':{start:3.2,tipLift:.085,tipWidth:.055,brow:.035},
  'A320':{start:4.2,tipLift:.065,tipWidth:.045,brow:.115},
  'A330-200':{start:4.8,tipLift:.085,tipWidth:.065,brow:.235},
  'KingAir350':{start:2.3,tipLift:.045,tipWidth:.035,brow:.035},
- 'TwinOtter':{start:2.5,tipLift:.025,tipWidth:-.035,brow:.025},
- 'Do228-MPA':{start:3.6,tipLift:.025,tipWidth:-.035,brow:.04}
+ 'TwinOtter':{start:2.5,tipLift:.025,tipWidth:-.035,brow:.025}
 };
 export const AIRFRAME_SHAPES=profiles;
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};

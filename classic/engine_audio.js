@@ -1,4 +1,4 @@
-/* EngineSound: synthesized aircraft engines (Web Audio, no sound files), mixed for comfortable long listening.
+/* EngineSound: aircraft engines (Web Audio): real recordings turned with the engine, over a synthesized body, mixed for comfortable long listening.
 
    Layers (all smoothed, none of them a bare sine whistle):
    - core: a mellow harmonic tone at the propeller blade-pass (or fan) frequency; harmonics roll off steeply,
@@ -74,7 +74,7 @@ const REAL_ENGINE_SPECS={
  'twinotter-pt6':{base:'twinotter',name:'Twin Otter · PT6A-27',engines:2,blades:3,rpm:[1000,2110],roll:1.0,scale:.94},
  'c130j-ae2100':{base:'c130',name:'Four propellers · AE 2100D3',engines:4,blades:6,rpm:[650,1021],roll:1.12,scale:1.15},
  'a400m-tp400':{base:'c130',name:'A400M · TP400-D6',engines:4,blades:8,rpm:[560,860],roll:1.1,scale:1.18},
- 'tilt-ae1107':{base:'c130',name:'Tiltrotor · two AE 1107C',engines:2,blades:3,rpm:[330,412],roll:.72,scale:1.45},
+ 'tilt-ae1107':{rotor:true,base:'c130',name:'Tiltrotor · two AE 1107C',engines:2,blades:3,rpm:[330,412],roll:.72,scale:1.45},
  'c295-pw127g':{base:'c295',name:'Twin turboprop · PW127G',engines:2,blades:6,rpm:[720,1200],roll:1.19,scale:1.06},
  'do228-tpe331':{base:'do228',name:'Dornier 228 · TPE331',engines:2,blades:4,rpm:[1050,1590],roll:1.08,scale:.97}
 };
@@ -84,6 +84,10 @@ for(const [id,s] of Object.entries(REAL_ENGINE_SPECS)){
   coreGain:b.coreGain.map(g=>g*(s.fan?.83:1.15)),airGain:b.airGain.map(g=>g*(s.fan?1.1:1.15))};
  ENGINE_TRIM[id]=ENGINE_TRIM[s.base]*.95;
 }
+// Real engines, recorded, under every aircraft's own profile: [file, length of the loop in seconds, the note (Hz) it was recorded at].
+// prop: a Dash 8 Q400 at take-off power, six blades at 1020 rpm; rotor: a helicopter; jet: a turbine on a test stand. All CC0 (see the credits).
+const RECORDED={prop:['prop-loop.mp3',5.971,102],rotor:['rotor-loop.mp3',4.3433,17.9],jet:['jet-loop.mp3',5.9551,0]},REC_PAD=.25,REC_BUF={};
+function recorded(c,kind){return REC_BUF[kind]??=fetch('audio/'+RECORDED[kind][0]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>c.decodeAudioData(b)).catch(()=>{delete REC_BUF[kind];return null;});}
 const NOISE_CACHE=new WeakMap();
 function propWave(c,blades,roll){
  const n=blades*12+2,re=new Float32Array(n),im=new Float32Array(n);let q=7;const r=()=>(q=q*16807%2147483647)/2147483647;
@@ -172,14 +176,23 @@ class EngineSound {
       this.beat = c.createOscillator(); this.beat.setPeriodicWave(beatWave(c, p.model.blades)); this.beat.connect(this.chopG.gain); this.nodes.push(this.beat);
       this.turn = c.createOscillator(); this.turnG = c.createGain(); this.turnG.gain.value = 0.05; this.turn.connect(this.turnG); this.turnG.connect(this.amp.gain); this.nodes.push(this.turn);
     }
+    this.synth = c.createGain(); this.amp.disconnect(); this.amp.connect(this.synth); this.synth.connect(this.bus); this.recs = [];   // the made sound; it steps back when the recording has loaded
+    if (p.model) for (const kind of p.model.fan ? ['jet'] : p.model.rotor ? ['prop', 'rotor'] : ['prop']) recorded(c, kind).then(b => { if (b && !this.gone) this.addRecording(kind, b); });
     this.drift = 0; this.setThrottle(0, true);
+  }
+  // one player for each engine up to two, a hair apart in speed and place, so they beat against each other as two engines do
+  addRecording(kind, buffer) {
+    const c = this.ctx, [, len, note] = RECORDED[kind], n = kind === 'rotor' ? 1 : 2;
+    for (let i = 0; i < n; i++) { const s = c.createBufferSource(), g = c.createGain(), lp = c.createBiquadFilter(); s.buffer = buffer; s.loop = true; s.loopStart = REC_PAD; s.loopEnd = REC_PAD + len; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .4; g.gain.value = 0;
+      s.connect(lp); lp.connect(g); g.connect(this.bus); const r = { s, g, lp, kind, note, side: i ? 'engineR' : 'engineL', off: i ? 1.0023 : 1, share: n === 1 ? .85 : .82 }; this.recs.push(r); this.nodes.push(s); s.start(0, REC_PAD + (i ? len * .43 : 0)); }
+    this.synth.gain.setTargetAtTime(this.p.model.fan ? .55 : .42, c.currentTime, .3); this.setThrottle(this.t || 0);
   }
   start(fade = 1.2) {   // engines spool up: level rises over a second or so, never a jump
     this.nodes.forEach(n => { try { if(n.buffer)n.start(0,Math.random()*n.buffer.duration);else n.start(); } catch (e) {} });
     this.env.gain.setTargetAtTime(1, this.ctx.currentTime, Math.max(0.25, fade / 3)); this.running = true;
   }
   stop(fade = 1.5) {   // shutdown: level falls smoothly, pitch sags a little
-    const c = this.ctx, T = c.currentTime; this.env.gain.cancelScheduledValues(T); this.env.gain.setTargetAtTime(0, T, fade / 4); this.running = false;
+    this.gone = true; const c = this.ctx, T = c.currentTime; this.env.gain.cancelScheduledValues(T); this.env.gain.setTargetAtTime(0, T, fade / 4); this.running = false;
     this.voices.forEach(o => o.frequency.setTargetAtTime(o.frequency.value * 0.6, T, fade / 2));
     if (this.tur) this.turBP.frequency.setTargetAtTime(this.turBP.frequency.value * 0.6, T, fade / 2);
     setTimeout(() => { this.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { this.out.disconnect(); } catch (e) {} }, fade * 1000 + 400);
@@ -221,5 +234,11 @@ class EngineSound {
       this.tone.frequency.setTargetAtTime(tf * 0.5, T, now ? 0.001 : 1.2); this.toneG.gain.setTargetAtTime(tg * 0.18 * load, T, now ? 0.001 : 1.4);
     }
     if (this.lfo) this.lfo.frequency.setTargetAtTime(L(p.throb.f), T, kf);
+    for (const r of this.recs) {   // the recording turns with the propeller, and opens up and gets louder with the load on it
+      const rate = r.kind === 'jet' ? .62 + .42 * t : this.bladeFrequency / r.note, health = 1 - Math.min(1, Math.max(0, flight.damage?.[r.side] || 0));
+      r.s.playbackRate.setTargetAtTime(Math.max(.12, rate * r.off * (r.kind === 'jet' ? Math.max(.3, sp) : 1)), T, kf);
+      r.lp.frequency.setTargetAtTime(r.kind === 'jet' ? 700 + 5200 * t : 1300 + 5200 * t * (1 + .4 * rev), T, kf);
+      r.g.gain.setTargetAtTime((r.kind === 'jet' ? .10 + .62 * Math.pow(t, 1.3) : .22 + .72 * Math.pow(t, 1.2)) * r.share * health * (r.kind === 'rotor' ? .9 : this.p.model.rotor ? .55 : 1) * (1 + .25 * rev), T, kg);
+    }
   }
 }

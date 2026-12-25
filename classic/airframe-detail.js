@@ -4,8 +4,6 @@ import * as T from './lib/three.module.min.js';
 import {mergeGeometries} from './lib/jsm/utils/BufferGeometryUtils.js';
 
 export const AIRFRAME_REFERENCES = {
- 'ATR72-600':{length:27.17,span:27.05,kind:'regional',antennas:3},
- 'ATR42-600':{length:22.67,span:24.57,kind:'regional',antennas:2},
  'Dash8-200':{length:22.25,span:25.89,kind:'regional',antennas:3},
  'Dash8-300':{length:25.68,span:27.43,kind:'regional',antennas:3},
  'Dash8-Amb':{length:22.25,span:25.89,kind:'regional',antennas:3},
@@ -14,8 +12,7 @@ export const AIRFRAME_REFERENCES = {
  'KingAir350':{length:14.22,span:17.65,kind:'utility',antennas:2},
  'TwinOtter':{length:15.77,span:19.81,kind:'utility',antennas:2},
  'A400M':{length:45.1,span:42.4,kind:'cargo',antennas:3},
- 'Tiltrotor':{length:17.5,span:14.6,kind:'cargo',antennas:2},
- 'Do228-MPA':{length:16.56,span:16.97,kind:'utility',antennas:2}
+ 'Tiltrotor':{length:17.5,span:14.6,kind:'cargo',antennas:2}
 };
 const metal=new T.MeshStandardMaterial({name:'Detail_BrushedMetal',color:0x89959d,roughness:.44,metalness:.72});
 const white=new T.MeshStandardMaterial({name:'Detail_Radome',color:0xe2e5e5,roughness:.42,metalness:.03});

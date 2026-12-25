@@ -359,7 +359,7 @@ export function initFX(ctx) {
 
   // ------------------------------------------------------------ particles: tyre smoke on touchdown, spray on the water (pooled)
   const NP = ctx.compact?144:280, pPos = new Float32Array(NP * 3), pSize = new Float32Array(NP), pAlpha = new Float32Array(NP), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pGrow = new Float32Array(NP);
-  const pCol = new Float32Array(NP * 3), pGravity=new Float32Array(NP);
+  const pCol = new Float32Array(NP * 3), pGravity=new Float32Array(NP), pOpacity=new Float32Array(NP);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pg.setAttribute('size', new THREE.BufferAttribute(pSize, 1)); pg.setAttribute('alpha', new THREE.BufferAttribute(pAlpha, 1)); pg.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uScale: { value: 600 } },
     vertexShader: 'attribute float size; attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(size*uScale/-mv.z, 1.0, 110.0); vA = alpha; vC = color; }',
@@ -368,11 +368,11 @@ export function initFX(ctx) {
   let pNext = 0;
   function emit(p, v, size, grow, life, alpha, col, gravity=col.r>.9?6:-.3) {
     const i = pNext; pNext = (pNext + 1) % NP;
-    pPos.set([p.x, p.y, p.z], i * 3); pVel.set([v.x, v.y, v.z], i * 3); pSize[i] = size; pGrow[i] = grow; pLife[i] = life; pMax[i] = life; pAlpha[i] = alpha; pGravity[i]=gravity; pCol.set([col.r, col.g, col.b], i * 3);
+    pPos.set([p.x, p.y, p.z], i * 3); pVel.set([v.x, v.y, v.z], i * 3); pSize[i] = size; pGrow[i] = grow; pLife[i] = life; pMax[i] = life; pAlpha[i] = alpha; pOpacity[i]=alpha; pGravity[i]=gravity; pCol.set([col.r, col.g, col.b], i * 3);
   }
   const SMOKE = new THREE.Color(0.85, 0.85, 0.85), SPRAY = new THREE.Color(0.95, 0.98, 1);
   const SCRAPE=new THREE.Color(.25,.24,.23), SPARK=new THREE.Color(1,.59,.15);
-  const DAMAGE_SMOKE=new THREE.Color(.20,.22,.23),FIRE=new THREE.Color(1,.41,.075);
+  const DAMAGE_SMOKE=new THREE.Color(.12,.13,.14),FIRE=new THREE.Color(1,.34,.045),CORE=new THREE.Color(1,.84,.35),EMBER=new THREE.Color(1,.49,.08),GREY_SMOKE=new THREE.Color(.48,.49,.50);
   let damageAcc=0;
   let wasGround = true, lastVy = 0, sprayAcc = 0, scrapeAcc=0, skidAcc=0;
   const scrapePos=v3(),scrapeVel=v3();
@@ -410,26 +410,33 @@ export function initFX(ctx) {
       }
       wasGround = st.ground; lastVy = st.vel.y;
     }
-    // Sustained smoke/fire at the damaged component rather than at the camera.
-    // The same fixed particle pool is reused and water extinguishes the flame.
+    // Share the existing 144-point compact pool: no sprite textures, lights,
+    // new GPU buffers beyond per-point opacity, or extra rendering passes.
     const d=ac?.damage, f=ac?.fire;
     const keys=f?['engineL','engineR'].filter(k=>f[k].stage>0&&f[k].stage<4):[];
-    if(ac&&!(st.surfWater&&st.ground)&&(keys.length||d?.body>.72)){
+    if(ac&&!(st.surfWater&&st.ground)&&(keys.length||(!f?.wreck&&d?.body>.72))){
       const rate=ctx.compact?16:26;damageAcc+=dt*rate;
       while(damageAcc>=1){damageAcc--;
         const key=keys.length?keys[Math.floor(Math.random()*keys.length)]:'body';
         const stage=f?.[key]?.stage||0, sign=key==='engineL'?1:key==='engineR'?-1:0;
-        const fire=stage>=2&&Math.random()<(stage===3?.6:.4);
-        scrapePos.set(sign*ac.spec.span*(stage===3?.28:.18),ac.gearH*.08,-ac.noseZ*.12).applyQuaternion(ac.root.quaternion).add(ac.root.position);
-        scrapeVel.set((Math.random()-.5)*1.7,1.2+Math.random()*1.7,(Math.random()-.5)*1.7).addScaledVector(st.vel,-.10);
-        emit(scrapePos,scrapeVel,fire?.8:1.8,fire?1.6:2.9,fire?.7:4.3,fire?.92:.55,fire?FIRE:DAMAGE_SMOKE,-.7);
+        // Detached structures keep burning at their actual world position.
+        const anchor=ctx.fireAnchor?.(ac,key,stage);
+        if(anchor)scrapePos.copy(anchor);
+        else scrapePos.set(sign*ac.spec.span*(stage===3?.28:.18),ac.gearH*.08,-ac.noseZ*.12).applyQuaternion(ac.root.quaternion).add(ac.root.position);
+        const wind=(env.windFrom+180)*D2R, drift=(env.windKt||0)*.12;
+        scrapeVel.set(Math.sin(wind)*drift+(Math.random()-.5)*1.5,1+Math.random()*2,-Math.cos(wind)*drift+(Math.random()-.5)*1.5);
+        const r=Math.random();
+        if(stage<2||r<.40)emit(scrapePos,scrapeVel,1.6,3.1,3.7,.70,stage===1?GREY_SMOKE:DAMAGE_SMOKE,-.45);
+        else if(r<.65)emit(scrapePos,scrapeVel,.65,1.7,.47,1,CORE,-.35);
+        else if(r<.94)emit(scrapePos,scrapeVel,1.0,2.1,.82,.96,FIRE,-.7);
+        else emit(scrapePos,scrapeVel,.09,0,1.1,.95,EMBER,5);
       }
     }else damageAcc=0;
     for (let i = 0; i < NP; i++) { if (pLife[i] <= 0) { pAlpha[i] = 0; continue; }
       pLife[i] -= dt; const t = 1 - pLife[i] / pMax[i];
       pVel[i * 3 + 1] -= pGravity[i] * dt;        // spray falls back, smoke drifts up
       for (let a = 0; a < 3; a++) { pVel[i * 3 + a] *= 1 - dt * 1.2; pPos[i * 3 + a] += pVel[i * 3 + a] * dt; }
-      pSize[i] += pGrow[i] * dt; pAlpha[i] = Math.max(0, (1 - t)) * (pAlpha[i] > 0 ? 0.6 : 0); }
+      pSize[i] += pGrow[i] * dt; pAlpha[i] = Math.max(0, (1 - t)) * pOpacity[i]; }
     pg.attributes.position.needsUpdate = pg.attributes.size.needsUpdate = pg.attributes.alpha.needsUpdate = pg.attributes.color.needsUpdate = true;
   }
 

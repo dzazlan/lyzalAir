@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.module.min.js';
 
-const strength = {nose:18,body:25,wingL:10,wingR:10,engineL:13,engineR:13,gear:9,tail:11};
+const strength = {nose:20,body:38,wingL:20,wingR:20,engineL:15,engineR:15,gear:15,tail:20};
 export function impactDamage(key,energy,mass) {
   const speed2 = 2*energy/mass;
   return Math.min(1,Math.max(0,(speed2-9)/(strength[key]**2-9)));
@@ -96,14 +96,17 @@ export function restoreRigidParts(P){
 }
 
 export function landingLoads(sink,up,pitch,belly,groundSpeed=0){
-  const hard=Math.max(0,sink-3.5);
-  const unsafeAttitude=Math.max(0,.85-up)*Math.min(1,groundSpeed/25);
+  sink=Math.max(0,sink);
+  const badAttitude=Math.max(0,.85-up)*Math.min(1,groundSpeed/25);
   const noseFirst=Math.max(0,-pitch-.10);
   return {
-    gear:belly?0:Math.min(1,(hard/6)**2),
+    gear:belly?0:sink>=10?1:sink>=6?.25+.65*(sink-6)/4:0,
     nose:Math.min(1,noseFirst*(2+Math.min(2,groundSpeed/25))),
-    body:Math.min(1,(belly?.24:0)+(Math.max(0,sink-(belly?3:7))/6)**2+Math.max(0,.8-up)*2+unsafeAttitude*.7)
+    body:sink>=20?1:Math.min(.95,(belly?.12:0)+Math.max(0,sink-10)/18+badAttitude*.7)
   };
+}
+export function touchdownResult(sink){
+  return sink>=20?'breakup':sink>=10?'gear failure':sink>=6?'gear damage':sink>=3?'hard':sink>=1.5?'firm':'smooth';
 }
 
 // Local structure takes a load even when the other aircraft hardly moves.

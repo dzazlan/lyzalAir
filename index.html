@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.9.1</title>
+<title>Lyzal Air Flight Sim · v10.0.0-aircraft-preview</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -207,8 +207,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.9.1</span></span></span></div>
-      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.0.0-aircraft-preview</span></span></span></div>
+      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn" hidden>Download for offline</button><button class="utility" hidden data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
       <div class="launch-home" id="launchHome">
@@ -247,7 +247,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <div class="panel">
     <div class="pause-header"><h1>Game settings</h1><button id="resume">Back to the game</button></div>
     <div class="row" style="margin-top:12px"><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button><button class="go" id="missionsBtn2" style="margin-top:0;background:#c8572f">Missions</button></div>
-    <div class="row" style="margin-top:12px"><button class="utility" data-update>Check for update</button><p class="update-status" data-update-status role="status"></p></div>
+    <div class="row" style="margin-top:12px"><button class="utility" hidden data-update>Check for update</button><p class="update-status" data-update-status role="status"></p></div>
     <div class="row"><button class="utility" id="offlineRemove" hidden>Remove offline copy</button></div>
     <h2>Flight history and aircraft condition</h2>
     <div class="row"><button class="utility" id="replayBtn">Replay last flight</button><button class="utility" id="damageReport">Inspect damage</button></div>
@@ -289,8 +289,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="offline.js?v=9.9.0"></script>
-<script src="menu-update.js?v=9.9.0"></script>
+<!-- Offline installer disabled on the isolated aircraft preview. -->
+<!-- Stable updater disabled on the isolated aircraft preview. -->
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -317,8 +317,8 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 <div class="row"><button id="replayPlay">Pause</button><select id="replaySpeed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCam" aria-label="Replay camera"><option value="chase">Chase</option><option value="side">Side view</option><option value="tower">Fixed observer</option></select></div></div></div>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
-import { UPGRADE,createFire,stepFire,extinguish,impactCategory,makeAirframeLOD,applyAirframeLOD } from './flight-upgrade.js?v=8.0.0';
-import { initFX } from './fx.js?v=8.0.0';
+import { UPGRADE,createFire,stepFire,extinguish,igniteCrash,enginePower,fireLiftLoss,impactCategory,makeAirframeLOD,applyAirframeLOD } from './flight-upgrade.js?v=10.0.0-preview';
+import { initFX } from './fx.js?v=10.0.0-preview';
 import { applySurfaces } from './visuals.js?v=9.1.1';
 import { initPaint } from './paint.js?v=9.9.0';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
@@ -347,7 +347,7 @@ import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js?v=6.2.0';
 import { refit } from './fleet.js?v=4.2.1';
 import { correctAirframe } from './airframe-shape.js?v=4.2.1';
-import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads } from './damage.js?v=6.6.0';
+import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads, touchdownResult } from './damage.js?v=10.0.0-preview';
 import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=7.0.0';
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
@@ -371,8 +371,8 @@ THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const $ = id => document.getElementById(id);
-const store = { get(k, d) { try { const v = localStorage.getItem('lzsim_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-                set(k, v) { try { localStorage.setItem('lzsim_' + k, JSON.stringify(v)); } catch (e) {} } };
+const store = { get(k, d) { try { const v = localStorage.getItem('lzaircraftpreview_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem('lzaircraftpreview_' + k, JSON.stringify(v)); } catch (e) {} } };
 const KT = 1.94384, FT = 3.28084, G = 9.81, RHO = 1.225, D2R = Math.PI / 180;
 const WATER_Y = -1.78;
 
@@ -402,7 +402,7 @@ const canvas = $('c');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints||0)>1;
 const EXTRA_FLEET_LIMIT=TOUCH?4:8;
 performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window.__LOAD=LOAD;
-if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register(new URL('../sw.js',document.baseURI)).catch(()=>{});
+// Preview deliberately does not install a service worker.
 // the planes travel while the world is being built, so they need not be waited for one after the other
 if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
 let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
@@ -426,7 +426,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v9.9.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.0.0-aircraft-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1286,10 +1286,11 @@ function damageState(P){return P.damage ||= {nose:0,wingL:0,wingR:0,engineL:0,en
 function componentAt(P,point){const p=P.root.worldToLocal(point.clone()),x=p.x,z=p.z;if(p.y < -P.gearH*.55)return 'gear';if(Math.abs(x)>P.spec.span*.19)return x>0?'wingL':'wingR';if(Math.abs(x)>P.spec.span*.075 && Math.abs(z)<P.noseZ*.55)return x>0?'engineL':'engineR';return z>P.noseZ*.65?'nose':z<-P.noseZ*.65?'tail':'body';}
 function detachAssembly(P,key,velocity,filter=null){
   if(P===ac&&flying()){P.root.position.copy(st.pos);P.root.quaternion.copy(st.q);}
+  applyAirframeLOD(P,false);
   const mesh=breakAway(P,key,scene,filter);
   if(!mesh)return;
   const limit=TOUCH?16:64;
-  if(debris.length>=limit){const i=debris.findIndex(p=>p.rest),old=debris.splice(i<0?0:i,1)[0];scene.remove(old.mesh);}
+  if(debris.length>=limit){const i=debris.findIndex(p=>/^prop|^gear/.test(p.key)),j=i<0?debris.findIndex(p=>p.rest&&p.P!==P):i,old=debris.splice(j<0?0:j,1)[0];scene.remove(old.mesh);}
   const omega=P===ac?(st.crashed&&impactMotion?impactMotion.omega.clone():st.w.clone().applyQuaternion(st.q)):new THREE.Vector3();
   const piece=createRigidDebris(mesh,key,P,velocity,omega);
   debris.push({...piece,id:++debrisId,P});
@@ -1341,7 +1342,7 @@ function updateWake(dt){
 function updateImpactMotion(dt){
   if(!st.crashed||!impactMotion)return;
   const w=impactMotion;
-  if(ac.gearRelease!==null&&ac.gearRelease!==undefined&&w.age>=ac.gearRelease){damagePart(ac,'gear',1,w.vel);ac.gearRelease=null;}
+  if(ac.gearRelease!==null&&ac.gearRelease!==undefined&&(w.age>=ac.gearRelease||w.rest)){damagePart(ac,'gear',1,w.vel);ac.gearRelease=null;}
   w.acc=Math.min(.12,w.acc+dt);
   const step=TOUCH?1/45:STEP;
   while(w.acc>=step){
@@ -1360,7 +1361,7 @@ function clearImpact() {
   for (const p of impactFX.parts) p.sprite.material.dispose();
   impactFX.tex.dispose(); impactFX = null;
 }
-function startImpact(water, speed) {
+function startImpact(water, speed, fireball=false) {
   clearImpact();
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const ctx = cv.getContext('2d'), gr = ctx.createRadialGradient(32,32,1,32,32,32);
@@ -1371,13 +1372,14 @@ function startImpact(water, speed) {
   scene.add(group);
   const count = TOUCH?10:gfxLevel === 'low' ? 20 : gfxLevel === 'ultra' ? 84 : 48;
   for(let i=0;i<count;i++){
-    const smoke = !water && i%3===0;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:water?0xc8f4ff:smoke?0x45464a:0xbba58c,transparent:true,depthWrite:false,blending:THREE.NormalBlending}));
+    const flame=fireball&&!water&&i<Math.ceil(count*.35);
+    const smoke = !flame&&!water && i%3===0;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:water?0xc8f4ff:flame?(i===0?0xffe9a0:0xff6818):smoke?0x45464a:0xbba58c,transparent:true,depthWrite:false,blending:flame?THREE.AdditiveBlending:THREE.NormalBlending}));
     const angle=Math.random()*Math.PI*2, spread=2+Math.random()*Math.min(20,3+speed*.25);
     const vel=new THREE.Vector3(Math.cos(angle)*spread,smoke?2+Math.random()*3:4+Math.random()*10,Math.sin(angle)*spread);
     sprite.position.set((Math.random()-.5)*2,0,(Math.random()-.5)*2);
-    const size=smoke?3:water?1.2:2; sprite.scale.setScalar(size); group.add(sprite);
-    parts.push({sprite,vel,size,smoke,life:smoke?3:1+Math.random()*1.6});
+    const size=flame?3.5:smoke?3:water?1.2:2; sprite.scale.setScalar(size); group.add(sprite);
+    parts.push({sprite,vel,size,smoke,life:flame?.45+Math.random()*.35:smoke?3:1+Math.random()*1.6});
   }
   impactFX={group,tex,parts,age:0,water};
 }
@@ -1419,18 +1421,17 @@ async function retryLanding(L){
   st.vel.set(0,-speed*Math.sin(3*D2R),speed).applyQuaternion(st.q);st.w.set(0,0,0);st.ground=false;st.water=false;st.thr=.35;if(st.eng)st.eng.n=.35;st.flaps=2;setGear(true,true);
   ac.root.position.copy(st.pos);ac.root.quaternion.copy(st.q);prevPos.copy(st.pos);prevQ.copy(st.q);acc=0;lastRunway=L;
 }
-function crash(msg) { if(st.crashed)return;crashInfo={msg,water:!!st.surfWater,sea:!!ac.spec.sea,gearUp:!st.gear&&!st.surfWater,sink:-st.vel.y};crashT=performance.now();LANDING.hide(); startImpact(st.surfWater,st.vel.length());playImpactSound(st.vel.length()); st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; 
+function crash(msg) { if(st.crashed)return;crashInfo={msg,water:!!st.surfWater,sea:!!ac.spec.sea,gearUp:!st.gear&&!st.surfWater,sink:-st.vel.y};crashT=performance.now();LANDING.hide();  st.thr=0; st.ap=false; st.app=null; st.engOff=true; if (MISSIONS) MISSIONS.event('crash', { msg }); st.crashMsg = msg + ' vy=' + st.vel.y.toFixed(2) + ' up=' + up.y.toFixed(3) + ' pitch=' + (Math.asin(fwd.y) / D2R).toFixed(1); st.crashed = true; ac.wrecked=true; st.ground=true; 
  fwd.set(0,0,1).applyQuaternion(st.q);up.set(0,1,0).applyQuaternion(st.q);left.set(1,0,0).applyQuaternion(st.q);
  const speed=st.vel.length(),kind=impactCategory(Math.max(0,-st.vel.y),Math.hypot(st.vel.x,st.vel.z),up.y,Math.asin(Math.max(-1,Math.min(1,fwd.y))),st.surfWater);
  const severe=kind==='breakup'||kind==='water-breakup'||damageState(ac).body>=1;
+ startImpact(st.surfWater,speed,severe);playImpactSound(speed);
  if(severe){
    damagePart(ac,'body',1,st.vel);
    damagePart(ac,'nose',1,st.vel);damagePart(ac,'tail',1,st.vel);
-   if(kind==='water-breakup'||up.y<.70||Math.abs(fwd.y)>.45){
-     const side=left.y>0?'wingR':'wingL';damagePart(ac,side,1,st.vel);
-   }
+   damagePart(ac,'wingL',1,st.vel);damagePart(ac,'wingR',1,st.vel);
    ac.gearRelease=UPGRADE.gearDelay;
-   if(!st.surfWater&&speed>25){ac.fire??=createFire();const key=damageState(ac).engineL<1?'engineL':damageState(ac).engineR<1?'engineR':null;if(key&&!ac.fire[key].spent)Object.assign(ac.fire[key],{stage:1,time:0});}
+   if(!st.surfWater){ac.fire??=createFire();igniteCrash(ac.fire);} 
  }
  trails.impact(ac,st);
  if(st.surfWater&&kind!=='ditch')damagePart(ac,'body',Math.min(1,.2+speed*.009),st.vel);
@@ -1576,7 +1577,7 @@ function receiveContact(c,before){
  else if(st.ground&&(damageState(ac).wingL>=1||damageState(ac).wingR>=1||damageState(ac).tail>=1))crash('Structural failure on the ground');
  return true;
 }
-function secondaryFailure(key,amount,speed){return key==='nose'&&amount>=1&&speed>30}
+function secondaryFailure(key,amount,speed){return key==='nose'&&speed>=20}
 function checkAircraftCollision(before,elapsed=0) {
  const delta=st.pos.clone().sub(before),distance=delta.length();if(st.crashed)return false;
  const contact=aircraftContact(before,delta,elapsed);
@@ -1606,7 +1607,7 @@ function checkAircraftCollision(before,elapsed=0) {
  st.pos.copy(before);st.vel.addScaledVector(n,1.12*closing);
   const arm=hit.point.clone().sub(before),spin=new THREE.Vector3().crossVectors(arm,n.clone().multiplyScalar(1.12*m1*closing));
   st.w.add(spin.applyQuaternion(st.q.clone().invert()).multiplyScalar(1/(m1*Math.max(2,ac.spec.span*.33)**2*.58)));
- if(key==='nose' && closing>18) damagePart(ac,'body',impactDamage('body',energy,m1),st.vel);
+ if(key==='nose' && closing>=20) damagePart(ac,'body',1,st.vel);
  if(damageState(ac).body>=1)crash('Fuselage failure');
  else if(st.ground&&(damageState(ac).wingL>=1||damageState(ac).wingR>=1||damageState(ac).tail>=1))crash('Structural failure on the ground');
  return true;
@@ -1690,7 +1691,7 @@ function physics(dt, inp) {
   const grip=surfaceGrip(st.surface,st.surfWater);
   const cmd={roll,pitch:Math.max(-1,Math.min(1,pull+(st.ap?0:(st.trim||0)*.025))),yaw,assist,
     throttle:st.engOff||st.engStart>0?0:st.thr,gear:st.gear,flaps:st.flaps/3,spoiler:st.speedbrake?1:0,reverse:st.rev&&st.ground,
-    brake,engineFactor:Math.max(0,1-.5*(damage.engineL+damage.engineR)),damageDrag:.5*(damage.wingL+damage.wingR)+.2*damage.body,damageLift:(damage.wingL+damage.wingR)*3*D2R,
+    brake,engineFactor:enginePower(ac.fire,damage),damageDrag:.5*(damage.wingL+damage.wingR)+.2*damage.body,damageLift:(damage.wingL+damage.wingR)*3*D2R+fireLiftLoss(ac.fire)*8*D2R,
     lostWing,wingBias:damage.wingR-damage.wingL,lostTail:damage.tail>=1,surfaceDrag:st.surfWater?.18:grip.rolling*G};
   const result=stepFlight(p,cmd,hp,dt);
   st.eng??={n:0,rev:0};st.eng.n=p.throttle;st.eng.rev+=(Number(cmd.reverse)-st.eng.rev)*Math.min(1,dt*2);
@@ -1724,7 +1725,9 @@ function physics(dt, inp) {
     const key=left.y>0?'wingR':'wingL';
     if(st.scrape!==key && damage[key]<1){
       st.scrape=key;
-      const speed=Math.hypot(Math.max(0,-st.vel.y),Math.hypot(st.vel.x,st.vel.z)*.24);
+      const spin=st.w.clone().applyQuaternion(st.q);
+      const contactVel=st.vel.clone().add(new THREE.Vector3().crossVectors(spin,tip));
+      const speed=Math.hypot(Math.max(0,-contactVel.y),contactVel.dot(left));
       damagePart(ac,key,impactDamage(key,.5*m*speed**2,m),st.vel);
       if(!st.surfWater){
         const worldSpin=st.w.clone().applyQuaternion(st.q);
@@ -1746,7 +1749,7 @@ function physics(dt, inp) {
         const closing=Math.max(0,-st.vel.clone().add(new THREE.Vector3().crossVectors(worldSpin,arm)).y);
         const load=impactDamage(key,.5*m*closing**2,m);
         damagePart(ac,key,load,st.vel);
-        if(closing>5){damagePart(ac,'body',Math.min(1,closing**2/225),st.vel);return crash('Fuselage impact');}
+        if(closing>5){damagePart(ac,'body',key==='nose'&&closing>=20?1:Math.min(1,closing**2/400),st.vel);return crash('Fuselage impact');}
       }
     }
   }
@@ -1756,6 +1759,7 @@ function physics(dt, inp) {
     fwd.set(0, 0, 1).applyQuaternion(st.q); up.set(0, 1, 0).applyQuaternion(st.q);
     const pitchNow = Math.asin(Math.max(-1, Math.min(1, fwd.y)));
     if (water && !s.sea) return crash('Splash! This plane cannot land on water');
+    if(water&&impactCategory(-vy,Math.hypot(st.vel.x,st.vel.z),up.y,pitchNow,true)==='water-breakup')return crash('Heavy water impact');
     const loads=landingLoads(-vy,up.y,pitchNow,!water && belly,Math.hypot(st.vel.x,st.vel.z));
     for(const [key,amount] of Object.entries(loads)){
       if(key!=='gear'||!water)damagePart(ac,key,amount,st.vel);
@@ -1777,7 +1781,7 @@ function physics(dt, inp) {
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh));
     // Severe sideways touchdown damages the landing gear instead of silently locking the aircraft to heading.
     const lateral=st.vel.clone().addScaledVector(fh,-uTd);lateral.y=0;
-    if(!water&&lateral.length()>5&&uTd>12)damagePart(ac,'gear',Math.min(.85,(lateral.length()/15)**2),st.vel);
+    if(!water&&lateral.length()>5&&uTd>12)damagePart(ac,'gear',Math.min(1,(lateral.length()/15)**2),st.vel);
     if(!water&&(belly||damage.gear>=1)){
       st.bellySlide=ac.bellySlide=true; st.engOff=true;st.thr=0;st.rev=false; if(st.gear)setGear(false,true);
       const upLocal=tmp.set(0,1,0).applyQuaternion(qi.copy(st.q).invert());
@@ -1787,7 +1791,7 @@ function physics(dt, inp) {
       st.abActive=false;st.rollout=null;
     }
     st.vel.y=0; st.skid=lateral.length();
-    toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
+    toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : water ? 'Splashdown! Nice' : touchdownResult(-vy)+' landing', 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
 }
 // a surface turns about its own hinge line, which on a swept wing is not the plane's sideways axis
@@ -2952,7 +2956,7 @@ function frame(ts) {
     if (ac) {
       if(flying()||ac.wrecked){
         ac.fire??=createFire();
-        stepFire(ac.fire,dt,{damage:damageState(ac),power:st.engOff||st.crashed?0:st.eng?.n??st.thr,wet:st.surfWater&&st.ground,damagePart:(k,a)=>damagePart(ac,k,a,st.vel),notify:(k,stage)=>toast((k==='engineL'?'Left':'Right')+' engine: '+['','smoke','FIRE – secure engines','wing fire','structural failure'][stage],3500)});
+        stepFire(ac.fire,dt,{damage:damageState(ac),power:st.engOff||st.crashed?0:st.eng?.n??st.thr,wet:st.surfWater&&st.ground,damagePart:(k,a)=>damagePart(ac,k,a,impactMotion&&st.crashed?impactMotion.vel:st.vel),notify:(k,stage)=>toast((k==='engineL'?'Left':'Right')+' engine: '+['','smoke','FIRE – secure engines','wing fire','structural failure'][stage],3500)});
       }
       const flyInp = flying() ? smoothFlightInput(inp, dt) : { x: 0, y: 0, rud: 0, brake: true };
       if (!flying()) Object.assign(flightInputFiltered, { x: 0, y: 0, rud: 0 });
@@ -2997,7 +3001,7 @@ function frame(ts) {
     carVisuals(dt);
     const fire=ac?.fire,activeFire=fire&&[fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4);
     $('fireBar').hidden=!(flying()&&activeFire);
-    if(activeFire){$('fireStatus').textContent=st.engOff?'Engines secured · '+fire.uses+' extinguishers':'ENGINE FIRE / SMOKE · Secure engines';$('fireExt').disabled=fire.uses===0||!st.engOff;}
+    if(activeFire){$('fireStatus').textContent=st.engOff?'Engines secured · '+fire.uses+' extinguishers':'ENGINE FIRE / SMOKE · Secure engines';$('fireExt').disabled=![fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4&&e.uses>0)||!st.engOff;}
     if(flying()&&st.crashed)if(crashInfo&&performance.now()-crashT>4000){CRASH.show(crashInfo,damageState(ac),!!lastRunway);crashInfo=null;}
     if(!CRASH.box.hidden&&(!st.crashed||!flying()))CRASH.hide();
     $('crashBar').hidden=!(flying()&&st.crashed&&CRASH.box.hidden&&!crashInfo);
@@ -3107,7 +3111,7 @@ const allReady = (async () => {
   try {
     const beforeFX=new Set(scene.children);
     fx = initFX({ THREE, scene, camera, renderer, sun, hemi, compact:true, sky: SKY, store, B2T, LAYOUT, WATER_Y, airport, FND: APTS, groundAt, SUN_DIR, extraLights,
-      ac: () => ac, flying, st, planes: () => Object.values(planes) });
+      ac: () => ac, flying, st, planes: () => Object.values(planes), fireAnchor:(P,key,stage)=>{const part=debris.find(p=>p.P===P&&p.key===(stage===3?'wing'+key.at(-1):key));return part?.mesh.visible?part.mesh.position:null;} });
     for(const o of scene.children)if(!beforeFX.has(o)&&(o.renderOrder===-15||o.renderOrder===8))oldWorldVisuals.push(o);
   } catch (e) { console.error('fx', e); }
   CONTACT=initContactShadows({scene,groundAt});window.__v5Graphics=()=>({fps:AR.fps,resolutionScale:AR.scale,target:AR.target(targetFPS(GFX[gfxLevel],TOUCH),TOUCH),reducedEffects,pixelRatio:renderer.getPixelRatio(),shadowMaps:renderer.shadowMap.enabled,antialias:renderer.getContext().getContextAttributes()?.antialias,contextLost,renderFailed,restoredCount,materials:vis?.authored||[],contact:CONTACT.stats(),gpu:renderer.info.render,memory:renderer.info.memory});

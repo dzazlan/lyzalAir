@@ -31,3 +31,9 @@ The original Kandu credits remain in `data/credits.json`.
 ## 9.6.1
 
 - Cars have the same controls as the planes: a lever that sets the speed and stays, BRAKE, REVERSE; the stick only steers.
+
+## 9.7.0
+
+- Offline play: "Download for offline" keeps one complete version on the device (`classic/offline.js`, `sw.js`, `offline.json`). Updates fetch only changed files and start with the next opening.
+- **Run `node tools/stamp-cache.mjs` after any change, right before publishing**; `classic/offline.test.mjs` checks it.
+- Fonts (Barlow, OFL) are served from `classic/fonts`.

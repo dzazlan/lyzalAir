@@ -14,8 +14,8 @@ const g=decodePart(T,meta,buffer,m,0);assert.equal(g.index.count,3);assert.equal
 const factory=createOceanFactory(T,{}),map={tex:new T.Texture(),x0:0,y1:0,W:1,H:1};
 const a=factory.material(map),b=factory.material(map);assert.equal(a.uniforms.uKanduVisual,b.uniforms.uKanduVisual);factory.visual.uKanduVisual.value=1;assert.equal(a.uniforms.uKanduVisual.value,1);
 const entry=fs.readFileSync('index.html','utf8'),source=fs.readFileSync('../index.html','utf8');
-assert.ok(entry.includes('location.replace(target.href)'));assert.ok(source.includes('<base href="./classic/">'));assert.ok(!source.includes('location.replace(new URL'));assert.ok(!source.includes('src="main.js"'));assert.equal((source.match(/id="buildVersion"/g)||[]).length,1);assert.ok(source.includes('>v9.6.1</span>'));
+assert.ok(entry.includes('location.replace(target.href)'));assert.ok(source.includes('<base href="./classic/">'));assert.ok(!source.includes('location.replace(new URL'));assert.ok(!source.includes('src="main.js"'));assert.equal((source.match(/id="buildVersion"/g)||[]).length,1);assert.ok(source.includes('>v9.7.0</span>'));
 assert.ok(source.includes("kandu ? await loadKanduSeaplane"));assert.ok(source.includes("FLEET.Kandu={...FLEET.TwinOtter"));assert.ok(source.includes("const catalogFixedFloat"));
 assert.ok(!aiTrafficAllowed('Kandu'));assert.ok(aiTrafficAllowed('A320'));
-assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'9.6.1');
+assert.equal(JSON.parse(fs.readFileSync('release.json')).version,'9.7.0');
 console.log('9.3: single entry point, packed mesh coordinate/normal conversion, shared visual uniforms, water-only fleet/AI separation, version checks passed.');

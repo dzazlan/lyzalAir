@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.6.1</title>
+<title>Lyzal Air Flight Sim · v9.7.0</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
 <link rel="apple-touch-icon" href="../lyzal/icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lyzal Air">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/barlow.css">
+<link rel="manifest" href="../manifest.webmanifest">
 <style>
 /* VOICE: friendly kid's flight sim with real instruments
    IDEA: a cockpit glare-shield strip over a real 3D Velana, chunky iPad controls like a toy yoke
@@ -203,12 +203,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="apFF" style="width:auto;padding:0 12px;font-size:18px" aria-label="Fast forward">&#9654;&#9654; FAST FORWARD</button>
   <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">Holding</span>
 </div>
-<link rel="stylesheet" href="menu.css?v=9.6.1">
+<link rel="stylesheet" href="menu.css?v=9.7.0">
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.6.1</span></span></span></div>
-      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.7.0</span></span></span></div>
+      <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
       <div class="launch-home" id="launchHome">
@@ -239,7 +239,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <div class="launch-footer-line">
         <div id="loadCard" data-ready="false"><div class="load-line"><span id="loadStage">Preparing your world</span><span id="loadPercent">0%</span></div><div id="prog" role="progressbar" aria-label="World loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p></div>
       </div>
-      <p class="update-status" data-update-status role="status"></p>
+      <p class="update-status" id="offlineStatus" role="status"></p><p class="update-status" data-update-status role="status"></p>
     </footer>
   </div>
 </div>
@@ -248,6 +248,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="pause-header"><h1>Game settings</h1><button id="resume">Back to the game</button></div>
     <div class="row" style="margin-top:12px"><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button><button class="go" id="missionsBtn2" style="margin-top:0;background:#c8572f">Missions</button></div>
     <div class="row" style="margin-top:12px"><button class="utility" data-update>Check for update</button><p class="update-status" data-update-status role="status"></p></div>
+    <div class="row"><button class="utility" id="offlineRemove" hidden>Remove offline copy</button></div>
     <h2>Flight history and aircraft condition</h2>
     <div class="row"><button class="utility" id="replayBtn">Replay last flight</button><button class="utility" id="damageReport">Inspect damage</button></div>
     <p id="damageReadout" style="white-space:pre-line" hidden></p><p id="labMessage" role="status" hidden></p>
@@ -288,7 +289,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="menu-update.js?v=9.6.1"></script>
+<script src="offline.js?v=9.7.0"></script>
+<script src="menu-update.js?v=9.7.0"></script>
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -322,20 +324,20 @@ import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './kandu-map.js?v=9.6.1';
-import { SteadyBudget } from './steady.js?v=9.6.1';
-import { createLoading } from './loading.js?v=9.6.1';
-import { createDriver } from './drive-world.js?v=9.6.1';
-import { createCabinWalk } from './cabin-walk.js?v=9.6.1';
-import { createKanduRenderer } from './kandu-render.js?v=9.6.1';
-import { initMissions } from './kandu-missions.js?v=9.6.1';
+import { initMap } from './kandu-map.js?v=9.7.0';
+import { SteadyBudget } from './steady.js?v=9.7.0';
+import { createLoading } from './loading.js?v=9.7.0';
+import { createDriver } from './drive-world.js?v=9.7.0';
+import { createCabinWalk } from './cabin-walk.js?v=9.7.0';
+import { createKanduRenderer } from './kandu-render.js?v=9.7.0';
+import { initMissions } from './kandu-missions.js?v=9.7.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.1';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=9.1.1';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.1';
-import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.6.1';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.7.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
@@ -420,7 +422,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v9.6.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v9.7.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2945,7 +2947,7 @@ let CABIN=null;
 const allReady = (async () => {
   kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
-  CABIN=await fetch('cabin-paths.json?v=9.6.1').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
+  CABIN=await fetch('cabin-paths.json?v=9.7.0').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();

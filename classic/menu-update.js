@@ -21,6 +21,8 @@
     if(busy)return;
     if(available){
       if(!root.confirm('Reload LyzalAir to install v'+available+'? Your current flight will end. Saved preferences will be kept.'))return;
+      const off=root.__OFFLINE;
+      if(off&&await off.has().catch(()=>null)){busy=true;labels('Downloading…');await off.renew(true);busy=false;if(!off.ready){labels('Try update again');return;}}
       root.location.replace(updateURL(root.location.href,available));return;
     }
     busy=true;buttons.forEach(b=>b.disabled=true);labels('Checking…');status('Looking for a newer version.');

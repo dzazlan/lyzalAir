@@ -73,3 +73,8 @@ The original Kandu credits remain in `data/credits.json`.
 ## 10.2.0
 
 - Boeing 737 MAX 10 (`B737-10`): 43.6 m, 182 seats, stand T1-4. Its outside is rebuilt in Blender from the shape of the free model "Boeing 737 Max 10 Domestic Airlines", made as long as the real MAX 10; its cabin, cockpit, galleys and lavatories are the A320's. All ten cabin doors and exits and both cargo doors open. Built by `tools/build-737-max.py` (reads the model's points from `tools/extract-737.py`, and the A320 model without compression).
+
+## 10.3.0
+
+- Ground vehicles in Lyzal Air colours that can all be driven (`classic/models/GroundCrew.glb`, made by `tools/build-ground-crew.py`; `classic/ground-crew.js`): fuel trucks, cargo loaders with a deck that goes up, and pushback tugs that hook on to the nose wheel of any wheeled plane and push or pull it. Start menu: "By pushback tug", "By fuel truck", "By cargo loader".
+- The parked scenery vehicles at Velana, which could not be driven, are gone; a few cars of the game's own stand in the car park. Traffic on the bridge and the city streets stays.

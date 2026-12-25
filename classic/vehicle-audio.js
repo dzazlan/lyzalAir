@@ -15,7 +15,7 @@ const profiles={
 export function vehicleSoundProfile(c={}){
  const name=(String(c.kind||'')+' '+String(c.label||'')).toLowerCase();
  if(c.boat){if(/speedboat|outboard|jet ski|jetski/.test(name))return 'outboard';if(/dhoni/.test(name))return 'dhoni';return 'marine';}
- if(/bus|lorry|truck|tanker|fire engine|fire truck|fire tender/.test(name)||c.len>7.5)return 'heavy';
+ if(/bus|lorry|truck|tanker|pushback|loader|fire engine|fire truck|fire tender/.test(name)||c.len>7.5)return 'heavy';
  if(/van|crew|ambulance|pickup|suv|limousine/.test(name))return 'van';
  if(/sport|roadster|muscle/.test(name))return 'sport';return 'car';
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.2.1</title>
+<title>Lyzal Air Flight Sim · v10.3.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -145,7 +145,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
     <button id="bSpoil" hidden>SPOILERS</button><button id="bDoors">DOORS</button><button id="bCam">CAMERA</button><button id="bSw" hidden style="font-size:15px">SWITCHES</button>
     <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button><button id="bGearUp" hidden>&#9650;</button><button id="bAuto" hidden>AUTO</button><button id="bGearDn" hidden>&#9660;</button>
-    <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bJump" hidden>JUMP</button>
+    <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bHook" hidden>HOOK UP</button><button id="bDeckUp" hidden>DECK UP</button><button id="bDeckDn" hidden>DECK DOWN</button><button id="bJump" hidden>JUMP</button>
   </div>
   <div id="dhud" hidden><div id="dGear">1</div><div><div id="dSpd">0</div><div id="dUnit">km/h</div><div id="dRpm"><i></i></div></div></div>
   <div id="thr"><div id="thrFill"></div><div id="thrHandle"></div><span id="thrLbl">Throttle</span></div>
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.2.1</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.3.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -363,7 +363,8 @@ import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedSta
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
-import { VehicleAudio } from './vehicle-audio.js?v=9.9.1';
+import { VehicleAudio } from './vehicle-audio.js?v=10.3.0';
+import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.3.0';
 import { kanduPaint, vanPaint } from './extra-paint.js?v=9.9.0';
 import { LEAN, slim } from '../lean.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
@@ -427,7 +428,7 @@ const EXTRA_FLEET_LIMIT=TOUCH?4:8;
 performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window.__LOAD=LOAD;
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register(new URL('../sw.js',document.baseURI)).catch(()=>{});
 // the planes travel while the world is being built, so they need not be waited for one after the other
-if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
+if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
 let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
 const renderer=kandu.renderer;
 const DAYLIGHT_DEFAULT=80;
@@ -462,7 +463,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.2.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.3.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1993,6 +1994,8 @@ const PARK = (() => { const small = ['Sedan', 'Hatchback', 'Sports', 'Roadster',
   const big = ['Ambulance', 'Monster_Truck', 'Truck', 'Firetruck', 'Bus', 'Truck_with_trailer']; const out = [];
   small.forEach((n, i) => out.push([n, -322, -712 + i * 3.6, 90]));
   big.forEach((n, i) => out.push([n, -270, -712 + i * 5.2, 90]));
+  // the car park behind the terminal
+  ['Hatchback', 'SUV', 'Taxi', 'Sedan', 'Pickup', 'Roadster'].forEach((n, i) => out.push([n, -599.4 + i * 8.7, i % 2 ? -1360.6 : -1347.3, i % 2 ? 180 : 0]));
   return out; })();
 const vehMats = new Map();   // one copy of each material for all vehicles, not one each
 function makeVehicle(o, name, x, y, hdg) {
@@ -2026,17 +2029,27 @@ function loadVehicles() {
     CREW.routes.forEach((w, i) => { const c = makeVehicle(o, 'crew van', w[0][0], -w[0][1], 0); c.g.position.y = .24; c.ai = { way: w, k: 1, wait: i * 2, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; });
     for (const [x, z, h] of CREW.parked) { const c = makeVehicle(o, 'crew van', x, -z, h); c.g.position.y = .24; }
     CREW.beacon = vehMats.get(CREW.beacon) || CREW.beacon;
-  }).catch(e => console.warn('crew vans', e)).then(() => PAINT?.restoreVan());
+  }).catch(e => console.warn('crew vans', e)).then(() => PAINT?.restoreVan()).then(() => loadGLB(modelUrl('GroundCrew'))).then(gl => {
+    const src = Object.fromEntries(gl.scene.children.map(o => [o.name, o])); for (const o of gl.scene.children) o.traverse(n => { if (n.isMesh && n.material.name === 'Ground_Beacon') GROUND.beacon = n.material; });
+    const put = (n, x, z, h) => { const c = GROUND.crew.fit(makeVehicle(src[n], n, x, -z, h), src[n].userData), g = under(x, z, 1.2); c.ground = true; c.auto = true; c.g.position.y = g.water ? .24 : g.y; return c; };
+    for (const [n, x, z, h] of SPOTS) put(n, x, z, h);
+    put('VEH_Fuel_Truck', 556 - kandu.datum.X, 133 - kandu.datum.Z, 90);   // for the seaplanes
+    for (const [n, w] of ROUNDS) { const c = put(n, w[0][0], w[0][1], 0); c.ai = { way: w, k: 1, wait: 0, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; }
+    GROUND.beacon = vehMats.get(GROUND.beacon) || GROUND.beacon;
+  }).catch(e => console.warn('ground vehicles', e));
 }
 // Lyzal Air's ground crew: vans that drive behind the parked planes and in to the stands, and some that wait there.
 // Points in metres, x east and z south; a third number is how long they stop.
+const GROUND = { beacon: null, crew: createGroundCrew({ THREE, planes, toggleDoor, under: (x, z, y) => under(x, z, y), solid: (x, z, y) => solidAt(x, z, y), inTerminal: (x, z) => !!TERMINAL?.contains({ x, z }), toast: (...a) => toast(...a),
+  others: P => Object.values(planes).filter(q => q !== P && q.root.visible).concat((TRAFFIC?.parkedVisitors?.() || []).map(a => a.c)),
+  setPose: P => { if (P === ac) { st.pos.copy(P.root.position); st.q.copy(P.root.quaternion); st.vel.set(0, 0, 0); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); } } }) };
 const CREW = { beacon: null, t: 0,
   routes: [[[-300, 712], [-300, 757], [-338, 757, 9], [-366, 757], [-366, 802, 14], [-338, 802], [-300, 802], [-300, 1190], [-291, 1190], [-291, 712]],
     [[-300, 905], [-300, 1072], [-338, 1072, 8], [-366, 1072], [-366, 1117, 16], [-338, 1117], [-291, 1117], [-291, 905]],
     [[-304, 1200], [-304, 1362, 10], [-304, 1595], [-294, 1595], [-294, 1430, 7], [-294, 1200]]],
   parked: [[-330, 847.5, -90], [-330, 982, -90], [-330, 1290, -90]] };
 function crewVans(dt) {
-  CREW.t += dt; if (CREW.beacon) CREW.beacon.emissiveIntensity = CREW.t % 1 < .22 ? 6 : .5;
+  CREW.t += dt; if (CREW.beacon) CREW.beacon.emissiveIntensity = CREW.t % 1 < .22 ? 6 : .5; if (GROUND.beacon) GROUND.beacon.emissiveIntensity = (CREW.t + .4) % 1.1 < .22 ? 6 : .5; GROUND.crew.decks(cars, dt);
   const me = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : st.pos;
   for (const c of cars) {
     const w = c.ai; if (!w) continue; if (c === car && view.mode === 'drive') { c.ai = null; continue; }
@@ -2076,17 +2089,19 @@ function travelCars(dt) {
   for (const F of APTS) { const d = Math.hypot(F.origin_X - p.x, -F.origin_Y - p.z); if (d < bd) { bd = d; best = F; } }
   if (best && travel.at !== best.icao) carsTo(best); else if (!best && travel.at && Math.hypot(p.x, p.z) < 9000) carsTo(null);
 }
-async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale' or 'apt:XXXX:car'
+const WORK = { tug: /pushback/, fuel: /fuel/, loader: /loader/ };
+async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale', 'drive:tug', 'drive:fuel', 'drive:loader' or 'apt:XXXX:car'
   const F = where.startsWith('apt:') ? APTS.find(a => a.icao === where.split(':')[1]) : null, town = where.split(':')[1];
   view.mode = 'walk'; parkAll(); beginFlying(planes[chosen]); spawn(F ? `apt:${F.icao}:apron` : 'gate'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); ac.root.updateMatrixWorld(true); engineOff(); st.thr = 0;
-  carsTo(F); const c = cars.find(c => c.crew && !c.ai) || cars.find(c => /pickup/.test(c.label)) || cars[0]; c.home ??= { p: c.g.position.clone(), yaw: c.yaw }; c.auto = true;
-  if (!F) { const s = town ? kandu.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
+  const job = !F && WORK[town]; carsTo(F); const c = job && (cars.find(c => job.test(c.label) && !c.ai) || cars.find(c => job.test(c.label))) || cars.find(c => c.crew && !c.ai) || cars.find(c => /pickup/.test(c.label)) || cars[0]; c.home ??= { p: c.g.position.clone(), yaw: c.yaw }; c.auto = true;
+  if (job) { c.ai = null; GROUND.crew.release(c); if (town === 'tug' && !ac.spec.fixedFloat) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ac.root.quaternion); c.g.position.copy(ac.root.position).addScaledVector(f, ac.noseZ + 6); c.yaw = Math.atan2(-f.x, -f.z); const g = under(c.g.position.x, c.g.position.z, ac.root.position.y - ac.gearH + .5); if (!g.water) c.g.position.y = g.y; } }
+  else if (!F) { const s = town ? kandu.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
   c.g.rotation.set(0, c.yaw, 0, 'YXZ'); car = c; car.camAt = null; view.mode = 'drive'; view.yaw = 0; view.pitch = .1; seated = null; showControls('drive'); hideSheets();
-  toast(F ? 'Explore ' + F.name + ' by car' : town ? 'Drive carefully in the city' : 'Drive around the airport', 2200);
+  toast(job ? { tug: 'Drive up to the nose wheel and tap HOOK UP', fuel: 'Drive the fuel truck to a plane', loader: 'Hold DECK UP to lift the cargo' }[town] : F ? 'Explore ' + F.name + ' by car' : town ? 'Drive carefully in the city' : 'Drive around the airport', 2200);
 }
 function gearboxFor(c) {
   const l = c.label;
-  const g = l === 'police car' && !c.doors.length ? [85, 7, 9] : /sport|roadster|muscle/.test(l) ? [70, 6, 7.5] : /bus|lorry|fire/.test(l) ? [28, 6, 2.6]
+  const g = /pushback/.test(l) ? [10, 3, 2.6] : /loader/.test(l) ? [7, 2, 1.8] : /fuel/.test(l) ? [22, 5, 2.4] : l === 'police car' && !c.doors.length ? [85, 7, 9] : /sport|roadster|muscle/.test(l) ? [70, 6, 7.5] : /bus|lorry|fire/.test(l) ? [28, 6, 2.6]
     : /monster/.test(l) ? [36, 4, 4.5] : /suv|pickup|van|ambulance/.test(l) ? [46, 5, 4.2] : /limousine/.test(l) ? [45, 5, 3.6] : [52, 5, 5.2];
   const [top, n, A] = g, tops = [], acc = [];
   for (let i = 1; i <= n; i++) { tops.push(top * Math.pow(i / n, 0.85)); acc.push(A * Math.pow(tops[0] / tops[i - 1], 0.55)); }
@@ -2305,8 +2320,11 @@ function driveStep(dt, inp) {
     else if (Math.abs(v) < limit) c.speed = dirn * Math.min(limit, Math.abs(v) + a * gas * dt * (1 - 0.35 * Math.abs(v) / limit));
     else c.speed -= Math.sign(v) * Math.min(Math.abs(v) - limit, 4 * dt);                     // over this gear's limit: engine braking
   } else c.speed -= Math.sign(v) * Math.min(Math.abs(v), (0.5 + 0.0007 * v * v + (Math.abs(v) > limit ? 3 : 0)) * dt);
+  if (c.lift?.h > .3) c.speed = Math.max(-1.8, Math.min(1.8, c.speed));   // slowly with the deck up
   c.rpm = Math.min(1.08, 0.12 + Math.abs(c.speed) / limit * 0.9);
+  if (c.hook && (c.hookT = (c.hookT || 0) - dt) <= 0) { c.hookT = .25; const near = c.tow || GROUND.crew.reach(c); $('bHook').hidden = !near; $('bHook').textContent = c.tow ? 'UNHOOK' : 'HOOK UP'; $('bHook').classList.toggle('on', !!c.tow); }
   driveHud(c); engineTone(c, gas);
+  if (c.tow) { const v = Math.abs(c.speed), r = GROUND.crew.tow(c, dt); if (r.stop) { c.thr = 0; if ((c.wetT || 0) < performance.now()) { c.wetT = performance.now() + 2500; toast('Something is in the way. Tap ' + (c.gear === 0 ? 'REVERSE to go forward' : 'REVERSE'), 1500); } } return; }
   let turn = c.yaw;
   { // front wheels steer up to 38 degrees when slow, less at speed; tyre grip caps how hard it can turn
     const wb = Math.max(2.4, c.len * 0.6), v = c.speed, dmax = steerLock(v);
@@ -2386,7 +2404,7 @@ function updateCamera0(dt) {
   headLamp.intensity = view.mode === 'cockpit' && st.dome!==false ? 3 : 0; headLamp.position.copy(camera.position);
   if (view.mode === 'drive') {
     const c = car.g.position, d = new THREE.Vector3(-Math.sin(car.yaw + view.yaw), 0, -Math.cos(car.yaw + view.yaw));
-    camPos.copy(c).addScaledVector(d, Math.max(9, car.len * 1.25)).add(new THREE.Vector3(0, 3.5 + car.len * 0.12 + view.pitch * 4, 0));     // never behind a wall or under the ground: closer and higher, the first place with a free view of the car
+    const far = car.tow ? 7 + car.tow.P.noseZ * .55 : (car.lift?.h || 0) * 1.5; camPos.copy(c).addScaledVector(d, Math.max(9, car.len * 1.25) + far).add(new THREE.Vector3(0, 3.5 + car.len * 0.12 + (car.lift?.h || 0) * .6 + far * .45 + view.pitch * 4, 0));     // never behind a wall or under the ground: closer and higher, the first place with a free view of the car
     { const w = kandu.world, ex = c.x, ey = c.y + 2.2, ez = c.z, bx = camPos.x - ex, by = camPos.y - ey, bz = camPos.z - ez;
       const free = (dx, dy, dz) => { if (!w) return true; const len = Math.hypot(dx, dy, dz), sx = -dz / len * .5, sz = dx / len * .5; for (let q = 1.6; q < len + .5; q += .7) { const t = q / len, X = ex + dx * t, Y = ey + dy * t, Z = ez + dz * t; if (w.solid(X, Z, Y) || w.solid(X + sx, Z + sz, Y) || w.solid(X - sx, Z - sz, Y)) return false; } return true; };
       let to = null; for (const [f, h] of [[1, 0], [.72, 1.6], [.5, 3.2], [.3, 5], [.12, 7]]) if (free(bx * f, by + h, bz * f)) { to = [bx * f, by + h, bz * f]; break; }
@@ -2512,7 +2530,7 @@ function renderStart() {
   if(spec.fixedFloat){startApt='VRMM';}
   $('aptList').innerHTML = (spec.fixedFloat?list.filter(a=>a.icao==='VRMM'):list).map(a => `<button data-apt="${a.icao}" aria-pressed="${a.icao === startApt}" ${a.len < need ? 'disabled title="Runway too short for this plane"' : ''}>${a.name}${a.len < need ? ' (too short)' : ''}</button>`).join('');
   let opts;
-  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé'],...BY_BOAT.map(([k,n])=>['boat:'+k,n])].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
+  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:tug','By pushback tug: move your plane'],['drive:fuel','By fuel truck'],['drive:loader','By cargo loader'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé'],...BY_BOAT.map(([k,n])=>['boat:'+k,n])].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
   else { const F = APTS.find(a => a.icao === startApt), [n0, n1] = F.runway.names;
     opts = [[`apt:${startApt}:apron`, 'Parked on the apron'], [`apt:${startApt}:0`, 'Runway ' + n0 + ', ready to go'], [`apt:${startApt}:1`, 'Runway ' + n1 + ', ready to go'],
             [`apt:${startApt}:car`, 'By car: explore the island'], ...BY_BOAT.map(([k, n]) => [`apt:${startApt}:boat:${k}`, n]), [`apt:${startApt}:app0`, 'In the air, landing on ' + n0], [`apt:${startApt}:app1`, 'In the air, landing on ' + n1]].map(o => [...o, false]); }
@@ -2595,7 +2613,8 @@ function showControls(mode) {
   $('stick').hidden = mode === 'seat' || mode === 'cabinSeat'; $('right').hidden = mode === 'seat' || cabin;
   ['bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'bSpoil', 'rudder'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
-  ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive' || !!car?.boat); $('dhud').hidden = mode !== 'drive';
+  ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive' || !!car?.boat || !!car?.ground);
+  $('bHook').hidden = true; $('bDeckUp').hidden = $('bDeckDn').hidden = !(mode === 'drive' && car?.lift); for (const c of cars) { if (c.tow && !(mode === 'drive' && c === car)) GROUND.crew.release(c); if (c.lift) c.lift.go = 0; } $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
   $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
   if (mode !== 'drive') stopVehicleAudio();
@@ -2905,6 +2924,8 @@ $('bWalk').onclick = () => {
 };
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 $('bDrive').onclick = () => { if (view.mode !== 'walk') return; let nc = nearestRide(walker.pos); if (!nc) return; if (nc.boat || nc.t && nc.a) { nc = board(nc); boatAt = null; } walker.swim = false; car = nc; car.camAt = null; car.auto ??= true; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+$('bHook').onclick = () => { if (!car?.hook) return; if (Math.abs(car.speed) > .6) return toast('Stop first', 900); if (car.tow) { const P = car.tow.P; GROUND.crew.release(car); toast(P.spec.label + ' is free', 1200); } else if (!GROUND.crew.hook(car)) toast('Drive closer to the nose wheel', 1400); car.hookT = 0; };
+for (const [id, go] of [['bDeckUp', 1], ['bDeckDn', -1]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (car?.lift) car.lift.go = go; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => { if (car?.lift) car.lift.go = 0; }); }
 $('bGearUp').onclick = () => shiftGear(1); $('bGearDn').onclick = () => shiftGear(-1);
 $('bAuto').onclick = () => { if (!car) return; car.auto = !car.auto; $('bAuto').classList.toggle('on', car.auto); if (car.auto && car.gear === 0 && car.speed < 1) car.gear = 1; };
 addEventListener('keydown', e => { if (view.mode !== 'drive') return; if (e.code === 'KeyE') shiftGear(1); if (e.code === 'KeyQ') shiftGear(-1); });
@@ -3071,7 +3092,7 @@ function sceneryView(name) {
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
-window.__sim = { enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { GROUND, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;

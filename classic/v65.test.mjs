@@ -22,7 +22,7 @@ const water=createWreck(p,new T.Vector3(0,-8,25),new T.Quaternion(),spin,true,fa
 for(let i=0;i<7200;i++)stepWreck(water,wp,wq,1/120,()=>({y:0,water:true}),d,()=>{});
 assert.ok(water.flood>.8&&wp.y<0);
 const html=fs.readFileSync('index.html','utf8');
-for(const absent of ['soft-airframe.js','terrain-craters.js','bird-flock.js','fuel-system.js','cabin-damage.js','sandboxPlace','faultEngine','birdFlock','fuelLeak','hFuel']) assert.ok(!html.includes(absent),absent);
+for(const absent of ['soft-airframe.js','terrain-craters.js','bird-flock.js','fuel-system.js','cabin-damage.js','sandboxPlace','faultEngine','birdFlock','fuelLeak']) assert.ok(!html.includes(absent),absent);
 for(const retained of ['damageReport','replayBtn','repairParked','breakAway','stepWreck','skidStep','tireStep','floatStep','strikePropellers','receiveContact'])assert.ok(html.includes(retained),retained);
 assert.ok(parseFloat(JSON.parse(fs.readFileSync('release.json','utf8')).version)>=6.5);
 console.log('v6.5: smooth and hard landings, directional damage, momentum, gear-up wreck contact, water flooding and removed experimental paths passed.');

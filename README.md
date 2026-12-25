@@ -117,3 +117,8 @@ The original Kandu credits remain in `data/credits.json`.
 - **Dornier 228**: new outside, doors and cabin lining from the model by helijah / Emmanuel Baranger (Sketchfab, CC BY 4.0; his FlightGear package of the same model says GPL), fitted by `tools/build-dornier.py`. Double cabin doors and both cockpit doors open. 12 seats.
 - **Recorded sounds** (`classic/audio`, cut by `tools/cut-sounds.py`, all CC0): a Dash 8 Q400 propeller under every propeller aircraft, tuned to its own blade note; a jet engine; a helicopter rotor for the tiltrotor; tyre skid, splash and thunder. The made sounds stay underneath and take over if a file is missing.
 - Measured memory at iPad Air 4 screen size: 5 to 12 MB more than 10.8.1.
+
+## 10.10.0
+
+- **Airbus A320**: new outside from the model by drcrazzie (Sketchfab, CC BY 4.0), read by `tools/extract-a320.py` and fitted by `tools/build-a320.py`. Its windows, doors, exits and holds are cut open where the game's cabin has them; cabin, cockpit and holds stay. The wheels, wheel doors and flaps move the way the artist's skeleton moves them; spoilers added. Classic wingtip fences.
+- Measured memory at iPad Air 4 screen size: about 4 MB more than 10.9.0.

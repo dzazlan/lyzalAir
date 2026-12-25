@@ -4,11 +4,11 @@ from mathutils.geometry import delaunay_2d_cdt
 from mathutils import Vector
 def inside(pt,poly):
     x,y=pt[:,0:1],pt[:,1:2];a=poly;b=np.roll(poly,-1,0);c=(a[:,1]>y)!=(b[:,1]>y);X=(b[:,0]-a[:,0])*(y-a[:,1])/np.where(b[:,1]==a[:,1],1e-9,b[:,1]-a[:,1])+a[:,0];return ((x<X)&c).sum(1)%2==1
-def split(p,n,t,side,holes):
+def split(p,n,t,side,holes,co=None):
     """cut the outlines (z,y) out of the triangles of one side; returns what is left and the piece inside each hole"""
     p=[*p];n=[*n];keep=[];got=[[] for _ in holes];key={}
     for f,s in zip(t,side):
-        q=np.array([p[i] for i in f])[:,[2,1]];lo,hi=q.min(0),q.max(0);hit=[k for k,(h,hs) in enumerate(holes) if hs==s and (h.min(0)<hi).all() and (h.max(0)>lo).all()]
+        q=np.array([p[i] for i in f])[:,[2,1]] if co is None else co[np.array(f)];lo,hi=q.min(0),q.max(0);hit=[k for k,(h,hs) in enumerate(holes) if hs==s and (h.min(0)<hi).all() and (h.max(0)>lo).all()]
         if not hit:keep.append(f);continue
         vs=[Vector(x) for x in q];es=[(0,1),(1,2),(2,0)]
         for k in hit:o=len(vs);h=holes[k][0];vs+=[Vector(x) for x in h];es+=[(o+i,o+(i+1)%len(h)) for i in range(len(h))]

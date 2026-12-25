@@ -7,7 +7,6 @@ export const AIRFRAME_REFERENCES = {
  'Dash8-200':{length:22.25,span:25.89,kind:'regional',antennas:3},
  'Dash8-300':{length:25.68,span:27.43,kind:'regional',antennas:3},
  'Dash8-Amb':{length:22.25,span:25.89,kind:'regional',antennas:3},
- 'A320':{length:37.57,span:35.8,kind:'jet',antennas:4},
  'A330-200':{length:58.82,span:60.3,kind:'jet',antennas:5},
  'KingAir350':{length:14.22,span:17.65,kind:'utility',antennas:2},
  'TwinOtter':{length:15.77,span:19.81,kind:'utility',antennas:2},

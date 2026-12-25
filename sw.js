@@ -1,7 +1,7 @@
 // Keeps the big files (map, models, pictures, sounds, libraries) on the device, so that only the first visit has to download them.
 // Pages and scripts always come from the network when there is one: an update is never held back.
 // HEAVY names the contents of those files. Run "node tools/stamp-cache.mjs" after changing any of them.
-const HEAVY='lz-heavy-cc48405e67',LIGHT='lz-light';
+const HEAVY='lz-heavy-af717185e6',LIGHT='lz-light';
 // OFF holds one complete version of the game for playing without internet (see classic/offline.js). While it is there, everything comes from it.
 const OFF='lz-offline',HERE=new URL(self.registration.scope),at=k=>HERE.href+'__offline/'+k,ext=p=>(p.match(/\.[a-z0-9]+$/i)||[''])[0];
 let list=null;const current=()=>list??=(async()=>{if(!await caches.has(OFF))return null;const r=await (await caches.open(OFF)).match(at('current'));return r?r.json():null;})().catch(()=>null);

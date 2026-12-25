@@ -1,4 +1,4 @@
-# Lyzal Air v9.6.0
+# Lyzal Air v10.0.4
 
 Play: https://dzazlan.github.io/lyzalAir/
 
@@ -54,3 +54,11 @@ The original Kandu credits remain in `data/credits.json`.
 
 - Boats: any dhoni, speedboat, ferry, safari, fishing or cargo boat at a pier can be driven (`classic/boats.js`), with the controls of the cars. Start menu: "By boat".
 - Swimming, wading, climbing up piers and boats (`swimStep` in `index.html`).
+
+## 10.0.4
+
+- Promoted the approved aircraft and daylight graphics preview to the main entry point.
+- Daylight exposure is limited by the sunlight reference; adjustable daylight brightness, clearer colours, no bloom or motion blur.
+- Mass-sensitive rigid aircraft collisions, independent AI and parked-aircraft damage, fire, in-flight cabin walking and seat/door interaction with autopilot.
+- Guided aircraft aisles and progressive speed-sensitive car steering.
+- Main saves, offline download, update button, and lighter-version fallback retained.

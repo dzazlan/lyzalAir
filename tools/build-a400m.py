@@ -13,6 +13,8 @@ NOSE,TAIL,INS=K.NOSE,K.TAIL,K.INS;d=Donor('C-130J.glb')
 def under(z0,z1,x0,x1,n=9):   # an opening in the underside, symmetrical
     z=np.linspace(z0,z1,n);x=np.linspace(x0,x1,n);zz=np.linspace(-1,1,13)[1:-1]
     return np.r_[np.c_[z,v_x(z,x)],np.c_[np.full(11,z1),v_x(np.full(11,z1),-zz*-x1*-1)],np.c_[z[::-1],v_x(z[::-1],-x[::-1])],np.c_[np.full(11,z0),v_x(np.full(11,z0),zz*x0)]]
+def tail_gap():   # ramp and upper door close one opening
+    m=len(ramp)//2;k=9;a,b=ramp,upper;return np.r_[a[:k],b[:k],b[k:-7 if k==8 else -11],a[k+(7 if k==8 else 11):]]
 ramp=under(HB,RE,2.02,1.98);upper=under(RE-.02,CE,1.98,1.22)
 DO={}
 doors={'Door_Crew_L':(10.9,-.78,.86,1.86,.14,1),'Door_Para_L':(-5.7,-.74,1.0,1.95,.12,1),'Door_Para_R':(-5.7,-.74,1.0,1.95,.12,-1)}
@@ -25,13 +27,14 @@ def P(l,s):
     return np.array(o)
 pane=[]
 for s in(1,-1):pane+=[P([(0,.06,1.40),(0,.74,1.36),(0,.70,2.06),(0,.06,2.10)],s),P([(0,.84,1.35),(0,1.46,1.22),(0,1.34,1.90),(0,.80,2.05)],s),P([(1,16.15,1.10),(1,15.42,1.06),(1,15.30,1.72),(1,15.78,1.74)],s),P([(1,15.28,1.05),(1,14.55,1.05),(1,14.62,1.66),(1,15.16,1.72)],s)]
-HOLES=[ramp,upper,*DO.values(),*wins,*pane]
+tail=tail_gap()
+HOLES=[tail,*DO.values(),*wins,*pane]
 # ---------------------------------------------------------------- skin and lining
 tn=np.arange(.16,2.6,.17);ZG=np.r_[NOSE-tn**2,lines(NOSE-2.6**2,-6.6,1.0),lines(-6.6,TAIL,.75)[1:]]
 shell('Fuselage',0,ZG,HOLES,[('Livery_White',lambda c:c[:,2]>-1e9)],nt=56);cap('Fuselage','Livery_White',ZG[0],.03);cap('Fuselage','Metal_Dark',TAIL,-.03)
 CF=17.6
 hold=lambda c:(c[:,1]>=FL-.04)&(c[:,2]<HF);cock=lambda c:(c[:,2]>=HF)&(c[:,1]>.0)
-shell('Cabin_Liner',INS,np.r_[lines(CF,HF,.7),lines(HF,CE-.3,1.1)[1:]],[ramp,upper,*DO.values(),*[grow(q,.05) for q in wins],*pane],[('Hold_Lining',hold),('Cockpit_Liner',cock)],flip=True,nt=40)
+shell('Cabin_Liner',INS,np.r_[lines(CF,HF,.7),lines(HF,CE-.3,1.1)[1:]],[tail,*DO.values(),*[grow(q,.05) for q in wins],*pane],[('Hold_Lining',hold),('Cockpit_Liner',cock)],flip=True,nt=40)
 sheet('Cabin_Floor','Cargo_Floor',FL,HF,HB,1);sheet('Cabin_Ceiling','Hold_Lining',CEIL,HF,-10.5,-1)
 wall('Cockpit_Wall','Hold_Lining',HF,-1,FL);wall('Cabin_Aft_Wall','Hold_Lining',CE-.28,1,-.2)
 # roller tracks, tie-down rails, ribs and lights of the hold
@@ -71,7 +74,7 @@ for k,(cz,cy,w,h,r,s) in doors.items():
 zr=np.linspace(HB,RE,10);yE=lambda z:float(surf(z,v_x(z,2.0)/K.R0)[1]);yend=yE(RE)+.05
 pl=lambda z:FL+(yend-FL)*(HB-z)/(HB-RE)
 for N,q,z0,z1 in(('Door_Ramp',ramp,HB,RE),('Door_Cargo_Upper',upper,RE-.02,CE)):
-    band('Frame_Ramp',SM,grow(q,.02),-.004,q,-.004,False);band('Frame_Ramp','Metal',q,0,q,.10,False);D=grow(q,-.015);patch(N,'Livery_White',D,0,step=.55);band(N,'Livery_White',D,0,D,.10,True)
+    D=grow(q,-.015);patch(N,'Livery_White',D,0,step=.55);band(N,'Livery_White',D,0,D,.10,True)
 patch('Door_Cargo_Upper','Hold_Lining',grow(upper,-.015),.10,flip=True,step=.55);piv['Door_Cargo_Upper']=[0,float(surf(CE,math.pi)[1])+.12,CE+.02]
 x=1.97;p=[];
 for z in zr:p+=[(x,pl(z),z),(-x,pl(z),z)]
@@ -80,6 +83,7 @@ for s in(1,-1):   # sides and back edge between the floor of the ramp and its sk
     p=np.concatenate([[(s*x,pl(z),z),(s*x,yE(z)+.02,z)] for z in zr]);n=np.tile([s,0.,0],(len(p),1));add('Door_Ramp','Hold_Lining',p,n,face(p,n,t))
 xx=np.linspace(-x,x,9);p=np.concatenate([[(a,yend,RE+.015),(a,float(surf(RE,v_x(RE,a)/K.R0)[1]),RE+.015)] for a in xx]);n=np.tile([0,0,-1.],(len(p),1));add('Door_Ramp','Hold_Lining',p,n,face(p,n,np.concatenate([[(2*i,2*i+1,2*i+2),(2*i+1,2*i+3,2*i+2)] for i in range(8)])))
 for a in(-1.12,-.37,.37,1.12):q=math.atan2(yend-FL,HB-RE);box('Door_Ramp','Metal',(a-.05,FL,RE+.3),(a+.05,FL+.02,HB-.05),np.array([[1,0,0],[0,math.cos(q),-math.sin(q)],[0,math.sin(q),math.cos(q)]]),np.array([0,FL,HB]))
+band('Frame_Ramp',SM,grow(tail,.02),-.004,tail,-.004,False);band('Frame_Ramp','Metal',tail,0,tail,0.1,False)
 piv['Door_Ramp']=[0,FL,HB];low=float(surf(RE,math.pi)[1])
 def dip(a):return min((y-FL)*math.cos(a)-(z-HB)*math.sin(a)*-1*-1 for y,z in((low,RE),))
 A=0

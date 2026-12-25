@@ -94,3 +94,9 @@ The original Kandu credits remain in `data/credits.json`.
 - **New sounds, all worked out in code** (`classic/flight-sounds.js`, no recordings): tyre chirps for each wheel and the thump of the legs (harder landing, louder), rumble of the runway, splash and spray on the water, thunder that follows each flash (about 3 s for every kilometre), and cockpit warnings: stick shaker or stall horn, overspeed clacker, gear horn, flap/gear speed bells, a bell at 20 % and 10 % fuel, falling notes when the autopilot lets go. Settings: "Cockpit warning sounds".
 - Propellers: the tone is built on the turning speed with uneven blades, and the rush of air beats with every blade.
 - Each sound is made when it is first heard (mono, 22 kHz, at most 2.5 MB in all); the shared noise loop is 1.4 MB smaller than before.
+
+## 10.7.0
+
+- **Tiltrotor** in the style of the V-22 (`tools/build-tiltrotor.py`, 135 KB): engines on the wing tips that lean from rotors up to rotors forward, twin fins, rear ramp, walk-in cabin and cockpit.
+- Its own flight model (`classic/tilt.js`, test `classic/tilt.test.mjs`): hovering, changing over, and landing on a spot; as a plane it uses the usual model. Lever in the middle keeps the height; let go of the stick and it stops. Buttons PLANE / HOVER. It tilts its rotors up by itself when it gets too slow or comes in to land, comes down gently with the engines off, and does not sink into the sea. The autopilot flies it to an airport and sets it down upright.
+- The frame strip between ramp and upper door of the A400M is gone.

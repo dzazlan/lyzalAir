@@ -15,6 +15,7 @@ export const AIRFRAME_REFERENCES = {
  'TwinOtter':{length:15.77,span:19.81,kind:'utility',antennas:2},
  'C-130J':{length:29.79,span:40.41,kind:'cargo',antennas:3},
  'A400M':{length:45.1,span:42.4,kind:'cargo',antennas:3},
+ 'Tiltrotor':{length:17.5,span:14.6,kind:'cargo',antennas:2},
  'C-295':{length:24.45,span:25.81,kind:'cargo',antennas:3},
  'Do228-MPA':{length:16.56,span:16.97,kind:'utility',antennas:2}
 };

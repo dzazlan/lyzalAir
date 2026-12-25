@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.0.3-balanced-preview</title>
+<title>Lyzal Air Flight Sim · v10.0.4-daylight-preview</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.0.3-balanced-preview</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.0.4-daylight-preview</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn" hidden>Download for offline</button><button class="utility" hidden data-update>Check for update</button><a href="../index.html" style="font:700 12px system-ui;color:#25555c">Back to stable game</a> <a href="../aircraft-preview.html?v=10.0.1" style="font:700 12px system-ui;color:#25555c">Compare original preview</a> <a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -261,6 +261,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="chips"><button id="optFloating" aria-pressed="true">Floating stick</button><button id="optLanding" aria-pressed="true">Landing guide</button><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Graphics</h2>
     <div class="chips" id="gfxChips"><button data-gfx="low">Performance · adaptive</button><button data-gfx="medium">Balanced · 30 FPS</button><button data-gfx="high">Smooth · recommended</button><button data-gfx="ultra">Ultra · adaptive</button></div>
+    <h2>Daylight brightness</h2>
+    <div class="row" style="align-items:center;gap:12px"><input aria-label="Daylight brightness" type="range" id="daylightSlider" min="45" max="125" step="5" style="flex:1;height:40px"><b id="daylightLbl" style="min-width:64px">80%</b><button class="utility" id="daylightReset">Reset</button></div>
     <h2>Traffic</h2>
     <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy (adaptive)</button></div>
     <div class="chips"><button id="optAIPlanes" aria-pressed="true">AI planes</button><button id="optBoats" aria-pressed="true">Boats</button></div>
@@ -334,7 +336,7 @@ import { createDriver } from './drive-world.js?v=9.9.0';
 import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
 import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
-import { createKanduRenderer } from './kandu-colour-preview-render.js?v=10.0.3';
+import { createKanduRenderer } from './kandu-colour-preview-render.js?v=10.0.4';
 import { initMissions } from './kandu-missions.js?v=9.9.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.0.1-preview';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
@@ -412,6 +414,19 @@ performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window
 if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
 let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
 const renderer=kandu.renderer;
+const DAYLIGHT_DEFAULT=80;
+let daylightPct=Number(store.get('daylightPct',DAYLIGHT_DEFAULT));
+if(!Number.isFinite(daylightPct))daylightPct=DAYLIGHT_DEFAULT;
+function setDaylight(value,save=false){
+ daylightPct=Math.max(45,Math.min(125,Math.round(value/5)*5));
+ kandu.ctx.P.daylight=daylightPct/100;
+ $('daylightSlider').value=daylightPct;$('daylightLbl').textContent=daylightPct+'%';
+ if(save)store.set('daylightPct',daylightPct);
+}
+setDaylight(daylightPct);
+$('daylightSlider').oninput=e=>setDaylight(+e.target.value);
+$('daylightSlider').onchange=e=>setDaylight(+e.target.value,true);
+$('daylightReset').onclick=()=>setDaylight(DAYLIGHT_DEFAULT,true);
 window.__KANDU_GRAPHICS=kandu;   // iPads: a little softer, much lighter on memory
 // Tablets: 'run' is only marked while the game is in front, so finding it at the start means the browser closed the page (memory).
 const Safe=(()=>{const touch=matchMedia('(pointer:coarse)').matches,mark=on=>{if(touch)store.set('run',on?Date.now():0);};
@@ -431,7 +446,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../index.html',document.baseURI);recoveryStable.textContent='Return to stable game';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v10.0.3-balanced-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.0.4-daylight-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalColourPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';

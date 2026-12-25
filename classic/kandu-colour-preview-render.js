@@ -1,6 +1,6 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-colour-preview-core.js?v=10.0.3';
+import {core} from '../kandu-colour-preview-core.js?v=10.0.4';
 import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.9.0';
 import {createDriveWorld} from './drive-world.js?v=9.9.0';
 import {atlas} from '../ui-map.js';
@@ -31,7 +31,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
   LOAD?.stage(names[name],.04+nth*.045,.04+(++nth)*.045,got);await LOAD?.breathe();
   const module=await import('../'+(name==='velana'?'kandu-preview-velana':name)+'.js');
   ctx.m[name]=await module.make(ctx)||{};
-  if(name==='sky')ctx.m.sky.set('fair',{vis:76,fwd:.28,now:true});
+  if(name==='sky')ctx.m.sky.set('fair',{vis:108,fwd:.58,now:true});
  }
  velanaIsIn();
  if(ctx.skyU)for(const k in ctx.skyU)ctx.U[k]??=ctx.skyU[k];
@@ -64,7 +64,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
    ctx.game.phase=started?'flight':'menu';
    if(flight){const a=toKandu(flight.pos.x,flight.pos.y,flight.pos.z,datum);Object.assign(ctx.ac,a);ctx.ac.v.copy(flight.vel);ctx.ac.q.copy(flight.q);ctx.ac.hdg=flight.yaw||0;ctx.ac.onWater=false;ctx.focus.X=a.X;ctx.focus.Y=a.Y;ctx.focus.Z=a.Z;}
    else {ctx.focus.X=p.X;ctx.focus.Y=p.Y;ctx.focus.Z=p.Z;}
-   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;if(env.clouds!==cloud){const o={clear:{cu:-900,ci:.06},few:{cu:-400,ci:.18},scattered:{cu:-270,ci:.24},broken:{cu:-60,ci:.34}}[env.clouds]||{};ctx.m.sky.set('fair',{base:1450,top:1350,vis:76,fwd:.28,...o,windFrom:ctx.wx.windFrom,windSpd:Math.max(2,ctx.wx.windSpd),secs:5,now:cloud===null});cloud=env.clouds;}}
+   if(env){ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;if(env.clouds!==cloud){const o={clear:{cu:-900,ci:.06,vis:115},few:{cu:-400,ci:.18,vis:108},scattered:{cu:-270,ci:.24,vis:96},broken:{cu:-60,ci:.34,vis:82}}[env.clouds]||{};ctx.m.sky.set('fair',{base:1450,top:1350,vis:108,fwd:.58,...o,windFrom:ctx.wx.windFrom,windSpd:Math.max(2,ctx.wx.windSpd),secs:5,now:cloud===null});cloud=env.clouds;}}
    renderer.outputColorSpace=T.LinearSRGBColorSpace;renderer.toneMapping=T.NoToneMapping;
    ctx.time+=Math.min(.05,Math.max(0,dt||0));ctx.U.uTime.value=ctx.time%3600;
    const stage=(name,fn)=>{try{return fn();}catch(e){throw new Error('Kandu '+name+': '+(e?.message||String(e)),{cause:e});}};

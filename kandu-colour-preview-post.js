@@ -3,8 +3,18 @@
 // retains its native MSAA and the existing adaptive internal resolution.
 import * as THREE from './lib/three.module.js';
 
-export const COLOUR_STYLE=Object.freeze({sat:1.13,sharp:.20,exposure:1,bias:0,area:1.18e6});
+export const COLOUR_STYLE=Object.freeze({sat:1.15,sharp:.20,exposure:1,bias:0,daylight:.80,area:1.18e6});
 
+// The daytime camera is referenced to actual incident light, not to the
+// proportion of ocean, runway or dark cockpit visible in the current shot.
+// Keep a minimum reference so a dark scene cannot cause overexposure.
+export function daylightCamera(sunY,sunEnergy,skyLight,cloudShade,night,brightness=.80){
+  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  const t=clamp((sunY-.08)/.44,0,1);
+  const weight=t*t*(3-2*t)*(1-clamp(night,0,1));
+  const white=Math.max(1.5,Math.max(0,sunEnergy)*Math.max(0,sunY)*clamp(cloudShade,.70,1)/Math.PI+Math.max(0,skyLight));
+  return {weight,gain:clamp(brightness,.45,1.25)/white,white};
+}
 export function post(ctx){
   const U=ctx.U, VS=ctx.passVS;
   const t=()=>({value:null}), f=value=>({value});
@@ -28,7 +38,7 @@ export function post(ctx){
     float e=s/max(w,.001),p=texture2D(tP,vec2(.5)).r;
     gl_FragColor=vec4(uA>=.999?e:mix(p,e,uA),0.,0.,1.);
   }`,{tC:t(),tP:t(),uA:f(1)});
-  const fin=shader(`uniform sampler2D tC,tE;uniform vec2 uRes;uniform float uSat,uSharp,uExposure,uBias,uDay;
+  const fin=shader(`uniform sampler2D tC,tE;uniform vec2 uRes;uniform float uSat,uSharp,uExposure,uBias,uDay,uDayWeight,uDayGain,uDayBrightness;
   const vec3 L=vec3(.2126,.7152,.0722);
   vec3 safe(vec3 c){return any(isnan(c))||any(isinf(c))?vec3(0.):clamp(c,vec3(0.),vec3(60000.));}
   vec3 srgb(vec3 c){
@@ -50,21 +60,28 @@ export function post(ctx){
       c=clamp(c+(c-(n+s+e+w)*.25)*k,lo,hi);
     }
     float eye=texture2D(tE,vec2(.5)).r;
-    // Prevent extreme daylight gain in dark cabins or when the camera looks down.
-    eye=mix(eye,max(eye,-4.5),uDay);
-    float k=exp2(clamp(-eye-2.05,-7.,5.)*.72+.76+uBias-.55*(1.-uDay))*uExposure*mix(1.,.67,uDay);
+    // Use the previous adaptive exposure at night, but lock the daytime
+    // exposure to the sun/sky irradiance. Looking at dark ground or the
+    // cabin no longer raises the brightness of the entire image.
+    float k=exp2(clamp(-eye-2.05,-7.,5.)*.72+.76+uBias-.55*(1.-uDay))*mix(1.,.67,uDay);
+    // The old exposure is only a ceiling, never a source of extra daylight gain.
+    // Brightness setting scales both limits, so the slider works in every scene.
+    k=mix(k,min(uDayGain,k*.76*uDayBrightness/.80),uDayWeight)*uExposure;
     c*=k;
     // Map brightness without the film curve's white/grey colour wash;
     // compress highlights and scale chroma into the display gamut.
     float l=max(dot(c,L),1e-6);
-    // Restrained daylight midtones, deeper shadows and a soft, neutral highlight shoulder.
-    float y=mix(l/(l+.68),pow(l/(l+.77),1.11)*.985,uDay);
+    // Daylight contrast: deep but readable shadows, saturated midtones
+    // and a gentle white shoulder instead of an overall pale grey lift.
+    float base=mix(l/(l+.68),pow(l/(l+.77),1.11)*.985,uDay);
+    float daylight=pow(l/(l+.79),1.24)*.965;
+    float y=mix(base,daylight,uDayWeight);
     vec3 ch=(c/l-1.)*y*mix(1.,uSat,uDay);
     float p=max(max(ch.r,ch.g),ch.b),m=max(max(-ch.r,-ch.g),-ch.b);
     float g=min(1.,min((1.-y)/max(p,1e-5),y/max(m,1e-5)));
     vec3 rgb=clamp(vec3(y)+ch*g,0.,1.);
     gl_FragColor=vec4(clamp(srgb(rgb),0.,1.),1.);
-  }`,{tC:t(),tE:t(),uRes:U.uRes,uSat:f(P.sat),uSharp:f(P.sharp),uExposure:f(1),uBias:f(0),uDay:f(1)});
+  }`,{tC:t(),tE:t(),uRes:U.uRes,uSat:f(P.sat),uSharp:f(P.sharp),uExposure:f(1),uBias:f(0),uDay:f(1),uDayWeight:f(0),uDayGain:f(.25),uDayBrightness:f(.80)});
   // These are the only intermediate targets owned by this post module.
   const eye=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,depthBuffer:false}));
   let flip=0,cut=true;
@@ -74,7 +91,13 @@ export function post(ctx){
     ctx.pass(meter,eye[1-flip]);flip=1-flip;
     const u=fin.uniforms;u.tC.value=src.texture;u.tE.value=eye[flip].texture;
     u.uSat.value=P.sat;u.uSharp.value=P.sharp;u.uExposure.value=P.exposure;u.uBias.value=P.bias;
-    u.uDay.value=1-Math.min(1,Math.max(0,ctx.wx?.night||0));
+    const night=Math.min(1,Math.max(0,ctx.wx?.night||0));
+    u.uDay.value=1-night;
+    const lum=v=>v?v.x*.2126+v.y*.7152+v.z*.0722:0;
+    const h=ctx.skyU?.uSH?.value;
+    const sky=lum(h?.[0])+.6*lum(h?.[1]);
+    const day=daylightCamera(ctx.wx?.sun?.y??U.uSun?.value?.y??0,lum(U.uSunE?.value),sky,ctx.skyU?.uShdP?.value?.z??1,night,P.daylight);
+    u.uDayWeight.value=day.weight;u.uDayGain.value=day.gain;u.uDayBrightness.value=Math.min(1.25,Math.max(.45,P.daylight));
     ctx.pass(fin,null);cut=false;
   },stats(){return {postTargets:2,postPixels:2,bloom:false,grain:false,blur:false};}};
 }

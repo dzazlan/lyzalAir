@@ -12,8 +12,8 @@ export async function createDriveWorld({ctx,THREE,datum}){
  const soft=(a,b,x)=>{x=cap((x-a)/(b-a),0,1);return x*x*(3-2*x);};
  // meshes one can stand on, near a place. Each gets its search tree when somebody first comes near
  let list=[],at=[1e12,0],when=0;
- const meshes=(X,Z)=>{const now=performance.now();if(Math.hypot(X-at[0],Z-at[1])<25&&now-when<4000)return list;at=[X,Z];when=now;list=[];const x=X-ctx.org.X,z=Z-ctx.org.Z;
-  const hall=ctx.m.velana?.hall,add=o=>{if(!o?.isMesh||o.isInstancedMesh||o===hall||!o.geometry.attributes.position)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);if(Math.hypot(c.x-x,c.z-z)>g.boundingSphere.radius+40)return;list.push(o);};
+ const meshes=(X,Z)=>{const now=performance.now();if(Math.hypot(X-at[0],Z-at[1])<45&&now-when<4000)return list;at=[X,Z];when=now;list=[];const x=X-ctx.org.X,z=Z-ctx.org.Z;
+  const hall=ctx.m.velana?.hall,add=o=>{if(!o?.isMesh||o.isInstancedMesh||o===hall||!o.geometry.attributes.position)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);if(Math.hypot(c.x-x,c.z-z)>g.boundingSphere.radius+62)return;list.push(o);};
   if(own(X,Z))for(const s of ctx.m.velana.show||[])add(s[0]);for(const o of ctx.m.isles?.decks?.(X,Z)||[])add(o);return list;};
  // asked for with corners and faces only: the rest of a shape is on the graphics card alone
  const probe=new T.Mesh();probe.matrixAutoUpdate=false;const bare=o=>{const g=o.geometry;let b=g.userData.bare;if(!b){b=g.userData.bare=new T.BufferGeometry();b.setAttribute('position',g.attributes.position);b.setIndex(g.index);b.boundingSphere=g.boundingSphere;if((g.index?.count||0)>=900)b.computeBoundsTree({indirect:true});}

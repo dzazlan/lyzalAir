@@ -68,7 +68,7 @@ export async function make(ctx){
   const fleets=[],addBoats=list=>{const by=new Map();for(const q of list){const i=Math.floor(q.X/TILE),j=Math.floor(q.Z/TILE),k=i+'_'+j;(by.get(k)||by.set(k,{i,j,l:[]}).get(k)).l.push(q)}fleets.push(...by.values());moor()};
   const moor=()=>{for(const g of fleets){const t=tiles.get(g.i+'_'+g.j);if(!t?.data||t.data.got?.has(g))continue;(t.data.got??=new Set()).add(g);const C=320,A=t.data.objs,n0=A.a.length/16,cells=[],L=g.l.map(q=>{const o=OBJ[q.id],x=q.X-t.X,z=q.Z-t.Z,s=q.s,h=Math.sin(q.X*12.9898+q.Z*78.233)*43758.5453;return[Math.floor(z/C)*32+Math.floor(x/C),[x,z,0,t.slot+64*q.id,q.yaw,s,s,s,packRGB(...q.hull),packRGB(...q.trim),(h-Math.floor(h))*.999,1,o.w*s,o.l*s,o.hw*s,0]]}).sort((p,q)=>p[0]-q[0]);
       const a=new Float32Array(A.a.length+L.length*16);a.set(A.a);L.forEach((q,i)=>a.set(q[1],A.a.length+i*16));for(let i=0;i<L.length;){let e=i;while(e<L.length&&L[e][0]===L[i][0])e++;cells.push((L[i][0]%32+.5)*C,(Math.floor(L[i][0]/32)+.5)*C,n0+i,e-i,0);i=e}const c=new Float64Array(A.c.length+cells.length);c.set(A.c);c.set(cells,A.c.length);t.data.objs={a,c};force=true}};
-  const api={S,P,B,mat,KINDS,tiles,addBoats,ask,sees,palm:{addTrees},addTrees,get K(){return K},get tris(){return tris},get busy(){return asked},ready:begun};
+  const api={S,P,B,mat,KINDS,tiles,addBoats,touch:()=>{force=true},ask,sees,palm:{addTrees},addTrees,get K(){return K},get tris(){return tris},get busy(){return asked},ready:begun};
   const D=api.docks=docks(ctx,S,mat,matDeck,api),L=api.life=life(ctx,S,mat,api,DYN);api.dock=D.dock;
   // triangles by picture: [main, shadow maps, mirror]. for tuning
   api.time=(n=10)=>{const t=performance.now();for(let i=0;i<n;i++)fill();return(performance.now()-t)/n};

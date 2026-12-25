@@ -40,6 +40,11 @@ The original Kandu credits remain in `data/credits.json`.
 
 ## 9.7.1
 
-- Memory on tablets (`lean.js`): pictures and shapes leave the memory once the graphics card has them, map tiles are unpacked one at a time, a few planes are loaded at first and the rest when chosen, the unpacker is closed after loading. Measured: about 950 MB before, 600 to 690 MB now, not growing over a long session.
+- Memory on tablets (`lean.js`): pictures and shapes leave the memory once the graphics card has them, map tiles are unpacked one at a time, a few planes are loaded at first and the rest when chosen, the unpacker is closed after loading. Measured: about 1000 MB before, 600 to 790 MB now over a long session.
 - Seaplanes start on the water at the dock (the hidden old apron lay over the lagoon) and no longer inside the parked Kandu.
 - The hangar shows whole planes again.
+
+## 9.8.0
+
+- Boats: any dhoni, speedboat, ferry, safari, fishing or cargo boat at a pier can be driven (`classic/boats.js`), with the controls of the cars. Start menu: "By boat".
+- Swimming, wading, climbing up piers and boats (`swimStep` in `index.html`).

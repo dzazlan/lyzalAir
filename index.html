@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.7.1</title>
+<title>Lyzal Air Flight Sim · v9.8.0</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -203,11 +203,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="apFF" style="width:auto;padding:0 12px;font-size:18px" aria-label="Fast forward">&#9654;&#9654; FAST FORWARD</button>
   <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">Holding</span>
 </div>
-<link rel="stylesheet" href="menu.css?v=9.7.1">
+<link rel="stylesheet" href="menu.css?v=9.8.0">
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.7.1</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.8.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -289,8 +289,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="offline.js?v=9.7.1"></script>
-<script src="menu-update.js?v=9.7.1"></script>
+<script src="offline.js?v=9.8.0"></script>
+<script src="menu-update.js?v=9.8.0"></script>
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -324,20 +324,20 @@ import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './kandu-map.js?v=9.7.1';
-import { SteadyBudget } from './steady.js?v=9.7.1';
-import { createLoading } from './loading.js?v=9.7.1';
-import { createDriver } from './drive-world.js?v=9.7.1';
-import { createCabinWalk } from './cabin-walk.js?v=9.7.1';
-import { createKanduRenderer } from './kandu-render.js?v=9.7.1';
-import { initMissions } from './kandu-missions.js?v=9.7.1';
+import { initMap } from './kandu-map.js?v=9.8.0';
+import { SteadyBudget } from './steady.js?v=9.8.0';
+import { createLoading } from './loading.js?v=9.8.0';
+import { createDriver } from './drive-world.js?v=9.8.0';
+import { createCabinWalk } from './cabin-walk.js?v=9.8.0';
+import { createKanduRenderer } from './kandu-render.js?v=9.8.0';
+import { initMissions } from './kandu-missions.js?v=9.8.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.1';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=9.1.1';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.1';
-import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.7.1';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.8.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
@@ -351,6 +351,7 @@ import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidP
 import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=7.0.0';
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
+import { createBoats } from './boats.js';
 import { LEAN, slim } from '../lean.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
 import { createCrashCard } from './crash-card.js?v=8.1.0';
@@ -423,7 +424,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v9.7.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v9.8.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2017,7 +2018,7 @@ function blocked(from, dir, dist, meshes) {
 function floorBelow(p, maxUp = 0.5) {
   ray.set(new THREE.Vector3(p.x, p.y + maxUp + 0.05, p.z), DOWN); ray.far = maxUp + 30;
   const h = ray.intersectObjects(walkMeshes, false)[0];
-  const g=kandu.world?kandu.world.surface(p.x,p.z,p.y,maxUp):kandu.ground(p.x,p.z),y=g&&!g.water&&g.y<=p.y+maxUp?g.y:null;if(h)return y===null?h.point.y:Math.max(y,h.point.y);return y;
+  const g=kandu.world?kandu.world.surface(p.x,p.z,p.y,maxUp):kandu.ground(p.x,p.z),y=g&&!g.water&&g.y<=p.y+maxUp?g.y:null;if(h&&h.point.y<.6&&g?.water&&!h.object.userData.car&&kandu.ctx.m.velana?.basin?.(p.x+kandu.datum.X,p.z+kandu.datum.Z)&&kandu.ground(p.x,p.z)?.water)return y;if(h)return y===null?h.point.y:Math.max(y,h.point.y);return y;
 }
 // the closed inside door right in front of the walker, if any
 function closedDoor(P, from, dir) {
@@ -2027,9 +2028,32 @@ function closedDoor(P, from, dir) {
 }
 // stick: a small push walks slowly, most of the way walks, all the way runs (Shift runs on a keyboard)
 function walkSpeed(mag) { mag = Math.min(1, mag); return mag < 0.6 ? 1.9 * mag / 0.6 : 1.9 + (mag - 0.6) / 0.4 * 5.6; }   // walk up to 1.9 m/s, then run up to 7.5 m/s
+// In the water: wading while it is shallow, swimming where one cannot stand. Out again over a beach, or up a pier with CLIMB.
+const SWIM = { deep: 1.25, push: 0, out: null, t: 0 };
+function swimStep(dt, inp, mag) {
+  const p = walker.pos, W = kandu.world; if (!W || !boats()) return false; if (walker.swim && p.y > WATER_Y + 1.2) walker.swim = false;
+  if (!walker.swim) {   // is this water under the feet?
+    if (p.y > WATER_Y + .15) return false; const g = W.surface(p.x, p.z, p.y, .5); if (!g.water) return false;
+    if (walkMeshes.length) { ray.set(tv.set(p.x, p.y + .5, p.z), DOWN); ray.far = 1.2; const h = ray.intersectObjects(walkMeshes, false)[0]; if (h && h.point.y > WATER_Y - .3 && !kandu.ctx.m.velana?.basin?.(p.x + kandu.datum.X, p.z + kandu.datum.Z)) return false; }
+    walker.swim = true; if (walker.vy < -2) { splash(p, .7); } }
+  const wave = seaY(p.x, p.z), depth = BOATS.depth(p.x, p.z), wade = depth < SWIM.deep, sp = wade ? Math.min(walkSpeed(mag), 3) * .6 : mag < .05 ? 0 : 1.1 + mag * 1.9;
+  walker.speed = sp; SWIM.out = null;
+  const a = Math.atan2(-inp.x, -inp.y), dx = -Math.sin(walker.yaw + (mag > .05 ? a : 0)), dz = -Math.cos(walker.yaw + (mag > .05 ? a : 0));
+  for (const r of [.7, 1.3]) { const g = W.surface(p.x + dx * r, p.z + dz * r, WATER_Y, 2.6); if (!g.water && !solidAt(p.x + dx * r, p.z + dz * r, g.y + .9)) { SWIM.out = { x: p.x + dx * (r + .25), y: g.y, z: p.z + dz * (r + .25) }; break; } }
+  const low = SWIM.out && SWIM.out.y < WATER_Y + .45;   // a beach or a low step: simply walk on
+  if (sp > .05) { SWIM.push = SWIM.out && !low ? SWIM.push + dt : 0;
+    if (low) { p.x += dx * sp * dt; p.z += dz * sp * dt; const g = W.surface(p.x, p.z, WATER_Y, .7); if (!g.water) { p.y = g.y; walker.swim = false; walker.vy = 0; walker.onGround = true; SWIM.push = 0; return true; } }
+    else if (!SWIM.out) for (const [x, z] of [[dx, dz], [dx, 0], [0, dz]]) { if (Math.hypot(x, z) < .1) continue; const nx = p.x + x * sp * dt, nz = p.z + z * sp * dt; if (W.solid(nx + x * .4, nz + z * .4, WATER_Y + .7) || BOATS.hits(nx + x * .3, nz + z * .3) && !BOATS.hits(p.x, p.z) || !W.surface(nx, nz, WATER_Y, 1.1).water) continue; p.x = nx; p.z = nz; break; }
+    if (!wade) { const [X, Z] = [p.x + kandu.datum.X, p.z + kandu.datum.Z]; kandu.ctx.m.sea?.wake?.({ X, Z, hdg: Math.atan2(dx, -dz), spd: sp * .8, width: .5, id: 'swimmer' }); if ((SWIM.t -= dt) < 0) { SWIM.t = .55; splash(p, .12); } }
+  } else SWIM.push = 0;
+  const y = wade ? Math.max(WATER_Y - depth, wave - SWIM.deep) : wave - 1.32 + Math.sin(performance.now() / 700) * .03; p.y += (y - p.y) * Math.min(1, dt * 5); walker.vy = 0; walker.onGround = false;
+  if (SWIM.push > .6) climbOut(); return true;
+}
+function splash(p, s) { kandu.ctx.m.sea?.splash?.(p.x + kandu.datum.X, p.z + kandu.datum.Z, s); }
+function climbOut() { const o = SWIM.out; if (!o) return false; walker.pos.set(o.x, o.y + .02, o.z); walker.swim = false; walker.vy = 0; walker.onGround = true; SWIM.push = 0; refreshWalkMeshes(walker.pos); return true; }
 function walkStep(dt, inp) {
   const mag = Math.hypot(inp.x, inp.y), sp = (input.keys.ShiftLeft || input.keys.ShiftRight) && mag > 0.05 ? 7.5 : walkSpeed(mag);
-  walker.speed = sp;
+  walker.speed = sp; if (swimStep(dt, inp, mag)) return;
   if (CABIN) {   // inside an aircraft: along the free floor only
     const near = nearPlanes(walker.pos), a = Math.atan2(-inp.x, -inp.y), d = sp > 0.05 ? new THREE.Vector3(-Math.sin(walker.yaw + a), 0, -Math.cos(walker.yaw + a)) : null;
     if (near.length && CABIN.step(near, walker, d, Math.min(sp, 3) * dt, dt, { ground: p => floorBelow(p, 0.36), closed: closedDoor, open: (P, n) => { if (!P.doors[n]) toggleDoor(n, P); } })) return;
@@ -2048,10 +2072,53 @@ function walkStep(dt, inp) {
   else { walker.onGround = false; walker.vy -= G * dt; walker.pos.y += walker.vy * dt;
     if (walker.vy > 0) { ray.set(tv.set(walker.pos.x, walker.pos.y + 1.0, walker.pos.z), UP); ray.far = 0.8; if (ray.intersectObjects(walkMeshes, false)[0]) walker.vy = 0; }   // bump your head
     if (f !== null && walker.pos.y < f && walker.vy <= 0) { walker.pos.y = f; walker.vy = 0; } }
-  if (walker.pos.y < WATER_Y - 1) { walker.pos.y = WATER_Y + 0.4; toast('Splash! Swim back to land', 1500); }
+  if (walker.pos.y < WATER_Y - 4) { walker.pos.y = WATER_Y - 1; walker.swim = true; }
 }
-function jump() { if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
+function jump() { if (view.mode === 'walk' && walker.swim) { if (!climbOut()) toast('Swim up to a pier, a boat or a beach', 1200); return; } if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
+// ---- boats
+let BOATS = null; const boats = () => BOATS ??= kandu.ctx?.m.isles?.B ? createBoats({ kandu, THREE, scene }) : null;
+const seaY = (x, z) => boats()?.sea(x, z) ?? WATER_Y;
+function boatStep(dt, inp) {
+  const c = car, gb = c.gb; if (inp.brake) c.thr = 0;
+  if (c.back !== undefined) { if (Math.abs(c.speed) < .4) { c.gear = c.back ? 0 : 1; c.back = undefined; } }
+  const dir = c.gear === 0 ? -1 : 1, top = c.gear === 0 ? gb.rev : gb.top, gas = Math.max(0, -inp.y), want = c.back !== undefined || inp.brake || inp.y > .1 ? 0 : dir * (gas ? gas * top : Math.pow(c.thr || 0, 1.2) * top);
+  c.steer += (inp.x - c.steer) * Math.min(1, dt * 5);
+  const near = nearPlanes(c.g.position, 25).filter(P => P !== ac || !flying()).map(P => ({ x: P.root.position.x, z: P.root.position.z, r: P.spec.span * .4 }));
+  const r = BOATS.step(c, want, -c.steer, dt, near);
+  c.rpm = Math.min(1.05, .14 + Math.max(Math.abs(c.speed), Math.abs(want) * .5) / gb.top * .85); driveHud(c); engineTone(c, want ? .5 : 0);
+  if (r.kind && r.bump > .3) { c.thr = 0; if ((c.wetT || 0) <= 0) { c.wetT = 2.5; toast(r.kind === 1 ? 'Too shallow here. Turn away or tap REVERSE' : r.bump > 5 ? 'Bump!' : 'Something is in the way. Tap REVERSE', 1500); if (r.bump > 4 && navigator.vibrate) navigator.vibrate(40); } }
+  c.wetT = (c.wetT || 0) - dt;
+}
+// what one can drive from here: a car close by, a boat of one's own, or one of the boats at the pier
+let boatT = 0, boatAt = null, boatTidy = 1;
+function nearestRide(p) {
+  const c = nearestCar(p, 2.5); if (c && !c.boat) return c; const b = c || nearestCar(p, 5); if (b?.boat) return b;
+  if (performance.now() - boatT > 250) { boatT = performance.now(); boatAt = p.y < 3.5 ? boats()?.near(p.x, p.z, 5) || null : null; }
+  return boatAt;
+}
+function board(b) {   // a boat of the world becomes one's own; the oldest one that is not needed goes back to its place
+  const c = b.boat ? b : BOATS.take(b); if (!cars.includes(c)) { addProxy(c, Math.min(3, c.high)); cars.push(c); }
+  while (BOATS.list.length > 4) { const o = BOATS.list.find(o => o !== c); BOATS.remove(o); cars.splice(cars.indexOf(o), 1); vehProxies.splice(vehProxies.indexOf(o.proxy), 1); }
+  return c;
+}
+// a dry place beside a boat or a floating plane: the pier if there is one, else the water, where one swims
+function stepOff(p, yaw, wid, len) {
+  const s = Math.sin(yaw), k = Math.cos(yaw);
+  for (const out of [.7, 1.6, 2.8, 4.2, 6]) for (const a of [0, .2, -.2, .4, -.4, .55, -.55]) for (const b of [1, -1]) {
+    const x = p.x + s * len * a + k * (wid / 2 + out) * b, z = p.z + k * len * a - s * (wid / 2 + out) * b, g = kandu.world?.surface(x, z, WATER_Y, 2.6);
+    if (g && !g.water && !solidAt(x, z, g.y + .9)) { walker.pos.set(x, g.y + .02, z); return true; } }
+  walker.pos.set(p.x + k * (wid / 2 + .9), seaY(p.x, p.z) - 1.3, p.z - s * (wid / 2 + .9)); return false;
+}
+async function startBoat(where) {   // 'boat:speedboat' or 'apt:XXXX:boat:dhoni'
+  const F = where.startsWith('apt:') ? APTS.find(a => a.icao === where.split(':')[1]) : null, kind = where.split(':').pop();
+  view.mode = 'walk'; parkAll(); beginFlying(planes[chosen]); if (!ac.spec.fixedFloat) spawn(F ? `apt:${F.icao}:apron` : 'gate'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); ac.root.updateMatrixWorld(true); engineOff(); st.thr = 0;
+  const p = F ? B2T(F.origin_X + F.apron.c[0], F.origin_Y + F.apron.c[1]) : new THREE.Vector3(-420, 0, 950); LOAD.sky(true, 'Getting the boat ready…', 'Looking for a good place on the water');
+  const at = await boats().harbour(p.x, p.z).catch(() => null); if (!at) { toast('No place for a boat was found here', 2200); return startDrive(F ? `apt:${F.icao}:car` : 'drive'); }
+  const c = board(BOATS.make(kind, ...at)); car = c; car.camAt = null; view.mode = 'drive'; view.yaw = 0; view.pitch = .1; seated = null; showControls('drive'); hideSheets();
+  toast((F ? F.name : 'Velana') + ' by ' + c.label + '\nSlide the lever up to go', 2600);
+}
 function driveStep(dt, inp) {
+  if (car.boat) return boatStep(dt, inp);
   const c = car; c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
   const gb = c.gb || (c.gb = gearboxFor(c)); if (c.gear === undefined) c.gear = 1;
   // the same as in the planes: the lever sets how fast and stays there, BRAKE stops, REVERSE goes backwards
@@ -2266,16 +2333,17 @@ function renderStart() {
   if(spec.fixedFloat){startApt='VRMM';}
   $('aptList').innerHTML = (spec.fixedFloat?list.filter(a=>a.icao==='VRMM'):list).map(a => `<button data-apt="${a.icao}" aria-pressed="${a.icao === startApt}" ${a.len < need ? 'disabled title="Runway too short for this plane"' : ''}>${a.name}${a.len < need ? ' (too short)' : ''}</button>`).join('');
   let opts;
-  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé']].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
+  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé'],...BY_BOAT.map(([k,n])=>['boat:'+k,n])].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
   else { const F = APTS.find(a => a.icao === startApt), [n0, n1] = F.runway.names;
     opts = [[`apt:${startApt}:apron`, 'Parked on the apron'], [`apt:${startApt}:0`, 'Runway ' + n0 + ', ready to go'], [`apt:${startApt}:1`, 'Runway ' + n1 + ', ready to go'],
-            [`apt:${startApt}:car`, 'By car: explore the island'], [`apt:${startApt}:app0`, 'In the air, landing on ' + n0], [`apt:${startApt}:app1`, 'In the air, landing on ' + n1]].map(o => [...o, false]); }
+            [`apt:${startApt}:car`, 'By car: explore the island'], ...BY_BOAT.map(([k, n]) => [`apt:${startApt}:boat:${k}`, n]), [`apt:${startApt}:app0`, 'In the air, landing on ' + n0], [`apt:${startApt}:app1`, 'In the air, landing on ' + n1]].map(o => [...o, false]); }
   if(spec.fixedFloat)opts=[['water','Open water, ready to go',false],['dock','Seaplane dock',false]];
   opts.push(['highland','Air start · fictional highland training',false]);
   if (!opts.find(o => o[0] === lastSpawn && !o[2])) lastSpawn = opts.find(o => !o[2] && /rwy36|:0$/.test(o[0]))?.[0] || opts[0][0];
   $('spawnList').innerHTML = opts.map(([id, n, off]) => `<button data-spawn="${id}" aria-pressed="${id === lastSpawn}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
 }
 $('aptList').onclick = e => { const b = e.target.closest('[data-apt]'); if (!b || b.disabled) return; startApt = b.dataset.apt; lastSpawn = ''; renderStart(); };
+const BY_BOAT = [['speedboat', 'By boat: speedboat'], ['dhoni', 'By boat: dhoni'], ['ferry', 'By boat: ferry'], ['safari boat', 'By boat: safari boat']];
 const catalogFixedFloat=id=>!!fleetCatalog()[id]?.fixedFloat;
 $('planeList').onclick = e => { const b = e.target.closest('[data-plane]'); if (!b) return; chosen = b.dataset.plane; if(catalogFixedFloat(chosen)){startApt='VRMM';lastSpawn='water';}renderStart(); };
 $('spawnList').onclick = e => { const b = e.target.closest('[data-spawn]'); if (!b) return; lastSpawn = b.dataset.spawn; renderStart(); };
@@ -2325,7 +2393,7 @@ $('go').onclick = async () => {
   startAudio(); $('go').disabled = true; $('go').textContent = 'Loading...';
   try {
     await allReady; prog(1); await ensurePlane(chosen); if(!planes[chosen])throw Error('This aircraft is not available'); store.set('plane', chosen); store.set('spawn', lastSpawn); store.set('apt', startApt);
-    if (/^drive|:car$/.test(lastSpawn)) { await startDrive(lastSpawn); $('go').disabled = false; $('go').textContent = 'Fly'; return; }
+    if (/^drive|:car$|boat:/.test(lastSpawn)) { await (/boat:/.test(lastSpawn) ? startBoat : startDrive)(lastSpawn); $('go').disabled = false; $('go').textContent = 'Fly'; return; }
     if (ac && ac !== planes[chosen]) { parkAtStand(ac); if (ac.stairs) ac.stairs.visible = true; }
     beginFlying(planes[chosen]); flightStart = lastSpawn; spawn(lastSpawn); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     view.mode = 'chase'; view.dist = ac.spec.cam; view.yaw = 0; view.pitch = 0.15; showControls('fly'); hideSheets();
@@ -2347,7 +2415,7 @@ function showControls(mode) {
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
   ['bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'bSpoil', 'rudder'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
-  ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive'); $('dhud').hidden = mode !== 'drive';
+  ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive' || !!car?.boat); $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
   $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
   if (mode !== 'drive' && engAudio && actx) engAudio.v.gain.setTargetAtTime(0, actx.currentTime, 0.1);
@@ -2629,6 +2697,11 @@ $('doorsClose').onclick = () => $('doors').hidden = true;
 
 // ---- getting out, driving
 $('bWalk').onclick = () => {
+  if (view.mode === 'drive' && car.boat) {
+    if (Math.abs(car.speed) > 2.5) return toast('Slow down first', 1000);
+    const dry = stepOff(car.g.position, car.yaw, car.wid, car.len); car.thr = 0; walker.vy = 0; walker.swim = !dry; walker.eye = 1.62; refreshWalkMeshes(walker.pos);
+    view.mode = 'walk'; view.yaw = car.yaw + Math.PI; view.pitch = 0; showControls('walk'); if (!dry) toast('Swim! Push the stick to go. Tap CLIMB beside a pier or a boat', 2600); return;
+  }
   if (view.mode === 'drive') {
     walker.pos.copy(car.g.position).add(new THREE.Vector3(Math.cos(car.yaw) * 2.2, 0, -Math.sin(car.yaw) * 2.2)); walker.pos.y = (floorBelow(walker.pos, 3) ?? walker.pos.y);
     view.mode = 'walk'; view.yaw = car.yaw + Math.PI; view.pitch = 0; showControls('walk'); return;
@@ -2641,11 +2714,11 @@ $('bWalk').onclick = () => {
   walker.pos.copy(r.position).addScaledVector(side, 6 + ac.spec.span * 0.08).addScaledVector(f, -ac.noseZ * 0.4);   // left (door) side, behind the wing
   walker.pos.y = r.position.y + 2; refreshWalkMeshes(walker.pos);
   const fl = floorBelow(walker.pos, 3); if (fl !== null) walker.pos.y = fl;
-  if (st.water && !st.crashed) { walker.pos.copy(B2T(503, -540)); refreshWalkMeshes(walker.pos); walker.pos.y = floorBelow(walker.pos, 3) ?? 0; }
+  if (st.water && !st.crashed) { walker.swim = !stepOff(r.position, st.yaw, 6.5, ac.noseZ * 1.6); refreshWalkMeshes(walker.pos); if (walker.swim) toast('Swim! Push the stick to go. Tap CLIMB beside a pier or a boat', 2600); }
   walker.vy = 0; view.mode = 'walk'; view.yaw = Math.atan2(-(r.position.x - walker.pos.x), -(r.position.z - walker.pos.z)); view.pitch = 0; showControls('walk');
 };
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-$('bDrive').onclick = () => { if (view.mode !== 'walk') return; const nc = nearestCar(walker.pos, 2.5); if (!nc) return; car = nc; car.auto ??= true; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+$('bDrive').onclick = () => { if (view.mode !== 'walk') return; let nc = nearestRide(walker.pos); if (!nc) return; if (nc.boat || nc.t && nc.a) { nc = board(nc); boatAt = null; } walker.swim = false; car = nc; car.camAt = null; car.auto ??= true; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
 $('bGearUp').onclick = () => shiftGear(1); $('bGearDn').onclick = () => shiftGear(-1);
 $('bAuto').onclick = () => { if (!car) return; car.auto = !car.auto; $('bAuto').classList.toggle('on', car.auto); if (car.auto && car.gear === 0 && car.speed < 1) car.gear = 1; };
 addEventListener('keydown', e => { if (view.mode !== 'drive') return; if (e.code === 'KeyE') shiftGear(1); if (e.code === 'KeyQ') shiftGear(-1); });
@@ -2786,7 +2859,7 @@ function sceneryView(name) {
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
-window.__sim = { AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -2903,11 +2976,12 @@ function frame(ts) {
     }
     if (view.mode === 'walk') {
       TERMINAL?.updateDoors(walker.pos,dt);refreshWalkMeshes(walker.pos); walkStep(dt, inp);
-      const lbl = walker.speed > 2.2 ? 'Running' : walker.speed > 0.05 ? 'Walking' : 'Walk'; if ($('stickLbl').textContent !== lbl) $('stickLbl').textContent = lbl;
-      { const nc = nearestCar(walker.pos, 2.5); $('bDrive').hidden = !nc; if (nc && $('bDrive').dataset.for !== nc.label) { $('bDrive').dataset.for = nc.label; $('bDrive').textContent = 'DRIVE THE ' + nc.label.toUpperCase(); } }
+      { const j = walker.swim ? 'CLIMB' : 'JUMP'; if ($('bDoors').hidden !== !!walker.swim) $('bDoors').hidden = !!walker.swim; if ($('bJump').textContent !== j) $('bJump').textContent = j; }
+      const lbl = walker.swim ? (walker.speed > .05 ? 'Swimming' : 'Swim') : walker.speed > 2.2 ? 'Running' : walker.speed > 0.05 ? 'Walking' : 'Walk'; if ($('stickLbl').textContent !== lbl) $('stickLbl').textContent = lbl;
+      { const nc = nearestRide(walker.pos); $('bDrive').hidden = !nc; if (nc && $('bDrive').dataset.for !== nc.label) { $('bDrive').dataset.for = nc.label; $('bDrive').textContent = 'DRIVE THE ' + nc.label.toUpperCase(); } }
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
-    if (view.mode === 'drive') driveStep(dt, inp); travelCars(dt); crewVans(dt);
+    if (view.mode === 'drive') driveStep(dt, inp); if (BOATS) { BOATS.idle(view.mode === 'drive' ? car : null, camera.position, dt); if ((boatTidy -= dt) < 0) { boatTidy = 1; BOATS.tidy(); } } travelCars(dt); crewVans(dt);
     carVisuals(dt);
     const fire=ac?.fire,activeFire=fire&&[fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4);
     $('fireBar').hidden=!(flying()&&activeFire);
@@ -2928,7 +3002,7 @@ function frame(ts) {
     if (performance.now() - farCullT > 500) {   // parked planes and vehicles are specks beyond a few km: skip drawing them (each is dozens of parts)
       farCullT = performance.now(); const cp = camera.position;
       for (const id in planes) { const P = planes[id]; if (!P) continue; if (P === ac) { P.root.visible = true; continue; } const v = P.root.position.distanceTo(cp) < (TOUCH?1900:4500); if (P.root.visible !== v) P.root.visible = v; }
-      for (const c of cars) { if (c === car) continue; const v = c.g.position.distanceTo(cp) < (TOUCH?650:2500); if (c.g.visible !== v) c.g.visible = v; }
+      for (const c of cars) { if (c === car) continue; const v = c.g.position.distanceTo(cp) < (c.boat ? 3000 : TOUCH?650:2500); if (c.g.visible !== v) c.g.visible = v; }
     }
     if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
     if (st.engStart > 0) { st.engStart -= dt; if (st.engStart <= 0) { st.engStart = 0; toast('Engines running', 1200); } if (!$('swPanel').hidden) renderSwitches(); }
@@ -2970,7 +3044,7 @@ async function letGo() {
 const allReady = (async () => {
   kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
-  CABIN=await fetch('cabin-paths.json?v=9.7.1').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
+  CABIN=await fetch('cabin-paths.json?v=9.8.0').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();

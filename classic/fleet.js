@@ -14,6 +14,7 @@ const layouts={
  KingAir350:[-.74,.68,.19,0x52372c,0xe2bf88,2.1,.37,.96,.16,4,.84],
  TwinOtter:[-.62,.8,.27,0x105578,0xffac35,3.37,.03,1.16,.23,4,1],
  'C-130J':[-1.69,1.54,.91,0x414f4e,0xffbd4a,12.57,.57,1.56,.28,4,2.1],
+ A400M:[-1.72,2.05,1.36,0x414f4e,0xffbd4a,16.19,.91,1.68,.29,6,2.8],
  'C-295':[-1,1.08,.66,0x394d52,0xf4b544,10.54,.34,1.31,.26,4,1.45],
  'Do228-MPA':[-.72,.72,.3,0x254669,0x52d5da,6.29,.19,1,.21,4,.88]
 };
@@ -109,7 +110,7 @@ function exterior(P,roof){
 }
 function cabin(P,layout){
  const [floor,ceil,rail,fabric,accent]=layout,id=P.id;
- const cargo=id==='C-130J'||id==='C-295',king=id==='KingAir350';
+ const cargo=id==='C-130J'||id==='A400M'||id==='C-295',king=id==='KingAir350';
  const seats=P.seats.slice(2).map(s=>s.p);
  if(!seats.length)return;
  const start=Math.min(...seats.map(p=>p.z))-.28,end=Math.max(...seats.map(p=>p.z))+.28;
@@ -262,7 +263,7 @@ export function refit(P){
 function tipPaint(P,meshes,side){
  // Clip to three narrow bands on the actual airfoil, including the underside.
  const sign=side==='L'?1:-1,span=P.spec.span;
- const colors={'Dash8-Amb':0xd21426,'C-130J':0x343f48,'C-295':0x344435,'Do228-MPA':0xf13525,KingAir350:0x263853,TwinOtter:0x064497};
+ const colors={'Dash8-Amb':0xd21426,'C-130J':0x343f48,A400M:0x343f48,'C-295':0x344435,'Do228-MPA':0xf13525,KingAir350:0x263853,TwinOtter:0x064497};
  const main=colors[P.id]??0x064384;
  const stripe=P.id==='Dash8-Amb'?0xffce33:P.spec.livery?0xe9e8dd:0x35c7c8;
  const positions=[],rgb=[],p=new T.Vector3();

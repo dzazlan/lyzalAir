@@ -59,7 +59,7 @@ const ENGINE_TRIM = { 'a320': 0.501, 'a330': 0.447, 'atr': 0.302, 'dash8': 0.305
 const AIRCRAFT_SOUND={
  'A320':'a320-cfm56','B737-10':'b737-leap1b','A330-200':'a330-trent700','ATR42-600':'atr42-pw127','ATR72-600':'atr72-pw127',
  'Dash8-200':'dash200-pw123','Dash8-300':'dash300-pw123','Dash8-Amb':'dashamb-pw123',
- 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','C-130J':'c130j-ae2100','C-295':'c295-pw127g','Do228-MPA':'do228-tpe331'
+ 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','C-130J':'c130j-ae2100','A400M':'a400m-tp400','C-295':'c295-pw127g','Do228-MPA':'do228-tpe331'
 };
 const REAL_ENGINE_SPECS={
  'a320-cfm56':{base:'a320',name:'A320 · CFM56-5B',engines:2,blades:36,rpm:[1100,5000],fan:true,roll:1.75,scale:1},
@@ -73,6 +73,7 @@ const REAL_ENGINE_SPECS={
  'king350-pt6':{base:'kingair',name:'King Air 350 · PT6A-60A',engines:2,blades:4,rpm:[1050,1700],roll:1.30,scale:.92},
  'twinotter-pt6':{base:'twinotter',name:'Twin Otter · PT6A-27',engines:2,blades:3,rpm:[1000,2110],roll:1.0,scale:.94},
  'c130j-ae2100':{base:'c130',name:'C-130J · AE 2100D3',engines:4,blades:6,rpm:[650,1021],roll:1.12,scale:1.15},
+ 'a400m-tp400':{base:'c130',name:'A400M · TP400-D6',engines:4,blades:8,rpm:[560,860],roll:1.1,scale:1.18},
  'c295-pw127g':{base:'c295',name:'C-295 · PW127G',engines:2,blades:6,rpm:[720,1200],roll:1.19,scale:1.06},
  'do228-tpe331':{base:'do228',name:'Dornier 228 · TPE331',engines:2,blades:4,rpm:[1050,1590],roll:1.08,scale:.97}
 };

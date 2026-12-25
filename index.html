@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.4.0</title>
+<title>Lyzal Air Flight Sim · v10.5.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -209,7 +209,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.4.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.5.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -301,7 +301,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 <script src="offline.js?v=9.9.0"></script>
 <script src="menu-update.js?v=9.9.0"></script>
-<script src="engine_audio.js?v=10.2.0"></script>
+<script src="engine_audio.js?v=10.5.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -333,7 +333,7 @@ import * as THREE from './lib/three.module.min.js';
 import { UPGRADE,createFire,stepFire,extinguish,igniteCrash,enginePower,fireLiftLoss,impactCategory,makeAirframeLOD,applyAirframeLOD } from './aircraft-preview-flight-upgrade.js?v=10.0.1-preview';
 import { initFX } from './aircraft-preview-fx.js?v=10.0.1-preview';
 import { applySurfaces } from './visuals.js?v=9.1.1';
-import { initPaint } from './paint.js?v=10.2.0';
+import { initPaint } from './paint.js?v=10.5.0';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
@@ -347,7 +347,7 @@ import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
 import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.1.1';
 import { initMissions } from './kandu-missions.js?v=9.9.0';
-import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.2.0';
+import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.5.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=9.1.1';
@@ -361,22 +361,22 @@ import { surfFactory } from './shore-surf.js?v=8.0.0';
 import { surfaceGrip,tireStep } from './ground-roll.js?v=5.5.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js?v=6.2.0';
-import { refit } from './fleet.js?v=10.2.0';
+import { refit } from './fleet.js?v=10.5.0';
 import { correctAirframe } from './airframe-shape.js?v=4.2.1';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads, touchdownResult } from './aircraft-preview-damage.js?v=10.0.1-preview';
-import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=10.2.0';
+import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=10.5.0';
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
 import { VehicleAudio } from './vehicle-audio.js?v=10.3.0';
 import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.3.0';
 import { createFuel } from './fuel.js?v=10.4.0';
-import { kanduPaint, vanPaint } from './extra-paint.js?v=9.9.0';
+import { kanduPaint, vanPaint } from './extra-paint.js?v=10.5.0';
 import { LEAN, slim } from '../lean.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
 import { createCrashCard } from './crash-card.js?v=8.1.0';
 window.__lzBoot = true;
-import { addAirframeDetail } from './airframe-detail.js?v=6.4.0';
+import { addAirframeDetail } from './airframe-detail.js?v=10.5.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=6.0.0';
 import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=8.0.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
@@ -417,9 +417,10 @@ const FLEET = {
   'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'kingair', spin: 'PropSpin', roll: 60, cam: 22 },
   'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'twinotter', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
-  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.56, 0.99, 3.98], stand: 'E-1', sound: 'c130', spin: 'PropSpin', roll: 40, cam: 50 },
-  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.46, 0.72, 3.31], stand: 'E-2', sound: 'c295', spin: 'PropSpin', roll: 48, cam: 34 },
-  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.49, 3.60], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
+  'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.56, 1.03, 3.52], stand: 'E-1', sound: 'c130', spin: 'PropSpin', roll: 40, cam: 50 },
+  'A400M':     { label: 'Airbus A400M', note: 'Big 4-prop transport, walk-in hold', livery: 'cargo', m: 110000, S: 221.5, span: 42.4, P: 4 * 8200e3, vs1: 112, vs0: 94, vr: 115, cd0: 0.03, eye: [0.6, 1.52, 4.08], stand: 'T1-5', sound: 'c130', spin: 'PropSpin', roll: 38, cam: 56 },
+  'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.46, 0.76, 2.98], stand: 'E-2', sound: 'c295', spin: 'PropSpin', roll: 48, cam: 34 },
+  'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.52, 3.22], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
 };
 const FLEET_MODELS = {...FLEET,...BOEING};
 FLEET.Kandu={...FLEET.TwinOtter,label:'Kandu twin turboprop floatplane',note:'Water-only seaplane · Kandu by apo',stand:'T2-6',stairs:null,eye:[.4,.385,2.74],fixedFloat:true,sound:'twinotter',spin:'PropSpin'};
@@ -469,7 +470,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.4.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.5.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -693,7 +694,7 @@ function adaptRes(ts,target) {
 function getVEG(){return null;} // Kandu alone supplies streamed vegetation.
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
-const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'B737-10': 2000, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
+const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'B737-10': 2000, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'A400M': 1000, 'C-295': 850, 'Do228-MPA': 650 };
 async function loadWorld() {
   WORLD={airports:kandu.airports,atolls:[],sites:kandu.places};
   for(const F of WORLD.airports){APTS.push(F);buildAirportIsland(F);F.detail.forEach(o=>o.visible=false);F.group.visible=false;await new Promise(r=>setTimeout(r,0));}
@@ -3322,7 +3323,7 @@ async function letGo() {
 const allReady = (async () => {
   kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
-  CABIN=await fetch('cabin-paths.json?v=9.9.0').then(r=>r.json()).then(data=>{CABIN_STEP=data.R;return createCabinWalk({THREE,data});}).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
+  CABIN=await fetch('cabin-paths.json?v=10.5.0').then(r=>r.json()).then(data=>{CABIN_STEP=data.R;return createCabinWalk({THREE,data});}).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();

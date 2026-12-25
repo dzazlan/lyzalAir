@@ -7,7 +7,7 @@ export const PHYS=Object.freeze({
   bankAssisted:45,bankManual:75,pitchUp:45,pitchDown:35,
   pitchRateProp:14,pitchRateJet:8,rotationRate:7,
   chaseTurn:.015,chaseHeight:.04,overspeedSeconds:1.8,
-  topSpeed:{'ATR72-600':570,'ATR42-600':545,'Dash8-300':530,'Dash8-200':500,'Dash8-Amb':500,KingAir350:578,TwinOtter:330,'C-130J':780,'C-295':480,'Do228-MPA':410,A320:840,'B737-10':840,'A330-200':880,'B737-800':840,'B787-9':905},
+  topSpeed:{'ATR72-600':570,'ATR42-600':545,'Dash8-300':530,'Dash8-200':500,'Dash8-Amb':500,KingAir350:578,TwinOtter:330,'C-130J':780,A400M:800,'C-295':480,'Do228-MPA':410,A320:840,'B737-10':840,'A330-200':880,'B737-800':840,'B787-9':905},
 });
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const D2R=Math.PI/180;
@@ -27,7 +27,7 @@ export function filterControls(state,raw,feel,dt){
 }
 export function profile(spec,id){
   const model=spec.model||id,top=(PHYS.topSpeed[model]??(spec.jet?840:570))/3.6;
-  const heavy=model==='C-130J';
+  const heavy=model==='C-130J'||model==='A400M';
   return {top,rotation:(model==='ATR72-600'?215:spec.vr*1.852)/3.6,
     shake:top+(spec.jet?35:40)/3.6,breakSpeed:top+(heavy?120:spec.jet?115:110)/3.6,
     gearWarn:Math.min(top*.76,((spec.jet||heavy)?420:330)/3.6),

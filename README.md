@@ -83,3 +83,8 @@ The original Kandu credits remain in `data/credits.json`.
 
 - Fuel (`classic/fuel.js`): each plane keeps its own level. A full tank lasts about 4 hours at cruise and over 2 at full power; new flights start with at least half. The fuel truck fills a plane in up to 25 seconds through a hose; seaplanes refuel on the water. A fuel truck comes along to the island airports.
 - Settings: "Never run out of fuel" (on at first): the gauge stops at 10 % and the engines keep going. Off: warnings at 20 and 10 %, then a glide.
+
+## 10.5.0
+
+- **Airbus A400M**: modelled in Blender from the real aircraft's published dimensions (`tools/build-a400m.py`, shared parts in `tools/airkit.py`). Rear ramp and upper door, side doors, walk-in hold with seats, rollers, ladder and pallets; eight-blade propellers that turn opposite ways on each wing. 210 KB, loaded only when chosen; not used by computer traffic, so it takes no extra memory otherwise.
+- Cockpit view of the C-130J, C-295 and Dornier 228: the camera sat behind the pilot's seat back; it now looks out of the windscreen.

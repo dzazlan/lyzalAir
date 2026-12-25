@@ -9,8 +9,8 @@ export const MISSIONS = [
   ['Cargo', 'Fresh fish to Male', 'ATR72-600', ['VRMK', 'VRMM'], 260, '4.5 tonnes of tuna from Laamu to Velana.'],
   ['Cargo', 'Building supplies', 'Dash8-300', ['VRMM', 'VREI'], 240, 'Cement and tools for a new school in Ifuru.'],
   ['Cargo', 'Big freighter', 'A330-200', ['VRMG', 'VRMM'], 520, '28 tonnes of export cargo from Gan to Velana.'],
-  ['Cargo', 'Heavy lift to Gan', 'C-130J', ['VRMM', 'VRMG'], 480, '15 tonnes of building machinery for Addu City in the Hercules.'],
-  ['Cargo', 'Supplies for the north', 'C-295', ['VRMM', 'VRMH'], 300, 'Food and medicine for the northern atolls.'],
+  ['Cargo', 'Heavy lift to Gan', 'A330-200', ['VRMM', 'VRMG'], 480, '15 tonnes of building machinery for Addu City.'],
+  ['Cargo', 'Supplies for the north', 'Dash8-300', ['VRMM', 'VRMH'], 300, 'Food and medicine for the northern atolls.'],
   ['Medical', 'Medevac from Fuvahmulah', 'Dash8-Amb', ['VRMM', 'VRMR', 'VRMM'], 380, 'Fly to Fuvahmulah, stop to pick up a patient, and bring them back to Velana.'],
   ['Medical', 'Night call to Ifuru', 'Dash8-Amb', ['VRMM', 'VREI', 'VRMM'], 300, 'Pick up the patient at Ifuru and come back to Velana.']
 ].map(([cat, title, plane, route, pay, brief], i) => ({id: 'm' + i, cat, title, plane, route, pay, brief}));

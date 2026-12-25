@@ -1,5 +1,5 @@
 """Tiltrotor in the style of the V-22, for Lyzal Air, drawn from published dimensions (body 17.5 m, rotors 11.6 m across on a 14 m wing).
-The engines stand up in the resting model (helicopter position); the game leans them forward. Usage: python3 build-tiltrotor.py (needs C-130J.glb uncompressed)"""
+The engines stand up in the resting model (helicopter position); the game leans them forward. Usage: python3 build-tiltrotor.py (needs C-130J.glb: git show 2f3da8e:classic/models/C-130J.glb, without compression)"""
 from airkit import *
 import airkit as K
 GROUND=1.68;FL=-.98;CEIL=.92;HF,HB,RE,CE=3.05,-3.7,-5.75,-7.75

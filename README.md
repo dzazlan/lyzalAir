@@ -106,3 +106,7 @@ The original Kandu credits remain in `data/credits.json`.
 - **Winch** for the tiltrotor (`classic/winch.js`, test `classic/winch.test.mjs`): one button, WINCH → HOOK UP → RELEASE. Lifts the airport's vehicles, any parked plane, and three crates that appear nearby. The hook finds its height by itself, the tiltrotor steers itself over the object when the stick is let go, the load swings and calms down. Let go high up and it comes down on a parachute. Heavy loads climb slower.
 - PLANE with a load: about 160 km/h, rotors half forward. The autopilot carries a load to an airport, stops above the runway and gives the controls back.
 - What falls into the sea goes back to its place.
+
+## 10.8.1
+
+- C-130J and C-295 removed from the fleet (models, paint, seats, cabin floors). "Heavy lift to Gan" is flown with the A400M, "Supplies for the north" with the tiltrotor. Both models stay in the git history (commit 2f3da8e).

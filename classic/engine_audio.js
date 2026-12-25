@@ -31,10 +31,10 @@ const ENGINE_PRESETS = {
   'twinotter': { name: 'Twin Otter (PT6, 3-blade)', desc: 'Distinctive buzzy prop, kept comfortable.',
                  core: [84, 112], roll: 1.35, coreCut: [380, 1050], coreGain: [0.17, 0.29], rumble: [0.08, 0.17], air: [620, 1600], airQ: 0.8, airGain: [0.07, 0.21],
                  turbine: { f: [1800, 2500], q: 9, gain: [0.006, 0.012] }, throb: { f: [4.0, 7.0], depth: 0.09 }, voices: 2, level: 1.0 },
-  'c130':      { name: 'C-130J (4 engines)', desc: 'Powerful, full four-engine drone.',
+  'c130':      { name: 'Four big propellers', desc: 'Powerful, full four-engine drone.',
                  core: [64, 102], roll: 1.65, coreCut: [260, 700], coreGain: [0.21, 0.34], rumble: [0.18, 0.34], air: [420, 1200], airQ: 0.65, airGain: [0.08, 0.24],
                  turbine: { f: [1300, 1900], q: 8, gain: [0.007, 0.014] }, throb: { f: [1.4, 2.6], depth: 0.08 }, voices: 4, level: 1.0 },
-  'c295':      { name: 'C-295 (military turboprop)', desc: 'Firm turboprop drone without harsh edges.',
+  'c295':      { name: 'Firm turboprop', desc: 'Firm turboprop drone without harsh edges.',
                  core: [70, 118], roll: 1.6, coreCut: [290, 780], coreGain: [0.21, 0.34], rumble: [0.14, 0.27], air: [460, 1300], airQ: 0.7, airGain: [0.08, 0.24],
                  turbine: { f: [1350, 2000], q: 8, gain: [0.008, 0.015] }, throb: { f: [3.0, 5.2], depth: 0.07 }, voices: 2, level: 1.0 },
   'do228':     { name: 'Dornier 228 (TPE331)', desc: 'Utility turboprop; its famous whine kept in check.',
@@ -59,7 +59,7 @@ const ENGINE_TRIM = { 'a320': 0.501, 'a330': 0.447, 'atr': 0.302, 'dash8': 0.305
 const AIRCRAFT_SOUND={
  'A320':'a320-cfm56','B737-10':'b737-leap1b','A330-200':'a330-trent700','ATR42-600':'atr42-pw127','ATR72-600':'atr72-pw127',
  'Dash8-200':'dash200-pw123','Dash8-300':'dash300-pw123','Dash8-Amb':'dashamb-pw123',
- 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','C-130J':'c130j-ae2100','A400M':'a400m-tp400','Tiltrotor':'tilt-ae1107','C-295':'c295-pw127g','Do228-MPA':'do228-tpe331'
+ 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','A400M':'a400m-tp400','Tiltrotor':'tilt-ae1107','Do228-MPA':'do228-tpe331'
 };
 const REAL_ENGINE_SPECS={
  'a320-cfm56':{base:'a320',name:'A320 · CFM56-5B',engines:2,blades:36,rpm:[1100,5000],fan:true,roll:1.75,scale:1},
@@ -72,10 +72,10 @@ const REAL_ENGINE_SPECS={
  'dashamb-pw123':{base:'dash8',name:'Dash 8 ambulance · PW123',engines:2,blades:4,rpm:[790,1212],roll:1.08,scale:.98},
  'king350-pt6':{base:'kingair',name:'King Air 350 · PT6A-60A',engines:2,blades:4,rpm:[1050,1700],roll:1.30,scale:.92},
  'twinotter-pt6':{base:'twinotter',name:'Twin Otter · PT6A-27',engines:2,blades:3,rpm:[1000,2110],roll:1.0,scale:.94},
- 'c130j-ae2100':{base:'c130',name:'C-130J · AE 2100D3',engines:4,blades:6,rpm:[650,1021],roll:1.12,scale:1.15},
+ 'c130j-ae2100':{base:'c130',name:'Four propellers · AE 2100D3',engines:4,blades:6,rpm:[650,1021],roll:1.12,scale:1.15},
  'a400m-tp400':{base:'c130',name:'A400M · TP400-D6',engines:4,blades:8,rpm:[560,860],roll:1.1,scale:1.18},
  'tilt-ae1107':{base:'c130',name:'Tiltrotor · two AE 1107C',engines:2,blades:3,rpm:[330,412],roll:.72,scale:1.45},
- 'c295-pw127g':{base:'c295',name:'C-295 · PW127G',engines:2,blades:6,rpm:[720,1200],roll:1.19,scale:1.06},
+ 'c295-pw127g':{base:'c295',name:'Twin turboprop · PW127G',engines:2,blades:6,rpm:[720,1200],roll:1.19,scale:1.06},
  'do228-tpe331':{base:'do228',name:'Dornier 228 · TPE331',engines:2,blades:4,rpm:[1050,1590],roll:1.08,scale:.97}
 };
 for(const [id,s] of Object.entries(REAL_ENGINE_SPECS)){

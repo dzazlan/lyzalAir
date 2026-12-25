@@ -1,6 +1,6 @@
 """Airbus A400M for Lyzal Air, drawn from the real aircraft's published dimensions (length 45.1 m, span 42.4 m, height 14.7 m, 5.33 m eight-blade
 propellers that turn opposite ways on each wing, hold 17.7 x 4.0 x 3.85 m plus the ramp). Cockpit fittings come from the fleet's C-130J.
-Usage: python3 build-a400m.py   (needs C-130J.glb, the fleet's C-130J without compression)"""
+Usage: python3 build-a400m.py   (needs C-130J.glb: git show 2f3da8e:classic/models/C-130J.glb, without compression)"""
 from airkit import *
 import airkit as K
 GROUND=3.25;FL=-1.72;CEIL=2.08;HF,HB,RE,CE=11.98,-7.6,-13.0,-18.3     # floor; hold front, ramp hinge, ramp end, upper door end

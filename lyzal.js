@@ -13,8 +13,7 @@ const FLEET = [
   ['kandu', 'Seaplane', 'Lands on water'], ['ATR72-600', 'ATR 72-600', 'Turboprop, 70 seats'], ['ATR42-600', 'ATR 42-600', 'Turboprop, 48 seats'],
   ['Dash8-300', 'Dash 8-300', 'Turboprop, 50 seats'], ['Dash8-200', 'Dash 8-200', 'Turboprop, 37 seats'], ['A320', 'Airbus A320', 'Jet, 152 seats'],
   ['A330-200', 'Airbus A330-200', 'Big jet, 246 seats'], ['B737-800', 'Boeing 737-800', 'Jet'], ['B787-9', 'Boeing 787-9', 'Big jet'],
-  ['KingAir350', 'King Air 350', 'Small turboprop, 8 seats'], ['Dash8-Amb', 'Air Ambulance', 'Dash 8, medical flights'], ['Do228-MPA', 'Coast Guard', 'Dornier 228, sea patrol'],
-  ['C-130J', 'C-130J Hercules', 'Four engines, cargo'], ['C-295', 'C-295', 'Military transport']];
+  ['KingAir350', 'King Air 350', 'Small turboprop, 8 seats'], ['Dash8-Amb', 'Air Ambulance', 'Dash 8, medical flights'], ['Do228-MPA', 'Coast Guard', 'Dornier 228, sea patrol'],];
 const CSS = `
 .home h1{white-space:nowrap;padding-bottom:.14em}.home .ttl{flex-wrap:wrap;gap:6px 16px}
 .lz-pick{min-height:56px;padding:0 20px;border-radius:14px;background:#0a4aa3;color:#fff;font-size:18px;font-weight:600;text-align:center;white-space:nowrap}

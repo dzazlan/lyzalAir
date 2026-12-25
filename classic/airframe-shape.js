@@ -11,8 +11,6 @@ const profiles={
  'A330-200':{start:4.8,tipLift:.085,tipWidth:.065,brow:.235},
  'KingAir350':{start:2.3,tipLift:.045,tipWidth:.035,brow:.035},
  'TwinOtter':{start:2.5,tipLift:.025,tipWidth:-.035,brow:.025},
- 'C-130J':{start:4.7,tipLift:.075,tipWidth:.045,brow:.070},
- 'C-295':{start:3.7,tipLift:.05,tipWidth:.04,brow:.055},
  'Do228-MPA':{start:3.6,tipLift:.025,tipWidth:-.035,brow:.04}
 };
 export const AIRFRAME_SHAPES=profiles;

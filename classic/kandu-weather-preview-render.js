@@ -1,6 +1,7 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-weather-preview-core.js?v=10.1.0';
+import {puddleStrength} from '../weather-preview-puddles.js?v=10.1.1';
+import {core} from '../kandu-weather-preview-core.js?v=10.1.1';
 import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.9.0';
 import {createDriveWorld} from './drive-world.js?v=9.9.0';
 import {atlas} from '../ui-map.js';
@@ -67,7 +68,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
    if(env){
     ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;
     const mode=env.weather?.mode||'dry',key=env.clouds+'|'+mode;
-    ctx.U.uSnow.value=env.weather?.snow||0;
+    ctx.U.uSnow.value=env.weather?.snow||0;ctx.U.uPuddle.value=puddleStrength(env.weather);
     if(key!==cloud){
       const o={clear:{cu:-900,ci:.06,vis:115},few:{cu:-400,ci:.18,vis:108},scattered:{cu:-270,ci:.24,vis:96},broken:{cu:-60,ci:.34,vis:82}}[env.clouds]||{};
       const wet=mode==='rain'||mode==='storm',storm=mode==='storm';

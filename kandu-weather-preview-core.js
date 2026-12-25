@@ -2,7 +2,8 @@
 // Modules get all of it as ctx. What is where is told in PLAN.md, section 4.
 import * as THREE from './lib/three.module.js';
 import {DECL,NOISE} from './glsl/common.js';import {CHART} from './glsl/chart.js';import {SKY} from './glsl/sky.js';import {LIGHT as BASE_LIGHT} from './glsl/light.js';
-const LIGHT=BASE_LIGHT.replace('vec3 shade(Surf s){','uniform float uSnow;\nvec3 shade(Surf s){\n float snow=uSnow*smoothstep(.35,.90,s.N.y)*step(.05,s.P.y)*(1.-s.metal); s.alb=mix(s.alb,vec3(.82,.87,.92),snow*.72);');
+import {PUDDLES_GLSL,wetGroundSource} from './weather-preview-puddles.js?v=10.1.1';
+const LIGHT=BASE_LIGHT.replace('vec3 shade(Surf s){','uniform float uSnow;\nvec3 shade(Surf s){\n float snow=uSnow*smoothstep(.35,.90,s.N.y)*step(.05,s.P.y)*(1.-s.metal); s.alb=mix(s.alb,vec3(.82,.87,.92),snow*.72);')+PUDDLES_GLSL;
 import {file} from './pack.js';import {slim} from './lean.js';import {chart} from './chart.js';import {post,COLOUR_STYLE} from './kandu-colour-preview-post.js?v=10.0.4';
 const V3=THREE.Vector3,V4=THREE.Vector4,M4=THREE.Matrix4,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const LAYER={SHADOW:1,MIRROR:2};
@@ -19,7 +20,7 @@ export async function core(canvas,opt={}){
     ctx.emit('quality',t);resize()}};
   // ---------- uniforms shared by reference: setting U.x.value changes every material
   const one=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);one.needsUpdate=true;const v=(...a)=>({value:a.length===2?new THREE.Vector2(...a):a.length===3?new V3(...a):new V4(...a)});
-  const U={uTime:{value:0},uRes:v(1,1),uCam:v(0,0,0),uOrg:v(0,0),uPass:{value:0},uSun:v(.5,.7,.5),uSunE:v(10,9.4,8.4),uWind:v(1,0,5,.2),uSea:v(.4,.5,0,.2),uWx:v(0,0,35,0),uSnow:{value:0},uNoise:{value:null},uShadow:{value:null},uShM:{value:[new M4(),new M4()]},uShP:v(1/1024,1/1024,0,1),
+  const U={uTime:{value:0},uRes:v(1,1),uCam:v(0,0,0),uOrg:v(0,0),uPass:{value:0},uSun:v(.5,.7,.5),uSunE:v(10,9.4,8.4),uWind:v(1,0,5,.2),uSea:v(.4,.5,0,.2),uWx:v(0,0,35,0),uSnow:{value:0},uPuddle:{value:0},uNoise:{value:null},uShadow:{value:null},uShM:{value:[new M4(),new M4()]},uShP:v(1/1024,1/1024,0,1),
     uMirror:{value:one},uMirM:{value:new M4()},uMirrorOn:{value:0},uInvVP:{value:new M4()},uVP:{value:new M4()},uZ:v(.1,1e5),uFlashLight:{value:0},uChC:{value:null},uChG:{value:null},uChW:{value:[0,1,2].map(()=>new V4(0,0,1,1))},uChO:{value:[0,1,2].map(()=>new V4())}};
   const hear={},ctx={THREE,renderer,scene,cam,U,q,rev,opt,m:{},org:{X:0,Z:0},time:0,frame:0,
     // where the camera is: world metres (doubles), its orientation, field of view in degrees (vertical). fly.js moves it
@@ -49,7 +50,7 @@ export async function core(canvas,opt={}){
   // map, normalMap, orm (r ambient occlusion, g roughness, b metal) textures; color, rough, metal, spec, nscale numbers; coat 0..1 lacquer; trans [r,g,b] light through leaves; cut alpha threshold; double; vcol vertex colours;
   // uv: 'vec2 expression' instead of uv; still: moves with the camera (no motion blur: the aircraft); fade [from,to] metres: dithers out with distance;
   // vhead/vtx: GLSL before main and inside it: change vec3 p (object space, after instancing it is in the parent's space as vec3 w), vec3 n. fhead/srf: change Surf s before it is lit (vUv, vO object position, vCol, vP=s.P, tx = map texel are there)
-  ctx.std=(o={})=>{const u={},D={...DEFS,...(o.defines||{})},T=(n,k,d)=>{if(o[n]){u[k]={value:o[n]};D[d]=1}};T('map','uMap','MAP');T('normalMap','uNor','NOR');T('orm','uOrm','ORM');
+  ctx.std=(o={})=>{if(o.srf){const srf=wetGroundSource(o.srf,o.offset);if(srf!==o.srf)o={...o,srf};}const u={},D={...DEFS,...(o.defines||{})},T=(n,k,d)=>{if(o[n]){u[k]={value:o[n]};D[d]=1}};T('map','uMap','MAP');T('normalMap','uNor','NOR');T('orm','uOrm','ORM');
     const c=new THREE.Color(o.color??0xffffff);u.uColor={value:c};u.uPar=v(o.rough??.7,o.metal??0,o.spec??.04,o.nscale??1);u.uCoat={value:o.coat||0};u.uTrans={value:new V3(...(o.trans||[0,0,0]))};if(o.fade){D.FADE=1;u.uFade=v(...o.fade)}
     if(o.cut!==undefined){D.CUT=1;u.uCut={value:o.cut}}if(o.vcol)D.VCOL=1;if(o.double)D.DOUBLE=1;if(o.still)D.STILL=1;
     const m=ctx.mat({uniforms:{...u,...(o.uniforms||{})},defines:D,side:o.double?THREE.DoubleSide:o.side??THREE.FrontSide,vertexColors:!!o.vcol,transparent:!!o.transparent,depthWrite:o.depthWrite??!o.transparent,polygonOffset:!!o.offset,polygonOffsetFactor:o.offset||0,polygonOffsetUnits:o.offset||0,alphaToCoverage:o.cut!==undefined,

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.1.0-weather-preview</title>
+<title>Lyzal Air Flight Sim · v10.1.1-weather-preview</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.1.0-weather-preview</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.1.1-weather-preview</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn" hidden>Download for offline</button><button class="utility" hidden data-update>Check for update</button><a href="../index.html" style="font:700 12px system-ui;color:#25555c">Back to stable game</a> <a href="../aircraft-preview.html?v=10.0.1" style="font:700 12px system-ui;color:#25555c">Compare original preview</a> <a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -340,7 +340,7 @@ import { createDriver } from './drive-world.js?v=9.9.0';
 import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
 import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
-import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.1.0';
+import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.1.1';
 import { initMissions } from './kandu-missions.js?v=9.9.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.0.1-preview';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
@@ -453,7 +453,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../index.html',document.baseURI);recoveryStable.textContent='Return to stable game';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v10.1.0-weather-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.1.1-weather-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalColourPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2686,7 +2686,7 @@ const debugFire=document.createElement('button');debugFire.textContent='Start le
 function renderMenu() {
   setupFlightHistory();
   document.querySelectorAll('#weatherChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.weather===weather.mode));
-  $('weatherNote').textContent=({dry:'Dry roads and runways.',rain:'Wet surfaces reduce braking grip. Visibility is reduced.',storm:'Heavy rain, stronger winds and occasional lightning.',snow:'Fictional winter mode with slippery roads and runways.'})[weather.mode];
+  $('weatherNote').textContent=({dry:'Dry roads and runways.',rain:'Wet roads and runways develop shiny patches and puddles. Braking grip and visibility are reduced.',storm:'Heavier puddles, stronger winds and occasional lightning.',snow:'Fictional winter mode with slippery roads and runways.'})[weather.mode];
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
   document.querySelectorAll('#gfxChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.gfx === gfxLevel));

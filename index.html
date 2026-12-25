@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.6.0</title>
+<title>Lyzal Air Flight Sim · v9.6.1</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -203,11 +203,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <button id="apFF" style="width:auto;padding:0 12px;font-size:18px" aria-label="Fast forward">&#9654;&#9654; FAST FORWARD</button>
   <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">Holding</span>
 </div>
-<link rel="stylesheet" href="menu.css?v=9.6.0">
+<link rel="stylesheet" href="menu.css?v=9.6.1">
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.6.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.6.1</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -288,7 +288,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="menu-update.js?v=9.6.0"></script>
+<script src="menu-update.js?v=9.6.1"></script>
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -322,20 +322,20 @@ import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './kandu-map.js?v=9.6.0';
-import { SteadyBudget } from './steady.js?v=9.6.0';
-import { createLoading } from './loading.js?v=9.6.0';
-import { createDriver } from './drive-world.js?v=9.6.0';
-import { createCabinWalk } from './cabin-walk.js?v=9.6.0';
-import { createKanduRenderer } from './kandu-render.js?v=9.6.0';
-import { initMissions } from './kandu-missions.js?v=9.6.0';
+import { initMap } from './kandu-map.js?v=9.6.1';
+import { SteadyBudget } from './steady.js?v=9.6.1';
+import { createLoading } from './loading.js?v=9.6.1';
+import { createDriver } from './drive-world.js?v=9.6.1';
+import { createCabinWalk } from './cabin-walk.js?v=9.6.1';
+import { createKanduRenderer } from './kandu-render.js?v=9.6.1';
+import { initMissions } from './kandu-missions.js?v=9.6.1';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.1';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=9.1.1';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.1';
-import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.6.0';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.6.1';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
@@ -420,7 +420,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v9.6.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v9.6.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1212,7 +1212,7 @@ function smoothFlightInput(raw, dt) {return filterControls(flightInputFiltered,r
 }
 { // throttle
   const t = $('thr'); let id = null;
-  const set = e => { const r = t.getBoundingClientRect(); const h=$('thrHandle').offsetHeight||24;const v = 1 - (e.clientY - r.top - h/2) / Math.max(1,r.height-h); st.thr = Math.max(0, Math.min(1, v)); };
+  const set = e => { const r = t.getBoundingClientRect(); const h=$('thrHandle').offsetHeight||24;const v = 1 - (e.clientY - r.top - h/2) / Math.max(1,r.height-h); const n = Math.max(0, Math.min(1, v)); if (view.mode === 'drive' && car) car.thr = n < .04 ? 0 : n; else st.thr = n; };
   t.addEventListener('pointerdown', e => { id = e.pointerId; t.setPointerCapture(id); set(e); });
   t.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
   t.addEventListener('pointerup', () => id = null);t.addEventListener('pointercancel', () => id = null);
@@ -1240,14 +1240,14 @@ addEventListener('keyup', e => { input.keys[e.code] = false; });
 addEventListener('blur', () => { input.keys = {}; input.x = input.y = input.rud = 0; Object.assign(flightInputFiltered, {x: 0, y: 0, rud: 0}); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { input.keys = {}; Object.assign(flightInputFiltered, {x: 0, y: 0, rud: 0}); } });
 function keyAxes(dt) {
-  const k = input.keys; let x = input.x, y = input.y;
+  const k = input.keys; let x = input.x, y = view.mode==='drive' ? 0 : input.y;   // at the wheel the stick only steers
   const fly=flying();
   if (k.ArrowLeft || (!fly&&k.KeyA)) x=-1;if (k.ArrowRight||(!fly&&k.KeyD))x=1;
   if(k.ArrowUp||(!fly&&k.KeyW))y=-1;if(k.ArrowDown||(!fly&&k.KeyS))y=1;
   // Throttle must respond identically on 30, 60 and 120 Hz displays.
   if (fly&&(k.KeyW||k.ShiftLeft)) st.thr = Math.min(1, st.thr + dt * 0.55);
   if (fly&&(k.KeyS||k.ControlLeft)) st.thr = Math.max(0, st.thr - dt * 0.55);
-  return { x, y, rud: fly&&(k.KeyA||k.KeyD||k.KeyQ||k.KeyE) ? (k.KeyA||k.KeyQ?1:0)-(k.KeyD||k.KeyE?1:0) : input.rud, brake: st.brake || st.parkBrake || !!k.KeyB || !!k.Space };
+  return { x, y, rud: fly&&(k.KeyA||k.KeyD||k.KeyQ||k.KeyE) ? (k.KeyA||k.KeyQ?1:0)-(k.KeyD||k.KeyE?1:0) : input.rud, brake: st.brake || (fly && st.parkBrake) || !!k.KeyB || !!k.Space };
 }
 
 // ------------------------------------------------------------------ flight model
@@ -1951,6 +1951,7 @@ function shiftGear(d, auto) {
   c.gear = g; c.shiftT = 0.25;
 }
 function driveHud(c) {
+  const t = c.thr || 0, back = c.back ?? c.gear === 0; $('thrFill').style.height = `calc(${t * 100}% - ${t * 12}px)`; $('thrHandle').style.bottom = `calc(${t * 100}% - ${t * 24}px)`; $('bRev').classList.toggle('on', back);
   const kmh = Math.round(Math.abs(c.speed) * 3.6);
   $('dSpd').textContent = kmh; $('dGear').textContent = c.gear === 0 ? 'R' : c.gear;
   $('dRpm').firstChild.style.width = Math.round(Math.min(1, c.rpm) * 100) + '%';
@@ -2045,9 +2046,14 @@ function jump() { if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6
 function driveStep(dt, inp) {
   const c = car; c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
   const gb = c.gb || (c.gb = gearboxFor(c)); if (c.gear === undefined) c.gear = 1;
-  const gas = Math.max(0, -inp.y), brk = Math.max(0, inp.y) + (inp.brake ? 1 : 0);
+  // the same as in the planes: the lever sets how fast and stays there, BRAKE stops, REVERSE goes backwards
+  if (inp.brake) c.thr = 0;
+  if (c.back !== undefined && c.back !== (c.gear === 0)) { if (Math.abs(c.speed) < .6) { c.gear = c.back ? 0 : 1; c.back = undefined; } } else c.back = undefined;
+  const top = c.gear === 0 ? gb.rev : c.auto ? gb.top : gb.tops[c.gear - 1], want = Math.pow(c.thr || 0, 1.35) * top, now = Math.abs(c.speed), lever = c.thr > 0 && c.back === undefined;
+  let gas = Math.max(0, -inp.y), brk = Math.max(0, inp.y) + (inp.brake ? 1 : 0) + (c.back !== undefined ? .8 : 0);
+  if (!gas && !brk && lever) { if (now < want) gas = Math.min(1, (want - now) * .8 + .08); else brk = Math.min(.5, (now - want) * .15); }   // lever lower than the speed: slow down gently
   if (c.auto && c.gear > 0) {   // automatic: change up near the top of a gear, down when slow
-    if (c.gear < gb.n && c.speed > gb.tops[c.gear - 1] * 0.93 && gas > 0.2) shiftGear(1, true);
+    if (c.gear < gb.n && c.speed > gb.tops[c.gear - 1] * 0.93 && gas > 0.05) shiftGear(1, true);
     else if (c.gear > 1 && c.speed < gb.tops[c.gear - 2] * 0.6) shiftGear(-1, true);
   }
   const dirn = c.gear === 0 ? -1 : 1, limit = c.gear === 0 ? gb.rev : gb.tops[c.gear - 1], a = c.gear === 0 ? gb.revAcc : gb.acc[c.gear - 1];
@@ -2068,8 +2074,8 @@ function driveStep(dt, inp) {
     turn = c.yaw - w * dt; }
   const near = nearPlanes(c.g.position), walls = blockMeshes.concat(...near.map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40));
   const r = driver(c, turn, dt, walls); driver.walls = null;
-  if (r.bump > 7) { toast(r.bump > 18 ? 'Crash!' : 'Bump!', 700); if (navigator.vibrate) navigator.vibrate(40); }
-  if (r.water && (c.wetT = (c.wetT || 0) - dt) <= 0) { c.wetT = 4; toast('That is the water. Turn round', 1200); }
+  if (r.bump > 7) { c.thr = 0; toast(r.bump > 18 ? 'Crash!' : 'Bump!', 700); if (navigator.vibrate) navigator.vibrate(40); }
+  if (r.water) c.thr = 0; if (r.water && (c.wetT = (c.wetT || 0) - dt) <= 0) { c.wetT = 4; toast('That is the water. Turn round', 1200); }
 }
 // the ground for wheels and feet: the drawn world, and on the islands also the simulator's own runway, taxiway and apron
 const under = (x, z, y, step = .6) => { if (!kandu.world) return groundAt(x, z, y + 3); const g = kandu.world.surface(x, z, y, step); if (!kandu.world.own(x, z)) { const m = groundAt(x, z, y + step); if (m && !m.water && (g.water || m.y > g.y)) return m; } return g; };
@@ -2331,16 +2337,17 @@ function showControls(mode) {
   const fly = mode === 'fly';
   window.resetFlightStick?.();const float=fly&&TOUCH&&floatingStick;document.body.classList.toggle('floating-flight-stick',float);$('flightStickZone').hidden=!float;
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
-  ['bBrake', 'bRev', 'bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'bSpoil', 'rudder'].forEach(id => $(id).hidden = !fly);
+  ['bFlaps', 'bGear', 'bCam', 'bAP', 'bSw', 'bSpoil', 'rudder'].forEach(id => $(id).hidden = !fly);
   $('bDoors').hidden = !(fly || mode === 'walk');
   ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive'); $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
   $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
   if (mode !== 'drive' && engAudio && actx) engAudio.v.gain.setTargetAtTime(0, actx.currentTime, 0.1);
   if (mode !== 'drive' && car && car.siren) { car.siren = false; siren(false); $('bSiren').classList.remove('on'); }
-  $('thr').style.display = fly ? '' : 'none';
+  const wheel = mode === 'drive'; if (car) { car.thr = 0; car.back = undefined; } $('bBrake').hidden = $('bRev').hidden = !(fly || wheel); if (!wheel) $('bRev').classList.toggle('on', !!st.rev);
+  $('thr').style.display = fly || wheel ? '' : 'none'; $('thrLbl').textContent = wheel ? 'Speed' : 'Throttle';
   $('bWalk').textContent = 'GET OUT';
-  $('stickLbl').textContent = fly ? (invert ? 'Push to climb' : 'Pull to climb') : mode === 'walk' ? 'Walk' : 'Drive';
+  $('stickLbl').textContent = fly ? (invert ? 'Push to climb' : 'Pull to climb') : mode === 'walk' ? 'Walk' : 'Steer';
   $('act').hidden = !(mode === 'walk' || mode === 'seat'); actKey = '';
   $('hud').hidden = !fly; if (!fly) $('faults').hidden = true; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
 }
@@ -2511,7 +2518,7 @@ $('optShadows').onclick = () => {
 const holdBtn = (el, on) => { el.addEventListener('pointerdown', e => { e.preventDefault(); on(true); el.classList.add('on'); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { on(false); el.classList.remove('on'); })); };
 holdBtn($('bBrake'), v => st.brake = v);
-$('bRev').onclick = () => { if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
+$('bRev').onclick = () => { if (view.mode === 'drive') { if (!car) return; const to = !(car.back ?? car.gear === 0); car.back = to; car.thr = 0; return toast(to ? 'Reverse' : 'Forward', 800); } if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
 $('bSpoil').onclick=()=>{if(!ac||st.crashed)return;st.speedbrake=!st.speedbrake;$('bSpoil').classList.toggle('on',st.speedbrake);if(!$('swPanel').hidden)renderSwitches();};
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
 $('bGear').onclick = () => { if(ac?.spec.fixedFloat)return toast('This aircraft has fixed floats'); if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair');  if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
@@ -2630,7 +2637,7 @@ $('bWalk').onclick = () => {
   walker.vy = 0; view.mode = 'walk'; view.yaw = Math.atan2(-(r.position.x - walker.pos.x), -(r.position.z - walker.pos.z)); view.pitch = 0; showControls('walk');
 };
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-$('bDrive').onclick = () => { if (view.mode !== 'walk') return; const nc = nearestCar(walker.pos, 2.5); if (!nc) return; car = nc; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
+$('bDrive').onclick = () => { if (view.mode !== 'walk') return; const nc = nearestCar(walker.pos, 2.5); if (!nc) return; car = nc; car.auto ??= true; view.mode = 'drive'; view.yaw = 0; view.pitch = 0.1; showControls('drive'); };
 $('bGearUp').onclick = () => shiftGear(1); $('bGearDn').onclick = () => shiftGear(-1);
 $('bAuto').onclick = () => { if (!car) return; car.auto = !car.auto; $('bAuto').classList.toggle('on', car.auto); if (car.auto && car.gear === 0 && car.speed < 1) car.gear = 1; };
 addEventListener('keydown', e => { if (view.mode !== 'drive') return; if (e.code === 'KeyE') shiftGear(1); if (e.code === 'KeyQ') shiftGear(-1); });
@@ -2938,7 +2945,7 @@ let CABIN=null;
 const allReady = (async () => {
   kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
-  CABIN=await fetch('cabin-paths.json?v=9.6.0').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
+  CABIN=await fetch('cabin-paths.json?v=9.6.1').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();

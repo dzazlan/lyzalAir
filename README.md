@@ -27,3 +27,7 @@ The original Kandu credits remain in `data/credits.json`.
 - Wheels stand on the drawn runway (it is 24 cm higher than the simulator's old ground).
 - The autopilot flies to an airport and lands there (`classic/autoland.js`, test `classic/autoland.test.mjs`); fast forward 4×, 8×, 16×.
 - Lights are placed on each model's own surface (`classic/plane-lights.js`); flaps and other surfaces turn about their own hinge line.
+
+## 9.6.1
+
+- Cars have the same controls as the planes: a lever that sets the speed and stays, BRAKE, REVERSE; the stick only steers.

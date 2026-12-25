@@ -78,3 +78,8 @@ The original Kandu credits remain in `data/credits.json`.
 
 - Ground vehicles in Lyzal Air colours that can all be driven (`classic/models/GroundCrew.glb`, made by `tools/build-ground-crew.py`; `classic/ground-crew.js`): fuel trucks, cargo loaders with a deck that goes up, and pushback tugs that hook on to the nose wheel of any wheeled plane and push or pull it. Start menu: "By pushback tug", "By fuel truck", "By cargo loader".
 - The parked scenery vehicles at Velana, which could not be driven, are gone; a few cars of the game's own stand in the car park. Traffic on the bridge and the city streets stays.
+
+## 10.4.0
+
+- Fuel (`classic/fuel.js`): each plane keeps its own level. A full tank lasts about 4 hours at cruise and over 2 at full power; new flights start with at least half. The fuel truck fills a plane in up to 25 seconds through a hose; seaplanes refuel on the water. A fuel truck comes along to the island airports.
+- Settings: "Never run out of fuel" (on at first): the gauge stops at 10 % and the engines keep going. Off: warnings at 20 and 10 %, then a glide.

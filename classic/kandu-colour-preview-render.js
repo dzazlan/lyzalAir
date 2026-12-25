@@ -1,6 +1,6 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-colour-preview-core.js?v=10.0.2';
+import {core} from '../kandu-colour-preview-core.js?v=10.0.3';
 import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.9.0';
 import {createDriveWorld} from './drive-world.js?v=9.9.0';
 import {atlas} from '../ui-map.js';

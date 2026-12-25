@@ -2,7 +2,7 @@
 // Modules get all of it as ctx. What is where is told in PLAN.md, section 4.
 import * as THREE from './lib/three.module.js';
 import {DECL,NOISE} from './glsl/common.js';import {CHART} from './glsl/chart.js';import {SKY} from './glsl/sky.js';import {LIGHT} from './glsl/light.js';
-import {file} from './pack.js';import {slim} from './lean.js';import {chart} from './chart.js';import {post,COLOUR_STYLE} from './kandu-colour-preview-post.js?v=10.0.2';
+import {file} from './pack.js';import {slim} from './lean.js';import {chart} from './chart.js';import {post,COLOUR_STYLE} from './kandu-colour-preview-post.js?v=10.0.3';
 const V3=THREE.Vector3,V4=THREE.Vector4,M4=THREE.Matrix4,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const LAYER={SHADOW:1,MIRROR:2};
 

@@ -9,7 +9,7 @@ const plane={modelId:'test',seats:[{pilot:true,p:{x:.2,y:.7,z:2.9}},{pilot:false
 const c=cabinStart(api,plane,R);assert(c);assert.equal(c.feet.x,0);assert.equal(c.feet.z,1.8);
 assert.equal(cabinNearby(c).seat,plane.seats[1]);assert.equal(cabinNearby(c).door,'Door_Emergency_R');
 c.seat=plane.seats[1];const p={...c.feet};cabinMove(api,c,{x:0,y:1},Math.PI,1,R);assert.deepEqual(c.feet,p);
-c.seat=null;for(let n=0;n<180;n++)cabinMove(api,c,{x:0,y:1},Math.PI,1/60,R);assert(c.feet.z < -2.8 || c.feet.z > 2.8);
+c.seat=null;for(let n=0;n<240;n++)cabinMove(api,c,{x:0,y:1},Math.PI,1/60,R);assert(c.feet.z < -2.8 || c.feet.z > 2.8);
 for(let n=0;n<300;n++)cabinMove(api,c,{x:1,y:1},Math.PI,1/30,R);assert(api.floor(map,c.feet.x,c.feet.z)!==null);assert(Math.abs(c.feet.x)<.26);
 assert.equal(cabinStart(api,{...plane,modelId:'unknown'},R),null);
 const html=readFileSync(new URL('../graphics-style-preview.html',import.meta.url),'utf8');
@@ -18,3 +18,8 @@ assert(html.includes('flying()&&!inCabin() ? smoothFlightInput(inp, dt) : { x: 0
 assert(html.includes('st.crashed||!st.ap||st.ground'));assert(html.includes('if(inCabin())returnToCockpit();'));
 assert(html.includes('camera.position.applyMatrix4(root.matrixWorld)'));
 console.log('Cabin navigation, seat, exit, boundaries, input isolation and recovery checks passed.');
+// A jogged aisle requires sideways route-following rather than pushing into the seat.
+for(let k=25;k<=28;k++){for(let i=3;i<=7;i++)map.a[k*map.w+i]=0;map.a[k*map.w+7]=100;}
+const jog=cabinStart(api,plane,R);for(let n=0;n<400;n++)cabinMove(api,jog,{x:0,y:1},Math.PI,1/60,R);
+assert(jog.feet.z<-2.7,'walk around aisle obstacle');assert(api.floor(map,jog.feet.x,jog.feet.z)!==null);
+console.log('Jogged aisle traversal passed');

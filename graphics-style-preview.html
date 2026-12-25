@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.0.2-colour-preview</title>
+<title>Lyzal Air Flight Sim · v10.0.3-balanced-preview</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.0.2-colour-preview</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.0.3-balanced-preview</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn" hidden>Download for offline</button><button class="utility" hidden data-update>Check for update</button><a href="../index.html" style="font:700 12px system-ui;color:#25555c">Back to stable game</a> <a href="../aircraft-preview.html?v=10.0.1" style="font:700 12px system-ui;color:#25555c">Compare original preview</a> <a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -331,9 +331,10 @@ import { initMap } from './kandu-map.js?v=9.9.0';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
 import { createDriver } from './drive-world.js?v=9.9.0';
-import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.2';
+import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
+import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
-import { createKanduRenderer } from './kandu-colour-preview-render.js?v=10.0.2';
+import { createKanduRenderer } from './kandu-colour-preview-render.js?v=10.0.3';
 import { initMissions } from './kandu-missions.js?v=9.9.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.0.1-preview';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
@@ -430,7 +431,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../index.html',document.baseURI);recoveryStable.textContent='Return to stable game';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v10.0.2-colour-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.0.3-balanced-preview · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalColourPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2131,11 +2132,29 @@ function swimStep(dt, inp, mag) {
 }
 function splash(p, s) { kandu.ctx.m.sea?.splash?.(p.x + kandu.datum.X, p.z + kandu.datum.Z, s); }
 function climbOut() { const o = SWIM.out; if (!o) return false; walker.pos.set(o.x, o.y + .02, o.z); walker.swim = false; walker.vy = 0; walker.onGround = true; SWIM.push = 0; refreshWalkMeshes(walker.pos); return true; }
+let groundCabin=null;
+const groundCabinPos=new THREE.Vector3(),groundCabinDir=new THREE.Vector3(),groundCabinInv=new THREE.Quaternion();
+function guideGroundCabin(near,d,sp,dt){
+  if(!d||walker.vy>0.05||!CABIN_STEP){groundCabin=null;return false;}
+  const P=CABIN.inside(near,walker.pos);
+  if(!P){groundCabin=null;return false;}
+  const m=CABIN.map(P.modelId),p=P.root.worldToLocal(groundCabinPos.copy(walker.pos)),y=CABIN.floor(m,p.x,p.z);
+  if(y===null||Math.abs(y-p.y)>.24)return false;
+  const v=groundCabinDir.copy(d).applyQuaternion(groundCabinInv.copy(P.root.quaternion).invert());
+  // Exterior/inner doorways and ramps retain the original exit and door logic.
+  if(Math.abs(v.z)<=Math.abs(v.x)*1.12||Object.values(P.doorInfo).some(o=>Math.abs(o.c.z-p.z)<.72&&Math.abs(o.c.x-p.x)<1.7))return false;
+  if(groundCabin?.plane!==P||Math.hypot(groundCabin.feet.x-p.x,groundCabin.feet.z-p.z)>.45)groundCabin={plane:P,map:m,feet:{x:p.x,y,z:p.z},seat:null};
+  else Object.assign(groundCabin.feet,{x:p.x,y,z:p.z});
+  if(!cabinMove(CABIN,groundCabin,{x:v.x,y:v.z},0,dt,CABIN_STEP,Math.min(sp,2.4)))return false;
+  const f=groundCabin.feet;walker.pos.copy(P.root.localToWorld(groundCabinPos.set(f.x,f.y,f.z)));walker.vy=0;walker.onGround=true;walker.cabin=P;return true;
+}
 function walkStep(dt, inp) {
   const mag = Math.hypot(inp.x, inp.y), sp = (input.keys.ShiftLeft || input.keys.ShiftRight) && mag > 0.05 ? 7.5 : walkSpeed(mag);
   walker.speed = sp; if (swimStep(dt, inp, mag)) return;
   if (CABIN) {   // inside an aircraft: along the free floor only
     const near = nearPlanes(walker.pos), a = Math.atan2(-inp.x, -inp.y), d = sp > 0.05 ? new THREE.Vector3(-Math.sin(walker.yaw + a), 0, -Math.cos(walker.yaw + a)) : null;
+    if(!near.length)groundCabin=null;
+    if (near.length && guideGroundCabin(near,d,sp,dt))return;
     if (near.length && CABIN.step(near, walker, d, Math.min(sp, 3) * dt, dt, { ground: p => floorBelow(p, 0.36), closed: closedDoor, open: (P, n) => { if (!P.doors[n]) toggleDoor(n, P); } })) return;
   }
   if (sp > 0.05) {
@@ -2199,7 +2218,7 @@ async function startBoat(where) {   // 'boat:speedboat' or 'apt:XXXX:boat:dhoni'
 }
 function driveStep(dt, inp) {
   if (car.boat) return boatStep(dt, inp);
-  const c = car; c.steer += (inp.x * -1 - c.steer) * Math.min(1, dt * 6);
+  const c = car; c.steer = steerInput(c.steer,inp.x,dt);
   const gb = c.gb || (c.gb = gearboxFor(c)); if (c.gear === undefined) c.gear = 1;
   // the same as in the planes: the lever sets how fast and stays there, BRAKE stops, REVERSE goes backwards
   if (inp.brake) c.thr = 0;
@@ -2223,7 +2242,7 @@ function driveStep(dt, inp) {
   driveHud(c); engineTone(c, gas);
   let turn = c.yaw;
   { // front wheels steer up to 38 degrees when slow, less at speed; tyre grip caps how hard it can turn
-    const wb = Math.max(2.4, c.len * 0.6), v = c.speed, dmax = (38 - 18 * Math.min(1, Math.abs(v) / 35)) * D2R;
+    const wb = Math.max(2.4, c.len * 0.6), v = c.speed, dmax = steerLock(v);
     let w = v * Math.tan(Math.max(-1, Math.min(1, -c.steer)) * dmax) / wb;
     const grip = c.len > 8 ? 9 : 18, wMax = grip / Math.max(1, Math.abs(v)); w = Math.max(-wMax, Math.min(wMax, w));   // cars grip hard (game feel), buses and lorries less
     turn = c.yaw - w * dt; }
@@ -2501,6 +2520,7 @@ function beginFlying(P) { flightCabin=null;
   engineOff(); startAudio();
 }
 function showControls(mode) {
+  if(mode!=='walk')groundCabin=null;
   document.body.dataset.playMode=mode;
   if (MAP) MAP.setMini(mode === 'fly' || mode === 'drive');
   const fly = mode === 'fly', cabin = mode === 'cabinWalk' || mode === 'cabinSeat';

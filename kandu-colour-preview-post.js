@@ -3,7 +3,7 @@
 // retains its native MSAA and the existing adaptive internal resolution.
 import * as THREE from './lib/three.module.js';
 
-export const COLOUR_STYLE=Object.freeze({sat:1.16,sharp:.20,exposure:1,bias:0,area:1.18e6});
+export const COLOUR_STYLE=Object.freeze({sat:1.13,sharp:.20,exposure:1,bias:0,area:1.18e6});
 
 export function post(ctx){
   const U=ctx.U, VS=ctx.passVS;
@@ -50,11 +50,15 @@ export function post(ctx){
       c=clamp(c+(c-(n+s+e+w)*.25)*k,lo,hi);
     }
     float eye=texture2D(tE,vec2(.5)).r;
-    float k=exp2(clamp(-eye-2.05,-7.,5.)*.72+.76+uBias-.55*(1.-uDay))*uExposure;
+    // Prevent extreme daylight gain in dark cabins or when the camera looks down.
+    eye=mix(eye,max(eye,-4.5),uDay);
+    float k=exp2(clamp(-eye-2.05,-7.,5.)*.72+.76+uBias-.55*(1.-uDay))*uExposure*mix(1.,.67,uDay);
     c*=k;
     // Map brightness without the film curve's white/grey colour wash;
     // compress highlights and scale chroma into the display gamut.
-    float l=max(dot(c,L),1e-6),y=l/(l+.68);
+    float l=max(dot(c,L),1e-6);
+    // Restrained daylight midtones, deeper shadows and a soft, neutral highlight shoulder.
+    float y=mix(l/(l+.68),pow(l/(l+.77),1.11)*.985,uDay);
     vec3 ch=(c/l-1.)*y*mix(1.,uSat,uDay);
     float p=max(max(ch.r,ch.g),ch.b),m=max(max(-ch.r,-ch.g),-ch.b);
     float g=min(1.,min((1.-y)/max(p,1e-5),y/max(m,1e-5)));

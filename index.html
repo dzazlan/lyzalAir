@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.9.0</title>
+<title>Lyzal Air Flight Sim · v9.9.1</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.9.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.9.1</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -352,6 +352,7 @@ import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedSta
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
+import { VehicleAudio } from './vehicle-audio.js?v=9.9.1';
 import { kanduPaint, vanPaint } from './extra-paint.js?v=9.9.0';
 import { LEAN, slim } from '../lean.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
@@ -425,7 +426,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v9.9.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v9.9.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1981,19 +1982,14 @@ function driveHud(c) {
   $('dRpm').firstChild.style.width = Math.round(Math.min(1, c.rpm) * 100) + '%';
 }
 let engAudio = null;
+function stopVehicleAudio(){if(engAudio){engAudio.dispose();engAudio=null;}}
+function quietVehicleAudio(){engAudio?.silence();}
 function engineTone(c, gas) {
-  try {
-    if (view.mode !== 'drive') { if (engAudio) { engAudio.v.gain.setTargetAtTime(0, actx.currentTime, 0.1); } return; }
-    if (!actx) return;
-    if (!engAudio) { const o = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), v = actx.createGain();
-      o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 900; v.gain.value = 0;
-      o.connect(f); o2.connect(f); f.connect(v); v.connect(master || actx.destination); o.start(); o2.start(); engAudio = { o, o2, f, v }; }
-    const big = c.len > 6.5 ? 0.55 : /sport|roadster|muscle|police car/.test(c.label) ? 1.25 : 0.9;
-    const hz = (38 + c.rpm * 150) * big; const t = actx.currentTime;
-    engAudio.o.frequency.setTargetAtTime(hz, t, 0.06); engAudio.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06);
-    engAudio.f.frequency.setTargetAtTime(500 + gas * 1400 + c.rpm * 600, t, 0.08);
-    engAudio.v.gain.setTargetAtTime(muted ? 0 : 0.035 + gas * 0.04, t, 0.1);
-  } catch (e) { engAudio = null; }
+  if(view.mode!=='drive'||!actx||!master||muted){quietVehicleAudio();return;}
+  try{
+    if(engAudio?.car!==c){stopVehicleAudio();engAudio=new VehicleAudio(actx,master,c);}
+    engAudio.update(c,gas);
+  }catch(e){stopVehicleAudio();console.warn('Vehicle audio',e);}
 }
 let sirenAudio = null;
 function siren(on) {
@@ -2100,7 +2096,7 @@ function boatStep(dt, inp) {
   c.steer += (inp.x - c.steer) * Math.min(1, dt * 5);
   const near = nearPlanes(c.g.position, 25).filter(P => P !== ac || !flying()).map(P => ({ x: P.root.position.x, z: P.root.position.z, r: P.spec.span * .4 }));
   const r = BOATS.step(c, want, -c.steer, dt, near);
-  c.rpm = Math.min(1.05, .14 + Math.max(Math.abs(c.speed), Math.abs(want) * .5) / gb.top * .85); driveHud(c); engineTone(c, want ? .5 : 0);
+  c.rpm = Math.min(1.05, .14 + Math.max(Math.abs(c.speed), Math.abs(want) * .5) / gb.top * .85); driveHud(c); engineTone(c, Math.min(1,Math.abs(want)/Math.max(1,top)));
   if (r.kind && r.bump > .3) { c.thr = 0; if ((c.wetT || 0) <= 0) { c.wetT = 2.5; toast(r.kind === 1 ? 'Too shallow here. Turn away or tap REVERSE' : r.bump > 5 ? 'Bump!' : 'Something is in the way. Tap REVERSE', 1500); if (r.bump > 4 && navigator.vibrate) navigator.vibrate(40); } }
   c.wetT = (c.wetT || 0) - dt;
 }
@@ -2433,7 +2429,7 @@ function showControls(mode) {
   ['bGearUp', 'bGearDn', 'bAuto'].forEach(id => $(id).hidden = mode !== 'drive' || !!car?.boat); $('dhud').hidden = mode !== 'drive';
   if (mode === 'drive' && car) $('bAuto').classList.toggle('on', !!car.auto);
   $('bWalk').hidden = mode === 'walk'; $('bJump').hidden = mode !== 'walk'; $('bSiren').hidden = mode !== 'drive' || !(car && car.emergency);
-  if (mode !== 'drive' && engAudio && actx) engAudio.v.gain.setTargetAtTime(0, actx.currentTime, 0.1);
+  if (mode !== 'drive') stopVehicleAudio();
   if (mode !== 'drive' && car && car.siren) { car.siren = false; siren(false); $('bSiren').classList.remove('on'); }
   const wheel = mode === 'drive'; if (car) { car.thr = 0; car.back = undefined; } $('bBrake').hidden = $('bRev').hidden = !(fly || wheel); if (!wheel) $('bRev').classList.toggle('on', !!st.rev);
   $('thr').style.display = fly || wheel ? '' : 'none'; $('thrLbl').textContent = wheel ? 'Speed' : 'Throttle';
@@ -2922,7 +2918,7 @@ function frameDt(ts){
 }
 document.addEventListener('visibilitychange',()=>{
   lastTs=0;acc=0;AR.last=AR.next=0;
-  if(document.hidden){input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
+  if(document.hidden){quietVehicleAudio();input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
 });
 addEventListener('resize',()=>{renderResolution();AR.last=AR.next=0;});
 let hangar;const oldWorldVisuals=[];
@@ -2937,18 +2933,18 @@ $('inspectFleet').onclick=async()=>{
 };
 function frame(ts) {
   requestAnimationFrame(frame);
-  if(document.hidden||contextLost||renderFailed||!loadReady)return;
+  if(document.hidden||contextLost||renderFailed||!loadReady){quietVehicleAudio();return;}
   try{
-  if(cover>0){cover--;if(cover>3)return;if(!cover)LOAD.sky(kandu.arriving);}
+  if(cover>0){cover--;if(cover>3){quietVehicleAudio();return;}if(!cover)LOAD.sky(kandu.arriving);}
   ts=ts||performance.now();
-  if(hangar){if(hangar.draw(renderer))return;hangar=null;}
-  if(!started)return;
+  if(hangar){if(hangar.draw(renderer)){quietVehicleAudio();return;}hangar=null;}
+  if(!started){quietVehicleAudio();return;}
   const target=started?Math.min(30,AR.target(targetFPS(GFX[gfxLevel]||GFX.medium,TOUCH),TOUCH)):15;
   if(!AR.due(ts,target))return;
   const dt = frameDt(ts);
-  if(kandu.arriving){acc=0;AR.settle?.();renderKandu(1/60);return;}   // nothing flies while the map of a new place is drawn
-  if(replay){renderReplay(dt);renderKandu(dt);return;}
-  if(started&&!$('menu').hidden){acc=0;renderKandu(dt);return;}
+  if(kandu.arriving){quietVehicleAudio();acc=0;AR.settle?.();renderKandu(1/60);return;}   // nothing flies while the map of a new place is drawn
+  if(replay){quietVehicleAudio();renderReplay(dt);renderKandu(dt);return;}
+  if(started&&!$('menu').hidden){quietVehicleAudio();acc=0;renderKandu(dt);return;}
   if (started) {
     const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
@@ -3028,7 +3024,7 @@ function frame(ts) {
   renderer.shadowMap.autoUpdate = false;
   if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
   renderKandu(dt);
-  }catch(e){renderFailed=true;reportPreviewError("Frame",e);}
+  }catch(e){quietVehicleAudio();renderFailed=true;reportPreviewError("Frame",e);}
 }
 renderStart(); frame();
 // load the airport, then every plane, behind the start menu

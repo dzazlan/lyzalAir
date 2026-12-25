@@ -62,3 +62,10 @@ The original Kandu credits remain in `data/credits.json`.
 - Mass-sensitive rigid aircraft collisions, independent AI and parked-aircraft damage, fire, in-flight cabin walking and seat/door interaction with autopilot.
 - Guided aircraft aisles and progressive speed-sensitive car steering.
 - Main saves, offline download, update button, and lighter-version fallback retained.
+
+## 10.1.1
+
+- Promoted the approved weather and fleet preview to the main game.
+- Tropical rain, thunderstorms, optional fictional snow, procedural wet pavement and puddles; no additional reflection render targets, meshes or textures.
+- Weather changes tyre grip and braking. Fleet map shows parked, flying, wrecked and last-known aircraft locations without loading extra aircraft models.
+- Existing saves, daylight settings, aircraft controls, crash physics and offline support retained.

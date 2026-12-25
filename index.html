@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.0.4</title>
+<title>Lyzal Air Flight Sim · v10.1.1</title>
 <base href="./classic/">
-<!-- Lyzal Air main release; the aircraft, cabin and Kandu renderer share one runtime. -->
+<!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
 <link rel="apple-touch-icon" href="../lyzal/icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.0.4</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.1.1</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -271,6 +271,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2>Time of day</h2>
     <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
     <div class="row" style="align-items:center;gap:12px"><input type="range" id="todSlider" min="0" max="24" step="0.05" style="flex:1;height:40px"><b id="todLbl" style="min-width:64px">10:30</b></div>
+    <h2>Weather</h2>
+    <div class="chips" id="weatherChips"><button data-weather="dry">Fair</button><button data-weather="rain">Tropical rain</button><button data-weather="storm">Thunderstorm</button><button data-weather="snow">Snow (fantasy)</button></div>
+    <p id="weatherNote">Dry roads and runways.</p>
     <h2>Clouds</h2>
     <div class="chips" id="cloudChips"><button data-cl="clear">Clear</button><button data-cl="few">A few</button><button data-cl="scattered">Scattered</button><button data-cl="broken">Lots</button></div>
     <h2>Wind (from the north-east)</h2>
@@ -329,14 +332,15 @@ import { initPaint } from './paint.js?v=9.9.0';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './kandu-map.js?v=9.9.0';
+import { WEATHER,createWeather,stepWeather,weatherGrip,fleetTracker,makeSnow,makeRainAudio } from './weather-preview-state.js?v=10.1.0';
+import { initMap } from './weather-preview-map.js?v=10.1.0';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
 import { createDriver } from './drive-world.js?v=9.9.0';
 import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
 import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
-import { createKanduRenderer } from './kandu-colour-preview-render.js?v=10.0.4';
+import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.1.1';
 import { initMissions } from './kandu-missions.js?v=9.9.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.0.1-preview';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
@@ -381,13 +385,16 @@ const $ = id => document.getElementById(id);
 // Use the original save namespace. Import only missing persistent choices;
  // do not overwrite the player's fleet/settings or copy preview crash flags.
 try {
-  for (const key of ['daylightPct','ownedFleet','fleetSerial','plane','spawn','apt','gfx','traffic','aiPlanes','aiBoats','controlFeel','floatingStick','landingGuide','assist','invert','lookInvert','livery','muted','sounds','autobrake','shadows','softShadows']) {
-    const dst='lzsim_'+key,src=localStorage.getItem('lzcolourpreview_'+key);
+  for (const key of ['daylightPct','ownedFleet','fleetSerial','plane','spawn','apt','gfx','traffic','aiPlanes','aiBoats','controlFeel','floatingStick','landingGuide','assist','invert','lookInvert','livery','muted','sounds','autobrake','shadows','softShadows','tod','clouds','windKt','weatherMode','fleetPosition101']) {
+    const dst='lzsim_'+key,src=localStorage.getItem('lzweatherpreview_'+key)??localStorage.getItem('lzcolourpreview_'+key);
     if(localStorage.getItem(dst)===null&&src!==null){try{JSON.parse(src);localStorage.setItem(dst,src);}catch{}}
   }
 } catch {}
 const store = { get(k, d) { try { const v = localStorage.getItem('lzsim_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem('lzsim_' + k, JSON.stringify(v)); } catch (e) {} } };
+const weather=createWeather(store.get("weatherMode","dry")), snowDraw=makeSnow(), rainAudio=makeRainAudio();
+const fleetTrack=fleetTracker(store.get("fleetPosition101",[]),v=>store.set("fleetPosition101",v));
+let fleetMarks=[],fleetTick=0,fleetSave=0;
 const KT = 1.94384, FT = 3.28084, G = 9.81, RHO = 1.225, D2R = Math.PI / 180;
 const WATER_Y = -1.78;
 
@@ -454,7 +461,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.0.4 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.1.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1094,7 +1101,7 @@ async function loadOwnedAircraft(record){
   const spec=fleetSpec(FLEET_MODELS,record);
   if(!spec)throw Error('Unknown aircraft model');
   const P=await loadPlane(record.id,()=>{},spec);
-  parkAtStand(P);
+  parkAtStand(P);restoreParked(P);
   if(!spec.fixedFloat&&groundAt(P.root.position.x,P.root.position.z).water){
     disposeOwnedAircraft(P);throw Error('This parking position is not usable');
   }
@@ -1154,6 +1161,41 @@ function mooring(P) {
   for (let r = 1; r < 9; r++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = d.x + a * r * 26, z = d.z + b * r * 24; if (free(x, z)) return d.set(x, 0, z); }
   return d;
 }
+function fleetSnapshot(P){
+  if(!P?.root)return;
+  const active=P===ac&&flying(),p=active?st.pos:P.root.position;
+  const f=new THREE.Vector3(0,0,1).applyQuaternion(active?st.q:P.root.quaternion);
+  const status=P.wrecked||(active&&st.crashed)?'wrecked':active&&!st.ground?'airborne':active&&st.vel.length()>2?'taxiing':P.water?'moored':'parked';
+  fleetTrack.update({id:P.id,X:p.x,Y:-p.z,hdg:(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,status});
+}
+function restoreParked(P){
+  const m=fleetTrack.get(P.id);if(!m||m.status!=='parked'||P.spec.fixedFloat)return false;
+  const x=m.X,z=-m.Y,g=groundAt(x,z);
+  if(!g||g.water||!Number.isFinite(g.y)||g.y>30||g.y< -1.7)return false;
+  if(Object.values(planes).some(q=>q!==P&&Math.hypot(q.root.position.x-x,q.root.position.z-z)<(q.spec.span+P.spec.span)*.45+4))return false;
+  if(solidAt(x,z,g.y+2))return false;
+  P.root.position.set(x,g.y+P.gearH,z);P.root.quaternion.setFromEuler(new THREE.Euler(0,(180-m.hdg)*D2R,0,'YXZ'));P.water=false;setGear(true,true,P);P.root.updateMatrixWorld(true);return true;
+}
+function refreshFleet(dt=0){
+  fleetTick-=dt;fleetSave+=dt;
+  if(fleetTick>0)return;
+  fleetTick=1;
+  const specs=Object.entries(FLEET).map(([id,spec])=>({id,spec})).concat(ownedRecords.map(r=>({id:r.id,spec:fleetSpec(FLEET_MODELS,r)}))).filter(r=>r.spec);
+  fleetTrack.prune(new Set(specs.map(r=>r.id)));
+  fleetMarks=specs.map(({id,spec})=>{
+    const P=planes[id];if(P)fleetSnapshot(P);
+    const m=fleetTrack.get(id);const stand=LAYOUT?.stands?.find(t=>t.id===spec.stand);
+    const fallback=spec.fixedFloat?kandu.waterDock:stand;
+    if(!m&&!fallback)return null;
+    const loc=m||{X:fallback.x,Y:fallback.y,hdg:fallback.heading_deg||0,status:'home'};
+    return {...loc,id,label:spec.label+(spec.registration?' · '+spec.registration:''),loaded:!!P,active:P===ac&&flying()};
+  }).filter(Boolean);
+  if(fleetSave>=8){fleetTrack.save();fleetSave=0;}
+  MAP?.refreshFleet?.();
+}
+function flushFleet(){if(!loadReady||!started)return;for(const P of Object.values(planes))fleetSnapshot(P);fleetTrack.save();}
+addEventListener('pagehide',flushFleet);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushFleet();});
 function parkAtStand(P) {
   if(P.bellySlide)repairAircraft(P);
   if(P.spec.fixedFloat){const p=mooring(P);p.y=WATER_Y+P.waterH;P.root.position.copy(p);P.root.quaternion.setFromEuler(new THREE.Euler(0,Math.PI,0));P.water=true;setGear(false,true,P);P.root.updateMatrixWorld(true);return;}
@@ -1707,6 +1749,7 @@ function physics(dt, inp) {
   st.t=(st.t||0)+dt;
   fwd.set(0,0,1).applyQuaternion(st.q);up.set(0,1,0).applyQuaternion(st.q);left.set(1,0,0).applyQuaternion(st.q);
   windAt(fx&&fx.env,st.t,st.agl||0,WIND);
+  if(weather.wind>0.01&&!st.ground){const a=(fx?.env.windFrom||60)*D2R,k=weather.wind*.514444;WIND.x-=Math.sin(a)*k;WIND.z+=Math.cos(a)*k;WIND.y+=Math.sin(st.t*1.3)*k*.18;}
   const air=tmp2.copy(st.vel).sub(WIND),V=air.length();
   st.ias=V;
   let g=groundAt(st.pos.x,st.pos.z,st.pos.y+3),surfY=g.y;
@@ -1777,10 +1820,10 @@ function physics(dt, inp) {
   }
   const brake=inp.brake?1:st.abActive?(st.landedAt?1:(st.autobrake||2)/3):0;
   if(st.thr>.6&&st.abActive)st.abActive=false;
-  const grip=surfaceGrip(st.surface,st.surfWater);
+  const grip=surfaceGrip(st.surface,st.surfWater),wxGrip=weatherGrip(weather,st.surfWater);
   const cmd={roll,pitch:Math.max(-1,Math.min(1,pull+(st.ap?0:(st.trim||0)*.025))),yaw,assist,
     throttle:st.engOff||st.engStart>0?0:st.thr,gear:st.gear,flaps:st.flaps/3,spoiler:st.speedbrake?1:0,reverse:st.rev&&st.ground,
-    brake,engineFactor:enginePower(ac.fire,damage),damageDrag:.5*(damage.wingL+damage.wingR)+.2*damage.body,damageLift:(damage.wingL+damage.wingR)*3*D2R+fireLiftLoss(ac.fire)*8*D2R,
+    brake:brake*wxGrip,engineFactor:enginePower(ac.fire,damage),damageDrag:.5*(damage.wingL+damage.wingR)+.2*damage.body,damageLift:(damage.wingL+damage.wingR)*3*D2R+fireLiftLoss(ac.fire)*8*D2R,
     lostWing,wingBias:damage.wingR-damage.wingL,lostTail:damage.tail>=1,surfaceDrag:st.surfWater?.18:grip.rolling*G};
   const result=stepFlight(p,cmd,hp,dt);
   st.eng??={n:0,rev:0};st.eng.n=p.throttle;st.eng.rev+=(Number(cmd.reverse)-st.eng.rev)*Math.min(1,dt*2);
@@ -1790,7 +1833,7 @@ function physics(dt, inp) {
     let u=p.speed;
     if(cmd.reverse&&oldU<=.05&&oldU>-8&&st.thr>.03)u=Math.max(-8,Math.min(0,oldU)-hp.reverse*p.throttle*dt);
     else if(oldU<0&&!cmd.reverse)u=Math.min(0,oldU+hp.acceleration*p.throttle*dt+G*.02*dt);
-    const wheel=tireStep(st.vel.x,st.vel.z,p.heading,u-oldU,G,grip.grip*(1-.55*damage.gear),dt);
+    const wheel=tireStep(st.vel.x,st.vel.z,p.heading,u-oldU,G,grip.grip*wxGrip*(1-.55*damage.gear),dt);
     st.vel.set(wheel.x,0,wheel.z);st.skid=wheel.slip;st.pos.addScaledVector(st.vel,dt);
     if(st.surfWater){
       const pose=wavePose(waterHeight,st.pos.x,st.pos.z,SEA.uTime.value,p.heading,1.95,3.6),motion=st.floatMotion??={y:0,v:0,pitch:0,roll:0};
@@ -2255,7 +2298,7 @@ function driveStep(dt, inp) {
   }
   const dirn = c.gear === 0 ? -1 : 1, limit = c.gear === 0 ? gb.rev : gb.tops[c.gear - 1], a = c.gear === 0 ? gb.revAcc : gb.acc[c.gear - 1];
   const v = c.speed;
-  if (brk > 0.05) c.speed -= Math.sign(v) * Math.min(Math.abs(v), 9 * brk * dt);
+  if (brk > 0.05) c.speed -= Math.sign(v) * Math.min(Math.abs(v), 9 * brk * weatherGrip(weather) * dt);
   else if (gas > 0.05) {
     if (v * dirn < -0.3) c.speed -= Math.sign(v) * Math.min(Math.abs(v), 7 * dt);            // moving the wrong way: stop first
     else if (Math.abs(v) < limit) c.speed = dirn * Math.min(limit, Math.abs(v) + a * gas * dt * (1 - 0.35 * Math.abs(v) / limit));
@@ -2267,7 +2310,7 @@ function driveStep(dt, inp) {
   { // front wheels steer up to 38 degrees when slow, less at speed; tyre grip caps how hard it can turn
     const wb = Math.max(2.4, c.len * 0.6), v = c.speed, dmax = steerLock(v);
     let w = v * Math.tan(Math.max(-1, Math.min(1, -c.steer)) * dmax) / wb;
-    const grip = c.len > 8 ? 9 : 18, wMax = grip / Math.max(1, Math.abs(v)); w = Math.max(-wMax, Math.min(wMax, w));   // cars grip hard (game feel), buses and lorries less
+    const grip = (c.len > 8 ? 9 : 18)*weatherGrip(weather), wMax = grip / Math.max(1, Math.abs(v)); w = Math.max(-wMax, Math.min(wMax, w));   // cars grip hard (game feel), buses and lorries less
     turn = c.yaw - w * dt; }
   const near = nearPlanes(c.g.position), walls = blockMeshes.concat(...near.map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40));
   const r = driver(c, turn, dt, walls); driver.walls = null;
@@ -2495,7 +2538,7 @@ $('planBack').onclick=()=>showLaunchPage(false);
 $('resumeHome').onclick=()=>{$('start').hidden=true;};
 $('homeSettings').onclick=async()=>{const b=$('homeSettings');b.disabled=true;b.textContent='Loading…';try{await allReady; $('resume').textContent='Back to main menu';$('menu').hidden=false;renderMenu();}catch(e){window.__lzShow?.('Settings unavailable until the world loads.');}finally{b.disabled=false;b.textContent='Settings';}};
 function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; if(flying())startAudio(); cover=7;LOAD.sky(true,'Getting ready…','Nearly there'); }
-function parkAll() { flightCabin=null; for (const P of Object.values(planes)) { repairAircraft(P); parkAtStand(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
+function parkAll() { const restore=!started;flightCabin=null; for (const P of Object.values(planes)) { repairAircraft(P); parkAtStand(P); if(restore)restoreParked(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
 $('exploreTerminal').onclick=async()=>{
   startAudio();$('exploreTerminal').disabled=true;
   try{
@@ -2650,6 +2693,8 @@ $('debugBreak').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labM
 const debugFire=document.createElement('button');debugFire.textContent='Start left engine smoke';$('phaseDebug').appendChild(debugFire);debugFire.onclick=()=>{if(!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first');ac.fire??=createFire();Object.assign(ac.fire.engineL,{stage:1,time:0,spent:false});$('menu').hidden=true;};
 function renderMenu() {
   setupFlightHistory();
+  document.querySelectorAll('#weatherChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.weather===weather.mode));
+  $('weatherNote').textContent=({dry:'Dry roads and runways.',rain:'Wet roads and runways develop shiny patches and puddles. Braking grip and visibility are reduced.',storm:'Heavier puddles, stronger winds and occasional lightning.',snow:'Fictional winter mode with slippery roads and runways.'})[weather.mode];
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
   document.querySelectorAll('#gfxChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.gfx === gfxLevel));
@@ -2668,6 +2713,7 @@ function renderMenu() {
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
 $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
 $('todSlider').oninput = e => { if (fx) { fx.setHour(+e.target.value); renderMenu(); } };
+$('weatherChips').onclick=e=>{const b=e.target.closest('[data-weather]');if(b&&Object.hasOwn(WEATHER,b.dataset.weather)){weather.mode=b.dataset.weather;store.set('weatherMode',weather.mode);renderMenu();}};
 $('cloudChips').onclick = e => { const b = e.target.closest('[data-cl]'); if (b && fx) { fx.setClouds(b.dataset.cl); renderMenu(); } };
 $('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b && fx) { fx.setWind(+b.dataset.wind); renderMenu(); } };
 // ---- graphics presets: sharpness, shadows, how far detail is drawn, how much traffic
@@ -3072,12 +3118,19 @@ function frameDt(ts){
 }
 document.addEventListener('visibilitychange',()=>{
   lastTs=0;acc=0;AR.last=AR.next=0;
-  if(document.hidden){quietVehicleAudio();input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
+  if(document.hidden){snowDraw(0,0,false,0,0);try{rainAudio(actx,master,0,false);}catch{}quietVehicleAudio();input.keys={};input.x=input.y=input.rud=0; if(st)st.brake=false;}
 });
 addEventListener('resize',()=>{renderResolution();AR.last=AR.next=0;});
 let hangar;const oldWorldVisuals=[];
 const FOOT={pos:null,vel:new THREE.Vector3(),q:new THREE.Quaternion(),yaw:0};   // on foot or at the wheel the world looks after that place, not after the parked plane
-function renderKandu(dt){const on=view.mode==='drive'?car.g:null;FOOT.pos=on?on.position:walker.pos;kandu.render({scene,camera,dt,flight:!started?null:on||view.mode==='walk'?FOOT:st,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:!started?null:on||(ac?ac.root:null)});curtain(kandu.arriving);}
+function renderKandu(dt){
+  stepWeather(weather,dt);
+  if(fx)fx.env.weather=weather;
+  const indoors=inCabin()||view.mode==='seat'||(view.mode==='walk'&&TERMINAL?.inside&&!hallBox.isEmpty()&&hallBox.containsPoint(walker.pos));
+  const show=started&&$('menu').hidden&&!MAP?.isOpen&&!document.hidden;
+  snowDraw(dt,weather.mode==='snow'?weather.snow:0,show&&!indoors,AR.fps,fx?.env.windKt||0);
+  try{rainAudio(actx,master,show&&(weather.mode==='rain'||weather.mode==='storm')?weather.wet:0,indoors||view.mode==='cockpit');}catch{}
+  const on=view.mode==='drive'?car.g:null;FOOT.pos=on?on.position:walker.pos;kandu.render({scene,camera,dt,flight:!started?null:on||view.mode==='walk'?FOOT:st,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:!started?null:on||(ac?ac.root:null)});curtain(kandu.arriving);}
 // the cover stays for a few pictures after a start, so the first heavy one is drawn behind something that moves
 let cover=0;function curtain(on){LOAD.sky(on||cover>0,...(on?[]:['Getting ready…','Nearly there']));}
 $('inspectFleet').onclick=async()=>{
@@ -3178,6 +3231,7 @@ function frame(ts) {
       for (const id in planes) { const P = planes[id]; if (!P) continue; if (P === ac) { P.root.visible = true; continue; } const v = P.root.position.distanceTo(cp) < (TOUCH?1900:4500); if (P.root.visible !== v) P.root.visible = v; }
       for (const c of cars) { if (c === car) continue; const v = c.g.position.distanceTo(cp) < (c.boat ? 3000 : TOUCH?650:2500); if (c.g.visible !== v) c.g.visible = v; }
     }
+    refreshFleet(dt);
     if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
     if (st.engStart > 0) { st.engStart -= dt; if (st.engStart <= 0) { st.engStart = 0; toast('Engines running', 1200); } if (!$('swPanel').hidden) renderSwitches(); }
     { const w = !!st.wipers && view.mode === 'cockpit' && flying(); if ($('wipers').hidden === w) $('wipers').hidden = !w; }
@@ -3198,12 +3252,12 @@ function ensurePlane(id) {
   if (planes[id]) planes[id].usedAt = performance.now();
   if (planes[id] || !FLEET[id]) return Promise.resolve(planes[id]);
   return coming[id] ??= (async () => { LOAD.sky(true, 'Bringing in the ' + FLEET[id].label + '…', 'The first time takes a little longer'); await LOAD.breathe(); makeRoom();
-    try { const P = await loadPlane(id, () => {}); P.usedAt = performance.now(); parkAtStand(P); vis?.finishPlane?.(P); await PAINT?.restorePlane(P); OBSTACLES.refresh(); refreshWalkMeshes(walker.pos); return P; } finally { delete coming[id]; if (!started || cover <= 0) LOAD.sky(false); } })();
+    try { const P = await loadPlane(id, () => {}); P.usedAt = performance.now(); parkAtStand(P); restoreParked(P); vis?.finishPlane?.(P); await PAINT?.restorePlane(P); OBSTACLES.refresh(); refreshWalkMeshes(walker.pos); return P; } finally { delete coming[id]; if (!started || cover <= 0) LOAD.sky(false); } })();
 }
 function makeRoom() {
   if (!LEAN.coarse || !loadReady) return;
   const all = Object.values(planes).filter(P => !P.spec.owned), free = all.filter(P => P !== ac && P !== seated?.P && P !== PAINT?.plane && P.id !== chosen && P.root.position.distanceTo(walker.pos) > (view.mode === 'walk' ? 150 : 0)).sort((a, b) => (a.usedAt || 0) - (b.usedAt || 0));
-  for (let n = all.length - ROOM + 1; n > 0 && free.length; n--) disposeOwnedAircraft(free.shift());
+  for (let n = all.length - ROOM + 1; n > 0 && free.length; n--){const P=free.shift();fleetSnapshot(P);disposeOwnedAircraft(P);}
   OBSTACLES.refresh();
 }
 let CABIN=null,CABIN_STEP=0;
@@ -3228,7 +3282,7 @@ const allReady = (async () => {
   LOAD.stage('Building the island airports',.52,.57);await LOAD.breathe();
   await loadWorld().catch(e => console.error('world', e)); renderStart();
   try {
-    MAP = initMap({ picture: await kandu.picture().catch(()=>null), datum: kandu.datum, world: WORLD, airports: AIRPORTS,
+    MAP = initMap({ fleetMarks:()=>fleetMarks, picture: await kandu.picture().catch(()=>null), datum: kandu.datum, world: WORLD, airports: AIRPORTS,
       planePos: () => { const p = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : ac ? ac.root.position : walker.pos;
         const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(view.mode === 'walk' || view.mode === 'drive' ? camera.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)) : (ac ? ac.root.quaternion : camera.quaternion));
         return { X: p.x, Y: -p.z, hdg: Math.atan2(fw.x, -fw.z) * 180 / Math.PI }; },
@@ -3251,7 +3305,7 @@ const allReady = (async () => {
   } catch (e) { console.error('traffic', e); }
   let nth=0;for (const id of IDS) {
     const a=.57+.33*nth/IDS.length,b=.57+.33*(nth+1)/IDS.length,no=++nth;LOAD.stage('Bringing in the '+FLEET[id].label,a,b,()=>'Plane '+no+' of '+IDS.length);await LOAD.breathe();
-    try{const P=await loadPlane(id,v=>LOAD.at(a+(b-a)*.6*v));parkAtStand(P);}
+    try{const P=await loadPlane(id,v=>LOAD.at(a+(b-a)*.6*v));parkAtStand(P);restoreParked(P);}
     catch(e){if(id!=='Kandu')throw e;console.warn('Optional Kandu aircraft unavailable',e);delete FLEET.Kandu;delete FLEET_MODELS.Kandu;if(chosen==='Kandu')chosen='TwinOtter';}
   }   // one at a time keeps memory low on older iPads
   LOAD.stage('Inviting visiting jets',.9,.93);

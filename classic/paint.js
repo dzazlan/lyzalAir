@@ -596,11 +596,11 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   }
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => edit(d => { d[b.dataset.off] = null; d.custom = true; }));
   function aircraftButtons(){
-    $('pPlanes').replaceChildren(...Object.values(planes).filter(p=>p.livU).map(p=>{
+    $('pPlanes').replaceChildren(...Object.values(planes).filter(p=>p.livU).concat(ctx.ensure?Object.keys(FLEET).filter(id=>!planes[id]&&id!=='Kandu').map(id=>({id,spec:FLEET[id]})):[]).map(p=>{
       const b=document.createElement('button');b.dataset.id=p.id;b.textContent=fleetLabel(p.spec).replace('Airbus ','').replace(' floatplane','');return b;
     }));
   }
-  $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b&&!fleetBusy) { if (dirty) await save(); await select(planes[b.dataset.id]); } };
+  $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b&&!fleetBusy) { if (dirty) await save(); await select(planes[b.dataset.id] || await ctx.ensure?.(b.dataset.id)); } };
   async function addFleetAircraft(copy=false){
     if(fleetBusy||!ctx.spawnAircraft||!P)return;
     fleetBusy=true;$('pFleetBusy').hidden=false;root.querySelector('.pp').inert=true;
@@ -628,7 +628,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     try{
       if(dirty)await save();const old=P;ctx.removeAircraft(old);
       delete designs[old.id];await DB.del('d_'+old.id);
-      await select(planes[old.modelId]||Object.values(planes).find(p=>p.livU));
+      await select(planes[old.modelId]||await ctx.ensure?.(old.modelId)||Object.values(planes).find(p=>p.livU));
       toast('Aircraft removed; parking stand released',2200);
     }catch(e){toast(e.message,2600);}finally{fleetBusy=false;}
   };
@@ -852,7 +852,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   async function openShop(id) {
     if (open) return; open = true; prevMode = view.mode; ctx.onOpen && ctx.onOpen();
     root.hidden = false; document.body.classList.add('painting'); view.mode = 'paint';
-    await select(planes[id] || planes[Object.keys(planes)[0]]);
+    await select(planes[id] || await ctx.ensure?.(id) || planes[Object.keys(planes)[0]]);
   }
   async function close() {
     if (!open) return; if (big) closeBig(); if (dirty) await save(); open = false; root.hidden = true; document.body.classList.remove('painting');

@@ -1,5 +1,6 @@
 // ISLES: plants, buildings, piers, docks, boats and people of all islands, streamed round the camera (PLAN.md 4.5).
 // A worker (isles-work.js) decides per 10 km tile what stands where. Here the lists for each model and level of detail are filled from its answers whenever the camera has moved a little; the shaders fade by true distance, so nothing pops.
+import {slimShape} from './lean.js';
 import * as THREE from './lib/three.module.js';
 import {SLOTS,PARTS,Pool,solid,layers,clamp,mix,smooth,packRGB} from './isles-geo.js';import {plants,KINDS,LODR} from './isles-plants.js';import {builds} from './isles-build.js';import {TILE,OBJ,ID} from './isles-data.js';
 import {docks} from './isles-dock.js';import {load as folk} from './folk.js';import {life} from './isles-life.js';
@@ -22,7 +23,7 @@ export async function make(ctx){
     const n=512,b=new Uint8Array(n*n);let any=false,t=performance.now();for(let z=0;z<n;z++){for(let x=0;x<n;x++){const v=+f(i*TILE+x*20+10,j*TILE+z*20+10);if(v){b[z*n+x]=v;any=true}}if(performance.now()-t>3){await new Promise(r=>setTimeout(r,8));t=performance.now()}}return any?b:null};
   // one mesh for the whole tile (seen from far), and one for each of its squares (near), all from the same buffers
   const mesh=(d,mt,g,cast)=>{if(!d)return null;const at={},A=(k,a,n,norm)=>at[k]=new THREE.BufferAttribute(a,n,norm),ix=new THREE.BufferAttribute(d.i,1),mk=(from,count,x,z,r)=>{const G=new THREE.BufferGeometry();for(const k in at)G.setAttribute(k,at[k]);G.setIndex(ix);G.setDrawRange(from,count);G.boundingSphere=new THREE.Sphere(new THREE.Vector3(x,2,z),r);const m=new THREE.Mesh(G,mt);m.matrixAutoUpdate=false;m.visible=false;g.add(m);return m};
-    A('position',d.p,3);A('normal',d.n,4,true);A('uv',d.u,2);A('aT',d.t,4,true);A('aM',d.m,4);const all=mk(0,d.i.length,TILE/2,TILE/2,TILE*.8),part=[];for(let q=0;q<d.parts.length;q+=5){const m=mk(...d.parts.slice(q,q+5));ctx.flag(m,{cast,mirror:cast});part.push(m)}return{all,tris:d.i.length/3,show(on,near){all.visible=on&&!near;for(const m of part)m.visible=on&&near}}};
+    A('position',d.p,3);A('normal',d.n,4,true);A('uv',d.u,2);A('aT',d.t,4,true);A('aM',d.m,4);slimShape({attributes:at});const all=mk(0,d.i.length,TILE/2,TILE/2,TILE*.8),part=[];for(let q=0;q<d.parts.length;q+=5){const m=mk(...d.parts.slice(q,q+5));ctx.flag(m,{cast,mirror:cast});part.push(m)}return{all,tris:d.i.length/3,show(on,near){all.visible=on&&!near;for(const m of part)m.visible=on&&near}}};
   const open=async(k,i,j)=>{const slot=free.shift(),t={k,i,j,slot,X:i*TILE,Z:j*TILE,data:null};tiles.set(k,t);asked++;try{const c=await claims(i,j),d=await ask('tile',i,j,slot,c);if(!tiles.has(k)){free.push(slot);return}
       t.group=ctx.anchor(t.X,t.Z);t.deck=mesh(d.deck,matDeck,t.group,true);t.road=mesh(d.road,matRoad,t.group,false);t.strip=mesh(d.strip,matStrip,t.group,false);d.deck=d.road=d.strip=null;t.data=d;force=true}catch(e){console.warn('isles tile',k,e);t.data=null;t.bad=true}finally{asked--}};
   const close=t=>{tiles.delete(t.k);if(t.group)ctx.free(t.group);if(t.data||t.bad)free.push(t.slot);force=true};

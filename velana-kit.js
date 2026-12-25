@@ -1,5 +1,6 @@
 // Velana's workshop: builds merged meshes out of boxes, tubes and lofts, and the one material all of them share.
 // Every vertex carries its surface: a layer of the kit textures (or none, or "room behind glass"), a tint, roughness, metal, glow. So a whole terminal is one draw call.
+import {LEAN,slimShape} from './lean.js';
 import * as THREE from './lib/three.module.js';
 export const L={deck:0,conc:1,asph:2,pave:3,seam:4,rock:5,plas:6,brick:7,none:8,room:9};
 const {sin,cos,hypot,PI,min,max,round,floor,abs,sqrt,atan2}=Math;
@@ -53,7 +54,7 @@ export class Kit{
   // the same mesh cut into n parts by where each triangle lies (f: x,y,z of its middle -> part), so that only what is in view is drawn
   split(n,f){const T=this.ni/3,own=new Uint8Array(T),cnt=new Uint32Array(n),P=this.p,I=this.i;for(let t=0;t<T;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,k=f((P[a]+P[b]+P[c])/3+this.ox,(P[a+1]+P[b+1]+P[c+1])/3,(P[a+2]+P[b+2]+P[c+2])/3+this.oz);own[t]=k;cnt[k]++}
     return Array.from({length:n},(_,k)=>{const o=new Kit(this.ox,this.oz),m=new Map();o.need(min(this.nv,cnt[k]*3)+1,cnt[k]*3+3);for(let t=0;t<T;t++){if(own[t]!==k)continue;for(let q=0;q<3;q++){const v=I[t*3+q];let w=m.get(v);if(w===undefined){w=o.nv++;m.set(v,w);o.p.set(P.subarray(v*3,v*3+3),w*3);o.n.set(this.n.subarray(v*4,v*4+4),w*4);o.u.set(this.u.subarray(v*2,v*2+2),w*2);o.c.set(this.c.subarray(v*4,v*4+4),w*4);o.m.set(this.m.subarray(v*4,v*4+4),w*4)}o.i[o.ni++]=w}}return o})}
-  mesh(mat,{bound=true}={}){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(this.p.slice(0,this.nv*3),3));g.setAttribute('normal',new THREE.BufferAttribute(this.n.slice(0,this.nv*4),4,true));g.setAttribute('uv',new THREE.BufferAttribute(this.u.slice(0,this.nv*2),2));g.setAttribute('aC',new THREE.BufferAttribute(this.c.slice(0,this.nv*4),4,true));g.setAttribute('aM',new THREE.BufferAttribute(this.m.slice(0,this.nv*4),4));g.setIndex(new THREE.BufferAttribute(this.nv<65536?Uint16Array.from(this.i.subarray(0,this.ni)):this.i.slice(0,this.ni),1));g.computeBoundingSphere();return mat?new THREE.Mesh(g,mat):g}
+  mesh(mat,{bound=true}={}){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(this.p.slice(0,this.nv*3),3));g.setAttribute('normal',new THREE.BufferAttribute(this.n.slice(0,this.nv*4),4,true));g.setAttribute('uv',new THREE.BufferAttribute(this.u.slice(0,this.nv*2),2));g.setAttribute('aC',new THREE.BufferAttribute(this.c.slice(0,this.nv*4),4,true));g.setAttribute('aM',new THREE.BufferAttribute(this.m.slice(0,this.nv*4),4));g.setIndex(new THREE.BufferAttribute(this.nv<65536?Uint16Array.from(this.i.subarray(0,this.ni)):this.i.slice(0,this.ni),1));g.computeBoundingSphere();return mat?new THREE.Mesh(slimShape(g),mat):g}
 }
 export const area=r=>{let a=0;for(let k=0;k<r.length;k++){const p=r[k],q=r[(k+1)%r.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2};
 export const pairs=a=>{const o=[];for(let k=0;k<a.length;k+=2)o.push([a[k],a[k+1]]);return o};
@@ -69,7 +70,7 @@ export const lift=(m,n)=>{if(n){m.polygonOffset=true;m.polygonOffsetFactor=m.pol
 // ---------- the material
 export function kitMats(ctx,U){
   const A='assets/velana/',seq=(p,n)=>Array.from({length:n},(_,k)=>A+p+k+'.webp');
-  const sz=ctx.q.tier>1?1024:512;U.uKC={value:texArray(ctx,seq('kit_c_',8),sz,true)};U.uKN={value:texArray(ctx,seq('kit_n_',8),sz,false)};
+  const sz=ctx.q.tier>1?1024:512;U.uKC={value:texArray(ctx,seq('kit_c_',8),sz,true)};U.uKN={value:texArray(ctx,seq('kit_n_',8),LEAN.coarse?256:sz,false)};   // the relief needs fewer dots than the colour
   const vhead=inst=>`attribute vec4 aC;attribute vec4 aM;varying vec4 vT;flat varying vec4 vM;${inst?'attribute vec4 iA;attribute vec4 iB;attribute vec4 iC;':''}`;
   const vtx=inst=>`vT=vec4(aC.rgb*aC.rgb,1.);vM=aM;${inst?'if(aM.w>249.5){vT.rgb=aM.w<250.5?iA.rgb:aM.w<251.5?iB.rgb:iC.rgb;vM.w=0.;}vT.a=iA.a;':''}`;
   const fhead=`varying vec4 vT;flat varying vec4 vM;uniform sampler2DArray uKC,uKN;uniform sampler2D uLamp;uniform vec4 uLampB;uniform float uOn;

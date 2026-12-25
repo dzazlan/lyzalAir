@@ -1,6 +1,6 @@
 // The map: the whole country as a satellite picture that can be dragged and pinched, from all 870 km of it down to single reefs. Drawn on a 2D canvas, only when something changed.
 // Far out it shows data/strip.webp, closer the same chart tiles the world is made of (40 m, then 10 m a pixel).
-import {TONE} from './ui-tone.js';
+import {TONE} from './ui-tone.js';import {LEAN} from './lean.js';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),SANS='"Instrument Sans",system-ui,sans-serif';
 const LV=[{k:'t',mpp:10},{k:'m',mpp:40}];
 
@@ -8,7 +8,7 @@ const LV=[{k:'t',mpp:10},{k:'m',mpp:40}];
 export async function atlas(ctx){
   const A={img:null,info:{X0:-65000,Z0:-333000,mpp:160,w:812,h:5437},sea:'#0a2a44',have:{t:new Set,m:new Set},tiles:new Map,on:new Set};
   const list=ctx.json('data/tiles.json').then(j=>{for(const k of['t','m'])A.have[k]=new Set(j[k]||[])}).catch(()=>{});
-  const pic=(async()=>{A.info=await ctx.json('data/strip.json');const b=await ctx.blob('data/strip.webp');A.img=await createImageBitmap(b);
+  const pic=(async()=>{A.info=await ctx.json('data/strip.json');const b=await ctx.blob('data/strip.webp');A.img=await createImageBitmap(b);if(LEAN.coarse){const c=A.img;A.img=await createImageBitmap(c,{resizeWidth:c.width>>1,resizeHeight:c.height>>1,resizeQuality:'high'});c.close?.()}
     // the colour of the open sea at the edge of the picture, for everything beyond it
     const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(A.img,0,0,A.img.width*.02,A.img.height,0,0,4,8);x.drawImage(A.img,A.img.width*.98,0,A.img.width*.02,A.img.height,4,0,4,8);
     const d=x.getImageData(0,0,8,8).data,m=[0,1,2].map(k=>{const v=[];for(let i=k;i<d.length;i+=4)v.push(d[i]);return v.sort((a,b)=>a-b)[v.length>>1]});A.sea=`rgb(${m})`})().catch(e=>console.warn('strip',e));
@@ -18,9 +18,9 @@ export async function atlas(ctx){
     t={cv:null,used:performance.now(),born:0};A.tiles.set(id,t);
     (async()=>{const b=await createImageBitmap(await ctx.blob(`data/${LV[l].k}/${i}_${j}.webp`),0,0,1024,1024,{colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close?.();const d=x.getImageData(0,0,1024,1024),p=d.data,[r,g,u]=TONE;for(let k=0;k<p.length;k+=4){p[k]=r[p[k]];p[k+1]=g[p[k+1]];p[k+2]=u[p[k+2]]}x.putImageData(d,0,0);x.drawImage(c,0,1021,1024,1,0,1022,1024,2);   // the lowest rows carry a tint of the picture packed below
       t.cv=c;t.born=performance.now();
-      const old=[...A.tiles.entries()].filter(e=>e[1].cv).sort((a,b)=>b[1].used-a[1].used).slice(12);for(const[k,o]of old){o.cv.width=0;A.tiles.delete(k)}for(const f of A.on)f()})().catch(()=>{t.bad=true});return t};
+      const old=[...A.tiles.entries()].filter(e=>e[1].cv).sort((a,b)=>b[1].used-a[1].used).slice(LEAN.coarse&&!A.wide?4:12);for(const[k,o]of old){o.cv.width=0;A.tiles.delete(k)}for(const f of A.on)f()})().catch(()=>{t.bad=true});return t};
   // gives the memory back (up to 50 MB) when the map is put away
-  A.release=()=>{for(const[k,t]of A.tiles){if(t.cv){t.cv.width=0;A.tiles.delete(k)}}};
+  A.release=()=>{A.wide=false;for(const[k,t]of A.tiles){if(t.cv){t.cv.width=0;A.tiles.delete(k)}}};
   // draws the country: X0,Z0 is the world at the upper left corner, s css px per metre, k device px per css px
   A.draw=(x,W,H,X0,Z0,s,k)=>{x.setTransform(k,0,0,k,0,0);x.fillStyle=A.sea;x.fillRect(0,0,W,H);const I=A.info;let more=false;
     if(A.img){const dx=(I.X0-X0)*s,dz=(I.Z0-Z0)*s,w=I.w*I.mpp*s,h=I.h*I.mpp*s;x.imageSmoothingQuality='high';x.imageSmoothingEnabled=true;

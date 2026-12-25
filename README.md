@@ -37,3 +37,9 @@ The original Kandu credits remain in `data/credits.json`.
 - Offline play: "Download for offline" keeps one complete version on the device (`classic/offline.js`, `sw.js`, `offline.json`). Updates fetch only changed files and start with the next opening.
 - **Run `node tools/stamp-cache.mjs` after any change, right before publishing**; `classic/offline.test.mjs` checks it.
 - Fonts (Barlow, OFL) are served from `classic/fonts`.
+
+## 9.7.1
+
+- Memory on tablets (`lean.js`): pictures and shapes leave the memory once the graphics card has them, map tiles are unpacked one at a time, a few planes are loaded at first and the rest when chosen, the unpacker is closed after loading. Measured: about 950 MB before, 600 to 690 MB now, not growing over a long session.
+- Seaplanes start on the water at the dock (the hidden old apron lay over the lagoon) and no longer inside the parked Kandu.
+- The hangar shows whole planes again.

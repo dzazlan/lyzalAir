@@ -2,7 +2,7 @@
 // Modules get all of it as ctx. What is where is told in PLAN.md, section 4.
 import * as THREE from './lib/three.module.js';
 import {DECL,NOISE} from './glsl/common.js';import {CHART} from './glsl/chart.js';import {SKY} from './glsl/sky.js';import {LIGHT} from './glsl/light.js';
-import {file} from './pack.js';import {chart} from './chart.js';import {post} from './post.js';
+import {file} from './pack.js';import {slim} from './lean.js';import {chart} from './chart.js';import {post} from './post.js';
 const V3=THREE.Vector3,V4=THREE.Vector4,M4=THREE.Matrix4,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const LAYER={SHADOW:1,MIRROR:2};
 
@@ -32,7 +32,7 @@ export async function core(canvas,opt={}){
   ctx.json=async p=>JSON.parse(await(await ctx.blob(p)).text());ctx.bin=async p=>(await ctx.blob(p)).arrayBuffer();
   // a picture as a texture. srgb: colours (decoded by the card), else plain numbers. the texture is usable at once and fills when the file is there
   ctx.tex=(path,{srgb=true,repeat=true,flipY=true,aniso=8,mip=true}={})=>{const t=new THREE.Texture();t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=repeat?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.anisotropy=Math.min(aniso,renderer.capabilities.getMaxAnisotropy());t.generateMipmaps=mip;if(!mip)t.minFilter=THREE.LinearFilter;t.flipY=false;
-    t.ready=(async()=>{const b=await createImageBitmap(await ctx.blob(path),{colorSpaceConversion:'none',premultiplyAlpha:'none',imageOrientation:flipY?'flipY':'from-image'});t.image=b;t.needsUpdate=true;return t})();ctx.wait(t.ready.catch(e=>console.warn(path,e)));return t};
+    t.ready=(async()=>{const b=await createImageBitmap(await ctx.blob(path),{colorSpaceConversion:'none',premultiplyAlpha:'none',imageOrientation:flipY?'flipY':'from-image'});t.image=b;t.needsUpdate=true;return slim(t)})();ctx.wait(t.ready.catch(e=>console.warn(path,e)));return t};
   // ---------- floating origin: things that stand still live in a group that remembers its place in the world
   const anchors=new Set();ctx.anchor=(X,Z,parent=scene)=>{const g=new THREE.Group();g.userData.at=[X,Z];g.position.set(X-ctx.org.X,0,Z-ctx.org.Z);anchors.add(g);parent.add(g);return g};
   ctx.free=g=>{anchors.delete(g);g.removeFromParent();g.traverse(o=>{if(!o.userData.shared)o.geometry?.dispose()})};

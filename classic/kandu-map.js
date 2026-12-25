@@ -134,7 +134,7 @@ export function initMap(ctx) {
   $('mvSet').onclick = () => { if (!sel) return; dest = sel; onPick && onPick(sel); draw(); };
   $('mvFly').onclick = () => { if (!sel) return; dest = sel; onPick && onPick(sel); onFly && onFly(sel); close(); };
   addEventListener('resize', () => { if (!root.hidden) draw(); });
-  function open() { root.hidden = false; requestAnimationFrame(() => { const p = planePos(); v.cx = p.X; v.cy = p.Y; v.s = 0.03; draw(); }); }
+  function open() { root.hidden = false; if (picture) picture.wide = true; requestAnimationFrame(() => { const p = planePos(); v.cx = p.X; v.cy = p.Y; v.s = 0.03; draw(); }); }
   function close() { root.hidden = true; picture?.release(); }
   // mini map: north up, centred on the plane, about 12 km across
   const mx = mini.getContext('2d');

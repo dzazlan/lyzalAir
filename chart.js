@@ -1,6 +1,7 @@
 // The chart: streams the satellite tiles round the aircraft, keeps three wrapped textures filled with them (glsl/chart.js reads those), and answers questions about any place in JavaScript.
 import * as THREE from './lib/three.module.js';
-const N=2048,CELL=256,CN=N/CELL,TP=1024,LV=[{k:'t',mpp:10},{k:'m',mpp:40},{k:'o',mpp:160}].map(l=>({...l,S:l.mpp*TP,half:l.mpp*N/2,cell:l.mpp*CELL}));
+import {LEAN,single} from './lean.js';
+const N=LEAN.chart,CELL=256,CN=N/CELL,TP=1024,LV=[{k:'t',mpp:10},{k:'m',mpp:40},{k:'o',mpp:160}].map(l=>({...l,S:l.mpp*TP,half:l.mpp*N/2,cell:l.mpp*CELL}));
 const mod=(a,b)=>((a%b)+b)%b,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const landY=sd=>sd<=0?0:1.7*(1-Math.exp(-sd/11)),bedY=(sd,depth)=>-Math.min(Math.max(depth,0),Math.max(0,-sd)*.14+Math.max(0,-sd-12)*.6);
 
@@ -20,7 +21,7 @@ export async function chart(ctx){
       gl_FragColor=uGrey==1?vec4(g(p,1.),g(p,2.),g(p,3.),1.):vec4(texture(uT,vec2(p.x,clamp(p.y,.0005,.9995)*.25)).rgb,1.);}`});
   const quad=new THREE.Mesh(tri,mat),sc=new THREE.Scene();sc.add(quad);quad.frustumCulled=false;
   // ---------- tiles. the files stay as they came (some 100 KB each); a decoded one is 16 MB, so only a few are open at a time, and only until all of their squares are drawn. what questions need is kept as plain numbers (3 MB), for the few tiles near by
-  const tiles=new Map(),OPEN=()=>ctx.q.tier>1?6:3;let tick=0,live=0;
+  const tiles=new Map(),OPEN=()=>ctx.q.tier>1?6:LEAN.open;let tick=0,live=0;
   const get=(l,i,j)=>{const id=LV[l].k+i+'_'+j;let q=tiles.get(id);if(!q){q={id,l,i,j,used:0,blob:null,bmp:null,tex:null,num:null,bad:false,dec:null,cnt:null};tiles.set(id,q);q.got=ctx.blob(`data/${LV[l].k}/${i}_${j}.webp`).then(b=>{q.blob=b},e=>{console.warn('tile',id,e);q.bad=true})}q.used=++tick;return q};
   const RAW={colorSpaceConversion:'none',premultiplyAlpha:'none'},SH=512,SN=4*TP/SH;   // a tile goes to the graphics card in strips, one a picture: 16 MB at once is a hitch one can see
   const decode=q=>q.dec??=(async()=>{live++;try{const b=await createImageBitmap(q.blob,RAW),s=[];for(let k=0;k<SN;k++)s.push(await createImageBitmap(b,0,k*SH,TP,SH,RAW));b.close?.();q.up=0;q.bmp=s}catch(e){q.bad=true;live--}})();
@@ -28,8 +29,9 @@ export async function chart(ctx){
   const send=(q,all)=>{if(!q.tex){const t=q.tex=new THREE.DataTexture(null,TP,TP*4);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.colorSpace=THREE.NoColorSpace;t.source.dataReady=false;t.needsUpdate=true;R.initTexture(t)}
     R.state.bindTexture(gl.TEXTURE_2D,R.properties.get(q.tex).__webglTexture);R.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);R.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);R.state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);R.state.pixelStorei(gl.UNPACK_ALIGNMENT,4);
     do{const b=q.bmp[q.up];gl.texSubImage2D(gl.TEXTURE_2D,0,0,q.up*SH,gl.RGBA,gl.UNSIGNED_BYTE,b);b.close?.();q.up++}while(all&&q.up<SN)};
-  const count=q=>q.cnt??=(async()=>{await q.got;if(q.bad)return;const b=await createImageBitmap(q.blob,0,TP,TP,TP*3,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(TP,TP*3):Object.assign(document.createElement('canvas'),{width:TP,height:TP*3}),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close?.();const o=new Uint8Array(TP*TP*3);
-    for(let r=0,k=0;r<TP*3;r+=128){const d=x.getImageData(0,r,TP,128).data;for(let i=0;i<d.length;i+=4,k++)o[k]=d[i]*.299+d[i+1]*.587+d[i+2]*.114+.5;await new Promise(f=>setTimeout(f))}q.num=o})().catch(e=>{console.warn('tile',q.id,e);q.cnt=null});
+  const count=q=>q.cnt??=(async()=>{await q.got;if(q.bad)return;await single(async()=>{const b=await createImageBitmap(q.blob,0,TP,TP,TP*3,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(TP,TP*3):Object.assign(document.createElement('canvas'),{width:TP,height:TP*3}),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close?.();const o=new Uint8Array(TP*TP*1.5),H=TP/2;   // distance to the shore in full, depth and plants at half the size
+    
+    for(let r=0,k=0;r<TP*3;r+=128){const d=x.getImageData(0,r,TP,128).data;for(let i=0;i<d.length;i+=4,k++){const v=d[i]*.299+d[i+1]*.587+d[i+2]*.114+.5;if(k<TP*TP)o[k]=v;else{const x=k%TP,y=(k/TP|0)%TP;if(!(x&1||y&1))o[TP*TP+(k<TP*TP*2?0:H*H)+(y>>1)*H+(x>>1)]=v}}await new Promise(f=>setTimeout(f))}c.width=c.height=0;q.num=o})})().catch(e=>{console.warn('tile',q.id,e);q.cnt=null});
   const tidy=()=>{const n=[...tiles.values()].filter(q=>q.num).sort((a,b)=>b.used-a.used);n.slice(ctx.q.tier>1?20:12).forEach(q=>{q.num=q.cnt=null});if(tiles.size>90)[...tiles.values()].filter(q=>q.blob&&!q.bmp&&!q.dec&&!q.num&&!q.cnt).sort((a,b)=>a.used-b.used).slice(0,tiles.size-70).forEach(q=>tiles.delete(q.id))};
   // ---------- which square of the world lies in each square of the textures
   const cells=LV.map(()=>Array.from({length:CN*CN},()=>({i:NaN,j:NaN,full:false})));
@@ -59,7 +61,7 @@ export async function chart(ctx){
   const place=()=>LV.forEach((L,l)=>{const w=L.mpp*N;if(!L.win)return;U.uChW.value[l].set(L.win[0]-ctx.org.X,L.win[1]-ctx.org.Z,L.half,1/w);U.uChO.value[l].set(mod(ctx.org.X,w),mod(ctx.org.Z,w),0,0)});
   // ---------- questions. at() answers at once from what is there (finest level first), or says open sea. need() fetches the fine tiles round a place first
   const read=(l,X,Z,o)=>{const L=LV[l],fx=X/L.mpp-.5,fz=Z/L.mpp-.5,x0=Math.floor(fx),z0=Math.floor(fz),a=fx-x0,b=fz-z0;let sd=0,de=0,ve=0;
-    for(let k=0;k<4;k++){const px=x0+(k&1),pz=z0+(k>>1),i=Math.floor(px/TP),j=Math.floor(pz/TP),w=(k&1?a:1-a)*(k>>1?b:1-b);if(!w)continue;if(!have[l].has(i+'_'+j)){sd+=0*w;de+=255*w;continue}const q=tiles.get(L.k+i+'_'+j);if(!q?.num){if(q)count(q);return false}q.used=++tick;const n=q.num,m=(pz-j*TP)*TP+px-i*TP;sd+=n[m]*w;de+=n[m+TP*TP]*w;ve+=n[m+2*TP*TP]*w}
+    for(let k=0;k<4;k++){const px=x0+(k&1),pz=z0+(k>>1),i=Math.floor(px/TP),j=Math.floor(pz/TP),w=(k&1?a:1-a)*(k>>1?b:1-b);if(!w)continue;if(!have[l].has(i+'_'+j)){sd+=0*w;de+=255*w;continue}const q=tiles.get(L.k+i+'_'+j);if(!q?.num){if(q)count(q);return false}q.used=++tick;const n=q.num,m=(pz-j*TP)*TP+px-i*TP;const h=TP*TP+((pz-j*TP)>>1)*(TP/2)+((px-i*TP)>>1);sd+=n[m]*w;de+=n[h]*w;ve+=n[h+TP*TP/4]*w}
     o.sd=(sd-128)*[.8,3.2,12.8][l];de/=255;o.depth=de*de*40;const land=o.sd>0;o.veg=land?ve/255:0;o.surf=land?0:ve/255;o.lvl=l;o.y=land?landY(o.sd):bedY(o.sd,o.depth);return true};
   const at=(X,Z,o={})=>{for(let l=0;l<3;l++)if(read(l,X,Z,o))return o;o.sd=-100;o.depth=40;o.veg=o.surf=0;o.y=-40;o.lvl=3;return o};
   const need=async(X,Z,r=600,l=0)=>{const S=LV[l].S,w=[];for(let j=Math.floor((Z-r)/S);j<=Math.floor((Z+r)/S);j++)for(let i=Math.floor((X-r)/S);i<=Math.floor((X+r)/S);i++)if(have[l].has(i+'_'+j))w.push(count(get(l,i,j)));await Promise.all(w)};

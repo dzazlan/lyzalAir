@@ -15,7 +15,9 @@ export async function createDriveWorld({ctx,THREE,datum}){
  const meshes=(X,Z)=>{const now=performance.now();if(Math.hypot(X-at[0],Z-at[1])<25&&now-when<4000)return list;at=[X,Z];when=now;list=[];const x=X-ctx.org.X,z=Z-ctx.org.Z;
   const hall=ctx.m.velana?.hall,add=o=>{if(!o?.isMesh||o.isInstancedMesh||o===hall||!o.geometry.attributes.position)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);if(Math.hypot(c.x-x,c.z-z)>g.boundingSphere.radius+40)return;list.push(o);};
   if(own(X,Z))for(const s of ctx.m.velana.show||[])add(s[0]);for(const o of ctx.m.isles?.decks?.(X,Z)||[])add(o);return list;};
- const tree=g=>{if(!g.boundsTree){if((g.index?.count||0)<900)return;g.computeBoundsTree({indirect:true});}};
+ // asked for with corners and faces only: the rest of a shape is on the graphics card alone
+ const probe=new T.Mesh();probe.matrixAutoUpdate=false;const bare=o=>{const g=o.geometry;let b=g.userData.bare;if(!b){b=g.userData.bare=new T.BufferGeometry();b.setAttribute('position',g.attributes.position);b.setIndex(g.index);b.boundingSphere=g.boundingSphere;if((g.index?.count||0)>=900)b.computeBoundsTree({indirect:true});}
+  probe.geometry=b;probe.material=o.material;probe.matrixWorld.copy(o.matrixWorld);return probe;};
  const K=(x,z)=>[x+datum.X,z+datum.Z];
  const api={
   own:(x,z)=>own(...K(x,z)),
@@ -23,7 +25,7 @@ export async function createDriveWorld({ctx,THREE,datum}){
   surface(x,z,y,step=.6){const [X,Z]=K(x,z),Y=y+datum.Y;let best=-1e9,kind='';ctx.chart.at(X,Z,ch);
    if(ch.lvl<3&&ch.sd>0){best=ch.y+bump(X,Z)*.7*soft(4,18,ch.sd);kind='Terrain';}
    ray.set(from.set(X-ctx.org.X,Y+step,Z-ctx.org.Z),down);ray.far=60;
-   for(const o of meshes(X,Z)){tree(o.geometry);const h=ray.intersectObject(o,false)[0];if(h&&h.point.y>best){best=h.point.y;kind='Paved';}}
+   for(const o of meshes(X,Z)){const h=ray.intersectObject(bare(o),false)[0];if(h&&h.point.y>best){best=h.point.y;kind='Paved';}}
    return best<-1e8||best<.12&&ch.sd<=0?{y:-datum.Y,water:true}:{y:best-datum.Y,water:false,surface:kind};},
   /** Is there a wall at this point? */
   solid(x,z,y){const [X,Z]=K(x,z),Y=y+datum.Y;

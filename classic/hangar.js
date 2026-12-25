@@ -1,6 +1,6 @@
 ﻿import {fleetLabel} from './fleet-custom.js?v=6.2.0';
 import * as T from './lib/three.module.min.js';
-export function openHangar(fleet,selected){
+export function openHangar(fleet,selected,{all={},ensure=null}={}){
  const dialog=document.createElement('dialog');
  dialog.id='hangar';
  dialog.innerHTML=`<style>
@@ -17,7 +17,7 @@ export function openHangar(fleet,selected){
  <footer><small>Drag to look around &nbsp; / &nbsp; Scroll to zoom</small><button>Exterior</button><button>Flight deck</button><button>Cabin</button></footer>`;
  document.body.append(dialog);
  const start=document.getElementById('start'),select=dialog.querySelector('select');
- for(const [id,p] of Object.entries(fleet))select.add(new Option(fleetLabel(p.spec),id));
+ for(const id of ensure?new Set([...Object.keys(all),...Object.keys(fleet)]):Object.keys(fleet))select.add(new Option(fleetLabel(fleet[id]?.spec||all[id]),id));
  select.value=fleet[selected]?selected:Object.keys(fleet)[0];
  const stage=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.025,500);
  stage.background=new T.Color(0x7da6bc);
@@ -28,14 +28,16 @@ export function openHangar(fleet,selected){
  const shadow=new T.Mesh(new T.CircleGeometry(1,64),new T.MeshBasicMaterial({color:0x13283c,opacity:.22,transparent:true}));
  shadow.rotation.x=-Math.PI/2;stage.add(shadow);
  const group=new T.Group();stage.add(group);
+ let aside=null;const size=new T.Vector2(),sheet=new T.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}),flat=new T.Scene(),flatCam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),sheet);quad.frustumCulled=false;flat.add(quad);
  let P,mode=0,yaw,pitch,zoom,drag,dirty=true;
  const buttons=[...dialog.querySelectorAll('footer button')];
  function reset(i){
   mode=i;yaw=i===0?.91:0;pitch=i===0?.24:i===1?-.28:-.105;zoom=1;dirty=true;
   buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===mode)));
  }
- function change(){
-  group.clear();P=fleet[select.value];P.root.updateMatrixWorld(true);
+ async function change(){
+  const id=select.value;if(!fleet[id]&&ensure){group.clear();select.disabled=true;try{await ensure(id);}finally{select.disabled=false;}if(!fleet[id]||!dialog.isConnected)return;}
+  group.clear();P=fleet[id];P.root.updateMatrixWorld(true);
   const inv=P.root.matrixWorld.clone().invert();
   P.root.traverse(m=>{
     if(!m.isMesh||m===P.stairs||m===P.stairs?.userData.rail)return;
@@ -55,7 +57,7 @@ export function openHangar(fleet,selected){
  dialog.querySelector('#exitHangar').onclick=()=>dialog.close();
  dialog.onclose=()=>{
   start.style.visibility='';dialog.remove();
-  for(const o of [floor,shadow]){o.geometry.dispose();o.material.dispose()}
+  for(const o of [floor,shadow,quad]){o.geometry.dispose();o.material.dispose()}aside?.dispose();
  };
  change();start.style.visibility='hidden';dialog.showModal();
  return {draw(renderer){
@@ -84,6 +86,10 @@ export function openHangar(fleet,selected){
     }
     cam.rotation.set(pitch,Math.PI+yaw,0,'YXZ');
    }
-   cam.updateProjectionMatrix();renderer.render(stage,cam);return true;
+   cam.updateProjectionMatrix();{ // the screen itself keeps no depth here, so the picture is made aside and then laid on it
+    const d=renderer.getDrawingBufferSize(size),old=renderer.getRenderTarget();
+    if(!aside){aside=new T.WebGLRenderTarget(d.x,d.y,{type:T.HalfFloatType,samples:2});sheet.uniforms.t.value=aside.texture;}else if(aside.width!==d.x||aside.height!==d.y)aside.setSize(d.x,d.y);
+    renderer.setRenderTarget(aside);renderer.clear();renderer.render(stage,cam);renderer.setRenderTarget(null);renderer.render(flat,flatCam);renderer.setRenderTarget(old);
+  }return true;
  }};
 }

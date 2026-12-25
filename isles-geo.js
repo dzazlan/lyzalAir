@@ -1,4 +1,5 @@
 // Tools of the ISLES module: a builder for geometry made in code, instanced pools with level of detail in the vertex shader, and the two materials everything on the islands is made of.
+import {LEAN,slim} from './lean.js';
 import * as THREE from './lib/three.module.js';
 export const TAU=Math.PI*2,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 export const rng=s=>()=>(s=Math.imul(s^s>>>15,1|s),s^=s+Math.imul(s^s>>>7,61|s),((s^s>>>14)>>>0)/4294967296);
@@ -65,8 +66,8 @@ export class Pool{   // one mesh, drawn as often as its list is long. stride in 
 }
 
 // ---------- pictures as layers of one texture: a strip of squares, one below the other
-export async function layers(ctx,path,n,srgb){const b=await createImageBitmap(await ctx.blob(path),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),w=b.width,c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,w*n):Object.assign(document.createElement('canvas'),{width:w,height:w*n}),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close?.();
-  const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,w,w*n).data.buffer),w,w,n);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,ctx.renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t}
+export async function layers(ctx,path,n,srgb){const b=await createImageBitmap(await ctx.blob(path),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),w=!srgb&&LEAN.coarse?b.width/2:b.width,c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,w*n):Object.assign(document.createElement('canvas'),{width:w,height:w*n}),x=c.getContext('2d',{willReadFrequently:true});if(w===b.width)x.drawImage(b,0,0);else for(let i=0;i<n;i++)x.drawImage(b,0,i*b.width,b.width,b.width,0,i*w,w,w);b.close?.();
+  const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,w,w*n).data.buffer),w,w,n);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,ctx.renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;c.width=c.height=0;return slim(t)}
 
 // ---------- the solid material. inst: 'build' = parts iP (x,z,y,slot) iQ (yaw,sx,sy,sz) iC (wall colour, roof colour, seed, metres from the origin of the model down to the bed); 'none' = plain mesh with the same vertex attributes
 export const unpack=/*glsl*/`vec3 unpk(float c){return vec3(floor(c/65536.),mod(floor(c/256.),256.),mod(c,256.))/255.;}`;

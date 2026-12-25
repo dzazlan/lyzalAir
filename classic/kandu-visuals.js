@@ -1,6 +1,7 @@
 // Visual-only adapter for the authorised Kandu assets already in this repository.
 // No Kandu controller, audio, UI, simulation loop, or renderer is imported.
 import {file} from '../pack.js';
+import {slim} from '../lean.js';
 const BASE=new URL('../',import.meta.url).href, textures=new Map();
 export function packedTexture(T,path,{repeat=false,color=true,max=512}={}){
  const key=path+':'+repeat+':'+color+':'+max;
@@ -14,7 +15,7 @@ export function packedTexture(T,path,{repeat=false,color=true,max=512}={}){
     cv.width=Math.max(1,Math.round(img.width*f));cv.height=Math.max(1,Math.round(img.height*f));
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
     const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=repeat?T.RepeatWrapping:T.ClampToEdgeWrapping;
-    if(color)t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;t.needsUpdate=true;return t;
+    if(color)t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;t.needsUpdate=true;return slim(t);
   }finally{URL.revokeObjectURL(url);}
  })();
  textures.set(key,result);result.catch(()=>textures.delete(key));return result;

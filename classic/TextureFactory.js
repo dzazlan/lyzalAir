@@ -3,6 +3,8 @@
 // The models have no texture coordinates, so worldMapped() projects the textures in world space:
 // ground from above, walls from the side. That keeps the existing models and coordinates untouched.
 
+import { slim } from '../lean.js';
+
 export function createTextureFactory(THREE, renderer) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const cache = new Map();
@@ -34,7 +36,7 @@ export function createTextureFactory(THREE, renderer) {
       ir.data[i] = ir.data[i + 1] = ir.data[i + 2] = ro * 255; ir.data[i + 3] = 255;
     }
     cc.getContext('2d').putImageData(ic, 0, 0); cb.getContext('2d').putImageData(ib, 0, 0); cr.getContext('2d').putImageData(ir, 0, 0);
-    const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return slim(t); };   // the canvas goes once the graphics card has it
     const set = { map: tex(cc, true), bump: tex(cb, false), rough: tex(cr, false) };
     cache.set(key, set); return set;
   }
@@ -59,7 +61,7 @@ export function createTextureFactory(THREE, renderer) {
           im.data[i]=im.data[i+1]=im.data[i+2]=Math.max(16,Math.min(239,128+(lum(i)-avg)*1.35));im.data[i+3]=255;
         }
         g.putImageData(im,0,0);
-        const bump=new THREE.CanvasTexture(c);bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.anisotropy=aniso;
+        const bump=slim(new THREE.CanvasTexture(c));bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.anisotropy=aniso;
         cache.set(key,{map,bump,rough:null,authored:true});
       }catch(e){pending?.then(t=>t.dispose()).catch(()=>{});console.warn('Fallback surface:',key,e.message);}finally{clearTimeout(timer);}
     }));return keys.filter(k=>cache.get(k)?.authored);
@@ -134,7 +136,7 @@ export function createTextureFactory(THREE, renderer) {
       const a = 0.04 + Math.random() * 0.1 * (1 - y / 2048);
       g.strokeStyle = `rgba(8,8,8,${a})`; g.lineWidth = 1.5 + Math.random() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 3, y + len); g.stroke();
     }
-    const t = new THREE.CanvasTexture(c); t.anisotropy = aniso; t.colorSpace = THREE.SRGBColorSpace; cache.set('skid', t); return t;
+    const t = new THREE.CanvasTexture(c); t.anisotropy = aniso; t.colorSpace = THREE.SRGBColorSpace; cache.set('skid', t); return slim(t);
   }
 
   // ---- project a texture set onto a material in world space (no UVs needed)

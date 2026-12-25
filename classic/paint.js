@@ -12,7 +12,7 @@ import {fleetLabel} from './fleet-custom.js?v=6.2.0';
 const W = 1024, HH = 256;
 const PALETTE = ['#ffffff', '#c9ced6', '#5b6470', '#111418', '#0a2c66', '#0a4aa3', '#1f86d6', '#38b7b4', '#0b8a5f', '#7ac943',
   '#ffd23f', '#ff8c1a', '#e8202a', '#c8174f', '#ff6fb1', '#7b3fbf', '#7a4a26'];
-const REG = { 'A330-200': '8Q-LZA', 'A320': '8Q-LZB', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
+const REG = { 'Kandu': '8Q-KDU', 'A330-200': '8Q-LZA', 'A320': '8Q-LZB', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
   'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB', 'C-130J': '8Q-LZK', 'C-295': '8Q-LZM', 'Do228-MPA': '8Q-CG1' };
 const PARTS = [   // [key, label, can be switched off]
   ['body', 'Body', false], ['belly', 'Belly', true], ['stripe', 'Stripe', true], ['stripe2', 'Thin stripe', true],
@@ -90,14 +90,14 @@ let fontsReady = null;
 async function compose(P, d, out, paintSrc) {
   if (!fontsReady) fontsReady = document.fonts ? Promise.all([document.fonts.load('40px Pacifico'), document.fonts.load('700 40px "Barlow Condensed"')]).catch(() => 0) : Promise.resolve();
   await Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]);
-  const c = out.getContext('2d'); const g = P.livInfo; const fh = g.fbot - g.ftop;
+  const c = out.getContext('2d'); const g = P.livInfo; const fh = g.fbot - g.ftop, low = g.low || 0, ts = low ? .72 : 1;
   c.clearRect(0, 0, W, 2 * HH);
   const fill = (col, path) => { if (!col) return; c.fillStyle = col; eachHalf(h => { c.beginPath(); path(h); c.fill(); }); };
   const rect = (u0, u1, v0, v1) => h => { const x0 = X(h, u0), x1 = X(h, u1); c.rect(Math.min(x0, x1), Yv(h, v0), Math.abs(x1 - x0), (v1 - v0) * HH); };
   // body and belly
   fill(d.body || '#ffffff', rect(0, 1, 0, 1));
   if (d.belly) fill(d.belly, h => {   // lower body, swept up a little at the nose
-    const vb = g.ftop + 0.6 * fh; c.moveTo(X(h, 0), Yv(h, vb + 0.12 * fh));
+    const vb = g.ftop + (0.6 + low) * fh; c.moveTo(X(h, 0), Yv(h, vb + 0.12 * fh));
     for (let k = 0; k <= 20; k++) { const u = k / 20; c.lineTo(X(h, u), Yv(h, vb + 0.12 * fh * Math.max(0, 1 - u / 0.12))); }
     c.lineTo(X(h, 1), Yv(h, 1)); c.lineTo(X(h, 0), Yv(h, 1)); c.closePath();
   });
@@ -110,26 +110,26 @@ async function compose(P, d, out, paintSrc) {
     for (let k = n; k >= 0; k--) { const u = 0.015 + k / n * 0.985; c.lineTo(X(h, u), Yv(h, vAt(u, b))); }
     c.closePath();
   });
-  if (d.stripe) band(d.stripe, 0.53, 0.60);
-  if (d.stripe2) band(d.stripe2, 0.625, 0.65);
+  if (d.stripe) band(d.stripe, 0.53 + low, 0.60 + low);
+  if (d.stripe2) band(d.stripe2, 0.625 + low, 0.65 + low);
   // tail fin colour: everything above the crown behind the fin's leading edge
-  if (d.tail) fill(d.tail, rect(g.finU - 0.02, 1.01, -0.01, g.ftop + 0.04 * fh));
+  if (d.tail && g.finU < 1) fill(d.tail, rect(g.finU - 0.02, 1.01, -0.01, g.ftop + 0.04 * fh));
   // the original Lyzal Air artwork
   if (d.preset === 'lyzal' && P.livBaseImg) c.drawImage(P.livBaseImg, 0, 0, W, 2 * HH);
   // emblem, title, small title, registration
-  if (d.emblem === 'heart') eachHalf(h => {
+  if (d.emblem === 'heart' && g.finU < 1) eachHalf(h => {
     const r = Math.min((g.ftop - g.finTop) * 0.3, (1 - g.finU) * 0.22) * HH;
     heartEmblem(c, X(h, g.finU + (1 - g.finU) * 0.55), Yv(h, g.finTop + (g.ftop - g.finTop) * 0.45), r, '#ffffff', d.tail || '#d7141f');
   });
   const text = (str, u, v, px, col, font) => { if (!str) return; c.fillStyle = col; c.font = font.replace('#', Math.round(px)); c.textAlign = 'center'; c.textBaseline = 'middle';
     eachHalf(h => { const maxW = W * 0.5; const w = c.measureText(str).width; c.save(); c.translate(X(h, u), Yv(h, v)); if (w > maxW) c.scale(maxW / w, 1); c.fillText(str, 0, 0); c.restore(); }); };
   const script = d.titleFont === 'bold' ? '700 #px "Barlow Condensed", Arial, sans-serif' : '#px Pacifico, "Brush Script MT", cursive';
-  text(d.title, 0.42, g.ftop + 0.3 * fh, fh * HH * (d.titleFont === 'bold' ? 0.3 : 0.34), d.titleColor || '#c8174f', script);
-  text(d.small, 0.16, g.ftop + 0.3 * fh, fh * HH * 0.17, '#0a2c66', '#px Pacifico, cursive');
-  if (d.preset !== 'lyzal' || d.reg) text(d.reg ?? REG[P.id] ?? '', Math.max(0.5, g.finU - 0.07), g.ftop + 0.42 * fh, fh * HH * 0.11, d.regColor || '#1a50a8', '700 #px Arial, sans-serif');
+  text(d.title, 0.42, g.ftop + (0.3 + low) * fh, ts * fh * HH * (d.titleFont === 'bold' ? 0.3 : 0.34), d.titleColor || '#c8174f', script);
+  text(d.small, 0.16, g.ftop + (0.3 + low) * fh, ts * fh * HH * 0.17, '#0a2c66', '#px Pacifico, cursive');
+  if (d.preset !== 'lyzal' || d.reg) text(d.reg ?? REG[P.id] ?? '', Math.max(0.5, g.finU - 0.07), g.ftop + (0.42 + low * .6) * fh, fh * HH * 0.11, d.regColor || '#1a50a8', '700 #px Arial, sans-serif');
   // pictures under the drawing
   const tailImg = await loadImg(d.tailImg);
-  if (tailImg) eachHalf(h => fitImg(c, tailImg, h, g.finU + (1 - g.finU) * 0.12, 0.985, g.finTop + 0.06 * (g.ftop - g.finTop), g.ftop - 0.02, false));
+  if (tailImg && g.finU < 1) eachHalf(h => fitImg(c, tailImg, h, g.finU + (1 - g.finU) * 0.12, 0.985, g.finTop + 0.06 * (g.ftop - g.finTop), g.ftop - 0.02, false));
   const full = await loadImg(d.fullImg);
   if (full) { c.save(); c.globalAlpha = d.fullAlpha ?? 1; eachHalf(h => fitImg(c, full, h, 0, 1, 0, 1, true)); c.restore(); }
   // Photo extraction layers use the model's own silhouette; they stay editable
@@ -225,6 +225,7 @@ export function initPaint(ctx) {
     return (P.partMeshes[key] = out);
   }
   function applyParts(P, d) {
+    if (P.paintParts) return P.paintParts(d);
     for (const key of ['wings', 'hstab', 'engines']) {
       const col = d && d[key];
       for (const o of partMeshes(P, key)) {
@@ -237,6 +238,7 @@ export function initPaint(ctx) {
   async function apply(P, d) {
     if (!P.livU) return;
     if (!d) { P.livU.value = P.livTexOrig; applyParts(P, null); return; }
+    await P.paintReady?.();
     await compose(P, d, P.livCanvas || (texOf(P), P.livCanvas));
     const t = texOf(P); t.needsUpdate = true; P.livU.value = t; applyParts(P, d);
   }
@@ -318,6 +320,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
 #paint input[type=color]{width:42px;height:34px;border:0;background:none;padding:0}
 #paint input[type=text]{background:rgba(255,255,255,.12);border:0;border-radius:10px;color:#fff;font:600 18px inherit;height:42px;padding:0 10px;width:100%;box-sizing:border-box}
 #paint input[type=range]{width:100%;height:34px}
+#paint .part[hidden]{display:none!important}
 #paint .part{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:6px 0}
 #paint .part span{font:700 16px "Barlow Condensed",sans-serif}
 #paint .off{font-size:13px!important;min-height:30px!important;padding:0 8px!important}
@@ -447,8 +450,9 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   let sel = null, big = false;
   const ev = { s: 1, ox: 0, oy: 0 };   // big editor view: screen = tex * s + o
 
-  const cur = () => designs[P.id] || PRESETS.lyzal();
-  function ensure() { return designs[P.id] || (designs[P.id] = PRESETS.lyzal()); }
+  // the Kandu comes in its own white paint, all others in Lyzal Air colours
+  const own = () => P.modelId === 'Kandu', first = () => own() ? PRESETS.plain() : PRESETS.lyzal(), cur = () => designs[P.id] || first();
+  function ensure() { return designs[P.id] || (designs[P.id] = first()); }
   function edit(fn) {   // change the design of the current plane
     const d = ensure(); fn(d); dirty = true; refresh(); scheduleSave();
   }
@@ -465,7 +469,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   async function redraw() {
     if (!P) return;
     const target=P,d=designs[target.id];
-    if (d) { await compose(target,d,target.livCanvas || (texOf(target),target.livCanvas),paintLayer);if(P!==target||!planes[target.id])return;texOf(target).needsUpdate=true;target.livU.value=texOf(target);applyParts(target,d); }
+    if (d) { await compose(target,d,target.livCanvas || (texOf(target),target.livCanvas),paintLayer);if(P!==target||!target.prop&&!planes[target.id])return;texOf(target).needsUpdate=true;target.livU.value=texOf(target);applyParts(target,d); }
     else { target.livU.value=target.livTexOrig;applyParts(target,null); }
     drawPreview(); if (big) drawBig(); syncUI();
   }
@@ -474,7 +478,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     cx.clearRect(0, 0, W, HH);
     const tmp = drawPreview.tmp || (drawPreview.tmp = Object.assign(document.createElement('canvas'), { width: W, height: HH })); const t = tmp.getContext('2d');
     t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, HH);
-    const src = designs[P.id] ? P.livCanvas : (P.livBaseImg || null);
+    const src = designs[P.id] ? P.livCanvas : (P.modelId === 'Kandu' ? null : P.livBaseImg || null);
     t.fillStyle = '#ffffff'; t.fillRect(0, 0, W, HH);
     if (src) t.drawImage(src, 0, side * HH, W, HH, 0, 0, W, HH);
     t.globalCompositeOperation = 'destination-in'; t.drawImage(tpl, 0, 0);
@@ -552,13 +556,14 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   function syncUI() {
     const d = cur();
     $('pFleetStatus').textContent=Object.values(planes).filter(p=>p.spec.owned).length+' / '+(ctx.fleetLimit||0)+' extra aircraft · '+P.spec.stand;
+    $('pDuplicateAircraft').hidden=!!P.prop;for(const k of ['tail','hstab','wings','engines']){const e=$('pc_'+k)?.closest('.part');if(e)e.hidden=!!P.prop;}$('pReset').textContent=P.modelId==='Kandu'?'Back to Kandu paint':'Back to Lyzal Air paint';
     $('pRemoveAircraft').hidden=!P.spec.owned;
     $('pAiOptions').hidden=$('pAiNote').hidden=!aiTrafficAllowed(P.modelId||P.spec.model||P.id);
     root.querySelectorAll('#pPlanes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === P.id));
     root.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.side === side));
     root.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
     root.querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', (d.titleFont || 'script') === b.dataset.font));
-    root.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', designs[P.id] ? d.preset === b.dataset.p && !d.custom : b.dataset.p === 'lyzal'));
+    root.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', designs[P.id] ? d.preset === b.dataset.p && !d.custom : !own() && b.dataset.p === 'lyzal'));
     $('pBoth').setAttribute('aria-pressed', both); $('pSpin').setAttribute('aria-pressed', spin);
     for (const [k] of PARTS) markSw('pc_' + k, d[k] || (k === 'body' ? '#ffffff' : null));
     root.querySelectorAll('[data-off]').forEach(b => b.setAttribute('aria-pressed', !d[b.dataset.off]));
@@ -596,13 +601,13 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   }
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => edit(d => { d[b.dataset.off] = null; d.custom = true; }));
   function aircraftButtons(){
-    $('pPlanes').replaceChildren(...Object.values(planes).filter(p=>p.livU).concat(ctx.ensure?Object.keys(FLEET).filter(id=>!planes[id]&&id!=='Kandu').map(id=>({id,spec:FLEET[id]})):[]).map(p=>{
+    $('pPlanes').replaceChildren(...Object.values(planes).filter(p=>p.livU).concat(ctx.ensure?Object.keys(FLEET).filter(id=>!planes[id]).map(id=>({id,spec:FLEET[id]})):[]).concat(ctx.van?.()||[]).map(p=>{
       const b=document.createElement('button');b.dataset.id=p.id;b.textContent=fleetLabel(p.spec).replace('Airbus ','').replace(' floatplane','');return b;
     }));
   }
   $('pPlanes').onclick = async e => { const b = e.target.closest('[data-id]'); if (b&&!fleetBusy) { if (dirty) await save(); await select(planes[b.dataset.id] || await ctx.ensure?.(b.dataset.id)); } };
   async function addFleetAircraft(copy=false){
-    if(fleetBusy||!ctx.spawnAircraft||!P)return;
+    if(fleetBusy||!ctx.spawnAircraft||!P||copy&&P.prop)return;
     fleetBusy=true;$('pFleetBusy').hidden=false;root.querySelector('.pp').inert=true;
     try{
       if(dirty)await save();
@@ -615,7 +620,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
         designs[created.id]=design||PRESETS.lyzal();
         await DB.set('d_'+created.id,designs[created.id]);await apply(created,designs[created.id]);
       }else await restorePlane(created);
-      await select(created);toast(fleetLabel(created.spec)+' parked at '+created.spec.stand,2400);
+      await select(created);toast(fleetLabel(created.spec)+(created.spec.fixedFloat?' tied up in the seaplane lagoon':' parked at '+created.spec.stand),2400);
     }catch(e){toast(e.message||'Could not add aircraft',3200);}
     finally{fleetBusy=false;$('pFleetBusy').hidden=true;root.querySelector('.pp').inert=false;}
   }
@@ -634,7 +639,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   };
   $('pPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return;
     pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null;
-    if (b.dataset.p === 'lyzal' && !P.spec.livery) { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
+    if (b.dataset.p === 'lyzal' && !P.spec.livery && !own()) { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
     designs[P.id] = PRESETS[b.dataset.p](); dirty = true; refresh(); scheduleSave(); };
   root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = +b.dataset.side; sel = null; refresh(); });
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; if (tool !== 'move') sel = null; syncUI(); drawBig();
@@ -833,9 +838,9 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   eCan.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
 
   async function select(p) {
-    if(!p?.livU)return;P = p;const model=p.modelId||p.spec.model||p.id;if((ctx.fleetModels||FLEET)[model])$('pFleetModel').value=model;aircraftButtons();undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
+    if(!p?.livU)return;await p.paintReady?.().catch(()=>{});P = p;const model=p.modelId||p.spec.model||p.id;if((ctx.fleetModels||FLEET)[model])$('pFleetModel').value=model;aircraftButtons();undo.length = 0; sel = null; pl.clearRect(0, 0, W, 2 * HH);
     const d = designs[P.id]; const im = d && await loadImg(d.paint);if(P!==p)return; if (im) pl.drawImage(im, 0, 0, W, 2 * HH);
-    view.dist = P.spec.span * 1.6; view.pitch = 0.22; dirty = false; $('pSaved').textContent = '';
+    view.dist = P.spec.span * (P.prop ? 1.35 : 1.6); view.pitch = 0.22; dirty = false; $('pSaved').textContent = '';
     await redraw();
   }
 
@@ -856,6 +861,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
   }
   async function close() {
     if (!open) return; if (big) closeBig(); if (dirty) await save(); open = false; root.hidden = true; document.body.classList.remove('painting');
+    for (const k of ['tmp', 'ol']) if (drawPreview[k]) { drawPreview[k].width = 0; drawPreview[k] = null; } eCan.width = 1; drawPreview.skin = drawPreview.outline = null; for (const p of [P, ...Object.values(planes)]) p.livTpl = null;
     ctx.camera.clearViewOffset(); ctx.camera.updateProjectionMatrix(); view.mode = prevMode; view.yaw = 0; view.pitch = prevMode === 'chase' ? 0.15 : 0;
     ctx.onClose && ctx.onClose();
   }
@@ -892,6 +898,7 @@ body.painting>*:not(#c):not(#paint):not(#toast):not(script):not(style){visibilit
     if(!d&&p.spec.livery)d=PRESETS[p.spec.livery]();
     designs[p.id]=d||null;if(d)await apply(p,d);
   }
-  async function restoreAll(){for(const p of Object.values(planes))await restorePlane(p);}
-  return { open: openShop, close, camera, restoreAll, restorePlane, aiTexture, get isOpen() { return open; }, get plane() { return P; }, designs, openBig, openText, openPic, get sel() { return sel; }, ev };
+  async function restoreAll(){for(const p of Object.values(planes))await restorePlane(p);await restoreVan();}
+  async function restoreVan(){const p=ctx.van?.();if(p&&await DB.get('d_'+p.id))await restorePlane(p);}
+  return { open: openShop, close, camera, restoreAll, restorePlane, restoreVan, aiTexture, get isOpen() { return open; }, get plane() { return P; }, designs, openBig, openText, openPic, get sel() { return sel; }, ev };
 }

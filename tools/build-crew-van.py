@@ -86,6 +86,9 @@ for t in np.argsort(depth):
     base[a[1]:c[1],a[0]:c[0]][g]=pat[g];have[a[1]:c[1],a[0]:c[0]][g]=1
 lum=base.mean(2,keepdims=True)/.80;sat=(base.max(2)-base.min(2))[...,None];col=np.clip(liv*np.clip(lum,0,1.12),0,1);dark=(lum<.45);col=np.where(dark,base,col)
 Image.fromarray((np.clip(col,0,1)*255).astype(np.uint8)).save('/tmp/van.png')
+sh8=np.where(dark,np.clip(base.mean(2,keepdims=True),0,1)*.9,np.clip(lum,0,1.12)/1.12)[...,0]
+Image.fromarray((np.clip(sh8,0,1)*255).astype(np.uint8)).resize((768,1152),Image.LANCZOS).save('van-shade.webp',quality=82)
+both=np.vstack([liv[0:side],liv[side:2*side]]);Image.fromarray((np.clip(both[:,6:int((x1-x0)*S)+6],0,1)*255).astype(np.uint8)).resize((1024,512),Image.LANCZOS).save('van-side.webp',quality=88)
 b2=io.BytesIO();Image.fromarray((np.clip(col,0,1)*255).astype(np.uint8)).save(b2,'JPEG',quality=86,subsampling=0);print('livery kB',len(b2.getvalue())//1024)
 # ---------- write: nose +z, one metre is one metre, wheels as separate parts
 K=4.695/(x1-x0);R=lambda p:np.stack([-p[:,2]*K if False else p[:,2]*-K,p[:,1]*K,p[:,0]*K],-1);RN=lambda p:np.stack([-p[:,2],p[:,1],p[:,0]],-1)

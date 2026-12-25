@@ -1,10 +1,10 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-preview-core.js?v=9.8.0';
-import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.8.0';
-import {createDriveWorld} from './drive-world.js?v=9.8.0';
+import {core} from '../kandu-preview-core.js?v=9.9.0';
+import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.9.0';
+import {createDriveWorld} from './drive-world.js?v=9.9.0';
 import {atlas} from '../ui-map.js';
-import {createSceneLight} from './kandu-light.js?v=9.8.0';
+import {createSceneLight} from './kandu-light.js?v=9.9.0';
 const cap=(v,a,b)=>Math.min(b,Math.max(a,v));
 export async function createKanduRenderer(canvas,LOAD=null){
  LOAD?.stage('Starting the graphics',.01,.04);await LOAD?.breathe();

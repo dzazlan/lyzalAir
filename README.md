@@ -44,6 +44,12 @@ The original Kandu credits remain in `data/credits.json`.
 - Seaplanes start on the water at the dock (the hidden old apron lay over the lagoon) and no longer inside the parked Kandu.
 - The hangar shows whole planes again.
 
+## 9.9.0
+
+- Paint shop: the Kandu seaplane and the crew vans (one paint for all vans) can be painted, written on and given pictures like every other plane (`classic/extra-paint.js`). Their own seams and shading show through. Without a design they look as before. Next to a van: "Paint the crew vans".
+- Extra Kandu seaplanes can be added to the fleet; they tie up in the seaplane lagoon (`mooring` in `index.html`).
+- Memory: the canvases behind the airport ground and wall textures, and the scratch pictures of the paint shop, are freed once they are not needed.
+
 ## 9.8.0
 
 - Boats: any dhoni, speedboat, ferry, safari, fishing or cargo boat at a pier can be driven (`classic/boats.js`), with the controls of the cars. Start menu: "By boat".

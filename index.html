@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v9.5.1</title>
+<title>Lyzal Air Flight Sim · v9.6.0</title>
 <base href="./classic/">
 <!-- Preview only: every classic module and loader shares the Kandu runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -187,6 +187,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #ap b{font:700 22px "Barlow Condensed";min-width:58px;display:inline-block;text-align:center}
 #ap button{width:46px;height:46px;border-radius:12px;background:#0b5f66;font:700 24px "Barlow Condensed"}
 #btns button.ap{background:#2aa36b}
+#ap.auto .g{display:none}
+#ap button.on{background:#2aa36b}
+#ap button#apFF.on{background:#d9822b}
 @media (max-width:1000px){#act,#ap{max-width:calc(100vw - 40px);bottom:300px}}
 </style>
 <div id="act" class="ctl" hidden></div>
@@ -196,14 +199,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <div class="g"><button data-ap="spd,-10">&minus;</button><span><small>Speed kt</small><b id="apSpd">0</b></span><button data-ap="spd,10">+</button></div>
   <div class="g"><button data-ap="vs,-500">&minus;</button><span><small>Climb rate</small><b id="apVs">1500</b></span><button data-ap="vs,500">+</button></div>
   <button id="apNav" style="width:auto;padding:0 12px;font-size:18px">FLY TO</button>
-  <button id="apApp" style="width:auto;padding:0 12px;font-size:18px">APP: LAND</button>
-  <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">HDG ALT SPD</span>
+  <button id="apApp" style="width:auto;padding:0 12px;font-size:18px">LAND NOW</button>
+  <button id="apFF" style="width:auto;padding:0 12px;font-size:18px" aria-label="Fast forward">&#9654;&#9654; FAST FORWARD</button>
+  <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">Holding</span>
 </div>
-<link rel="stylesheet" href="menu.css?v=9.5.1">
+<link rel="stylesheet" href="menu.css?v=9.6.0">
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.5.1</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v9.6.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -271,7 +275,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2>Plane lights</h2>
     <div class="chips" id="lightChips"><button data-light="nav">Navigation</button><button data-light="beacon">Beacon</button><button data-light="strobe">Strobes</button><button data-light="landing">Landing light</button></div>
     <h2>How to fly</h2>
-    <p>Push the throttle up, keep straight with the stick, and at take-off speed pull the stick down to lift the nose. Tap GEAR after take-off. To land: FLAPS down, slow down, touch down gently, then hold BRAKE and tap REVERSE. Drag on the screen to look around, pinch to zoom, and tap CAMERA to switch views. Stop the plane and tap GET OUT to walk. In the air, tap AUTOPILOT and the plane flies itself: change its heading, height and speed with the + and &minus; buttons. Moving the stick switches the autopilot off.</p>
+    <p>Push the throttle up, keep straight with the stick, and at take-off speed pull the stick down to lift the nose. Tap GEAR after take-off. Tap AUTO PILOT, then FLY TO: the plane flies there and lands by itself, and FAST FORWARD shortens the trip. To land by hand: FLAPS down, slow down, touch down gently, then hold BRAKE and tap REVERSE. Drag on the screen to look around, pinch to zoom, and tap CAMERA to switch views. Stop the plane and tap GET OUT to walk. In the air, tap AUTOPILOT and the plane flies itself: change its heading, height and speed with the + and &minus; buttons. Moving the stick switches the autopilot off.</p>
     <h2>Exploring on foot</h2>
     <p>Walk with the stick and look around by dragging the screen. Go close to a door and tap OPEN. The big planes have stairs. Look at a seat and tap SIT. In a pilot seat, tap FLY to take off in that plane.</p>
   </div>
@@ -284,7 +288,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script src="menu-update.js?v=9.5.1"></script>
+<script src="menu-update.js?v=9.6.0"></script>
 <script src="engine_audio.js?v=8.0.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
@@ -318,19 +322,20 @@ import { initPaint } from './paint.js?v=6.2.1';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
-import { initMap } from './kandu-map.js?v=9.5.1';
-import { SteadyBudget } from './steady.js?v=9.5.1';
-import { createLoading } from './loading.js?v=9.5.1';
-import { createCabinWalk } from './cabin-walk.js?v=9.5.1';
-import { createKanduRenderer } from './kandu-render.js?v=9.5.1';
-import { initMissions } from './kandu-missions.js?v=9.5.1';
+import { initMap } from './kandu-map.js?v=9.6.0';
+import { SteadyBudget } from './steady.js?v=9.6.0';
+import { createLoading } from './loading.js?v=9.6.0';
+import { createDriver } from './drive-world.js?v=9.6.0';
+import { createCabinWalk } from './cabin-walk.js?v=9.6.0';
+import { createKanduRenderer } from './kandu-render.js?v=9.6.0';
+import { initMissions } from './kandu-missions.js?v=9.6.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './traffic.js?v=9.1.1';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=9.1.1';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.1';
-import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.5.1';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=9.6.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
@@ -343,6 +348,7 @@ import { correctAirframe } from './airframe-shape.js?v=4.2.1';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads } from './damage.js?v=6.6.0';
 import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=7.0.0';
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
+import { planLanding, follow, guide } from './autoland.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
 import { createCrashCard } from './crash-card.js?v=8.1.0';
 window.__lzBoot = true;
@@ -392,7 +398,7 @@ const EXTRA_FLEET_LIMIT=TOUCH?4:8;
 performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window.__LOAD=LOAD;
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register(new URL('../sw.js',document.baseURI)).catch(()=>{});
 // the planes travel while the world is being built, so they need not be waited for one after the other
-if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
+if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
 let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
 const renderer=kandu.renderer;
 window.__KANDU_GRAPHICS=kandu;   // iPads: a little softer, much lighter on memory
@@ -414,7 +420,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportPreviewError(stage,e){
- const diagnostic='v9.5.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v9.6.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalPreviewLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -872,7 +878,10 @@ function roofUnits() {   // air-conditioning units and vents on the flat roofs
 }
 const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
 const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
-function groundAt(x, z, fromY = 400) {
+// Velana is drawn 24 cm above the simulator's old, hidden ground: wheels, stairs and vehicles have to stand on what is seen.
+const DECK = .24;
+function groundAt(x, z, fromY = 400) { const g = groundAt0(x, z, fromY); if (g && !g.water && g.y < DECK && g.y > -1.5 && kandu.world?.own(x, z)) g.y = DECK; return g; }
+function groundAt0(x, z, fromY = 400) {
   if(highland&&Math.abs(x-HIGHLAND.x)<=HIGHLAND.radius&&Math.abs(z-HIGHLAND.z)<=HIGHLAND.radius)fromY=Math.max(fromY,1100);
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = fromY + 50;
   const h = ray.intersectObjects(GROUND_INDEX.at(x,z), false)[0];
@@ -1404,34 +1413,42 @@ function crash(msg) { if(st.crashed)return;crashInfo={msg,water:!!st.surfWater,s
  impactMotion.ditch=kind==='ditch';st.vel.set(0,0,0);view.mode='chase';view.yaw=0;view.pitch=.22;toast((kind==='ditch'?'Controlled ditching':msg) + '\nAircraft disabled. GET OUT to inspect or use MENU to restart.', 5000); }
 const WIND = new THREE.Vector3();
 let ILS = [];
-// APP: fly to a point 9 km out on the extended centreline, capture the localizer and then the 3-degree glide slope,
-// set gear and flaps, flare at 50 ft, throttles to idle, touch down and roll out on the centreline with autobrake.
+// Landing by itself (autoland.js): one path from here to the runway, flown down to a stop. Gear and flaps come along on the way.
+const landVref = () => { const hp = ac.spec.handling; return Math.max(ac.spec.vs0 * 1.3 / KT, hp.stall * 1.2); };
+function landEnds(name) {   // where this plane can touch down at that airport: runway ends, or lanes on the water for the floatplane
+  const a = AIRPORTS().find(a => a.name === name); if (!a) return [];
+  if (ac.spec.fixedFloat) { const near = (kandu.lanes?.() || []).filter(l => Math.hypot(l.X - a.X, l.Y - a.Y) < 9000).sort((p, q) => Math.hypot(p.X - a.X, p.Y - a.Y) - Math.hypot(q.X - a.X, q.Y - a.Y)).slice(0, 2);
+    return near.flatMap(l => [0, 180].map(t => { const hdg = (l.hdg + t) % 360, h = hdg * D2R, b = l.len * .5 - 180; return { name: l.name + ' water', hdg, aimX: l.X - Math.sin(h) * b, aimY: l.Y - Math.cos(h) * b, aimY3: WATER_Y, water: true }; })); }
+  const need = ac.spec.minRunway || MIN_RWY[ac.spec.model || ac.id] || 0;
+  return a.len >= need ? ILS.filter(l => l.name.startsWith(name + ' runway')) : [];
+}
+const landAlt = L => st.pos.y - (L.water ? ac.waterH : ac.gearH) - L.aimY3;
+function planApp(name) {
+  const ends = landEnds(name); if (!ends.length) return null;
+  const plan = planLanding({ X: st.pos.x, Y: -st.pos.z, trk: Math.atan2(st.vel.x, -st.vel.z), v: st.vel.length(), alt: landAlt(ends[0]), vref: landVref(), ends });
+  return plan && { name, plan, ils: plan.end, t: st.t || 0, mode: 'Flying there', gs: false };
+}
+const setFlaps = n => { if (st.flaps !== n) st.flaps = n; };
 function apApproach(dt) {
-  const A = st.app, L = A.ils, X = st.pos.x, Y = -st.pos.z, d = ilsDev(L, X, Y), crs = L.hdg * D2R;
-  const trk = Math.atan2(st.vel.x, -st.vel.z), hAbove = st.pos.y - ac.gearH - L.aimY3;
-  const align = Math.abs(Math.atan2(Math.sin(trk - crs), Math.cos(trk - crs)));
-  const out = { track: null, vs: null, alt: null, spd: null, retard: false, flare: false };
-  if (!A.loc) {
-    if (Math.abs(d.cross) < 2500 && d.along > 2500 && d.along < 30000 && align < 70 * D2R) { A.loc = true; toast('Localizer captured: lining up with ' + L.name, 2000); }
-    else {   // head for the intercept point and get down to about 1,800 ft
-      const ix = L.aimX - Math.sin(crs) * 9000, iy = L.aimY - Math.cos(crs) * 9000;
-      out.track = Math.atan2(ix - X, iy - Y); out.alt = 550 + L.aimY3 - WATER_Y;
-      A.mode = 'APP armed';
-    }
+  const A = st.app, L = A.ils, out = { track: null, vs: null, alt: null, spd: null, retard: false }, alt = landAlt(L), V = st.ias || st.vel.length(), gs = Math.hypot(st.vel.x, st.vel.z), vref = landVref();
+  if (A.around) {   // going round: straight ahead and up, then a new way in
+    out.track = A.around; out.vs = 6; out.spd = vref * 1.35 * KT; A.mode = 'Going around'; if (alt > 60 && st.gear) setGear(false); setFlaps(1);
+    if (alt > 260) { const n = planApp(A.name); if (n) st.app = n; }
+    return out;
   }
-  if (A.loc) {
-    out.track = crs + Math.max(-0.5, Math.min(0.5, -d.cross * 0.004));
-    A.mode = A.gs ? 'LOC  G/S' : 'LOC  G/S armed';
-    if (!A.gs && d.along < 0) { st.app = null; toast('Missed approach: the autopilot is holding height. Tap APP to try again.', 2600); return out; }
-    if (!A.gs) { out.alt = d.gsAlt - 10 + L.aimY3 - WATER_Y; if (hAbove <= d.gsAlt + 20 && d.along > 600) { A.gs = true; setGear(true); st.flaps = 3; toast('Glide slope captured: gear down, flaps full', 2200); } }
-  }
-  if (A.gs) {
-    const gsp = Math.hypot(st.vel.x, st.vel.z);
-    out.vs = -gsp * Math.tan(3 * D2R) + (d.gsAlt - hAbove) * 0.15; out.spd = ac.spec.vs0 * 1.3;
-    const flareH = ac.spec.jet ? 9 : 6;                            // 30 ft for jets, 20 ft for turboprops
-    if (st.agl < flareH || A.flareOn) { A.flareOn = true; out.flare = true; out.retard = true; out.vs = -Math.max(0.9, st.agl * 0.14); A.mode = 'FLARE';
-      if (!A.retardSaid) { A.retardSaid = true; toast('Retard', 900); } }
-  }
+  const s = follow(A.plan, st.pos.x, -st.pos.z), D = A.plan.D0;
+  if (!A.flareOn && s.left > D && Math.abs(s.side) > 450 && (st.t || 0) - A.t > 8) { const n = planApp(A.name); if (n) st.app = n; else A.t = st.t || 0; }
+  const g = guide(A.plan, s, { v: V, gs, alt, vref, cruise: st.apAlt / FT, fast: st.apSpd / KT, maxVs: Math.max(7.6, (st.apVsSel || 1500) / 196.85) });
+  A.left = s.left; out.track = g.track; out.bank = g.bank; out.vs = g.vs; out.spd = g.spd * KT; out.trk = true;
+  if (st.speedbrake !== g.brake && !(st.speedbrake && V > g.spd + 1)) st.speedbrake = g.brake;
+  if (!ac.spec.fixedFloat) { const want = g.gear && !L.water; if (want !== st.gear && (!want || V < ac.spec.handling.gearWarn)) { if (want || s.left > D + 3000) { setGear(want); if (want) toast('Wheels down', 1200); } } }
+  if (V < ac.spec.handling.flapWarn - 2 || !g.flaps) setFlaps(g.flaps);
+  A.mode = s.leg === 'final' ? 'Final approach' : s.leg === 'base' ? 'Turning in' : g.vs < -1.5 ? 'Coming down' : 'Flying there';
+  A.gs = s.leg === 'final';
+  if (A.gs && !A.said) { A.said = true; toast('Lined up with ' + L.name, 1600); }
+  if (A.gs && !A.flareOn && (st.agl < 40 && Math.abs(s.side) > 10 + st.agl * .3 || s.left < -500)) { A.around = A.plan.crs || Math.PI * 2; st.speedbrake = false; toast('Not lined up well. Going around for another try', 2600); return out; }
+  const flareH = ac.spec.jet ? 9 : 6;
+  if (A.gs && (st.agl < flareH || A.flareOn)) { A.flareOn = true; A.mode = 'Touching down'; st.speedbrake = false; out.retard = st.agl < flareH * .6 || V > vref; out.vs = -Math.max(.7, st.agl * .2); }
   return out;
 }
 // Sweep the aircraft centre and wing probes through solid airport meshes.
@@ -1569,6 +1586,7 @@ function checkAircraftCollision(before,elapsed=0) {
  else if(st.ground&&(damageState(ac).wingL>=1||damageState(ac).wingR>=1||damageState(ac).tail>=1))crash('Structural failure on the ground');
  return true;
 }
+let lastV = 0, acc1 = 0; const accel = (dt, V) => { const a = (V - lastV) / dt; lastV = V; if (Math.abs(a) < 20) acc1 += (a - acc1) * Math.min(1, dt * 2); return acc1; };
 function physics(dt, inp) {
   const s=ac.spec,hp=s.handling,m=s.m+(st.load||0), damage=damageState(ac);
   st.t=(st.t||0)+dt;
@@ -1616,32 +1634,33 @@ function physics(dt, inp) {
   let roll=inp.x,pull=invert?-inp.y:inp.y,yaw=inp.rud;
   const lostWing=damage.wingL>=1||damage.wingR>=1;
   if(st.ap&&!st.ground){
-    if(lostWing||damage.tail>=1||Math.abs(inp.x)>.3||Math.abs(inp.y)>.3){st.ap=false;st.app=null;toast('Autopilot off',1200);}
+    if(lostWing||damage.tail>=1||Math.abs(inp.x)>.3||Math.abs(inp.y)>.3){apEngage(false);toast('You have control',1200);}
     else{
       const A=st.app?apApproach(dt):null;
       if(!A&&st.apNav)st.apHdg=navInfo(st.apNav).brg;
+      if(A&&A.trk&&V>20)A.track+=Math.atan2(Math.sin(Math.atan2(fwd.x,-fwd.z)-Math.atan2(st.vel.x,-st.vel.z)),Math.cos(Math.atan2(fwd.x,-fwd.z)-Math.atan2(st.vel.x,-st.vel.z)));   // over the ground, also in a side wind
       const hGoal=A&&A.track!==null?A.track:st.apHdg*D2R;
       const currentHeading=Math.atan2(fwd.x,-fwd.z),err=Math.atan2(Math.sin(hGoal-currentHeading),Math.cos(hGoal-currentHeading));
-      const bankGoal=Math.max(-25*D2R,Math.min(25*D2R,err*1.1));roll=Math.max(-1,Math.min(1,(bankGoal-p.bank)*3.5));yaw=0;
+      const bankGoal=Math.max((A&&A.trk?-36:-25)*D2R,Math.min((A&&A.trk?36:25)*D2R,(A?.bank||0)+err*(A&&A.trk?1.5:1.1)));roll=Math.max(-1,Math.min(1,(bankGoal-p.bank)*3.5));yaw=0;
       const altitude=A&&A.alt!==null?A.alt:st.apAlt/FT;
       const maxVs=(st.apVsSel||1500)/196.85;
       const wantedVs=A&&A.vs!==null?A.vs:Math.max(-maxVs,Math.min(maxVs,(altitude-(st.pos.y-WATER_Y))*.14));
       const stall=hp.stall*(1-.15*st.flaps/3),lift=Math.max(0,Math.min(1,(V-stall)/(hp.fullLift-stall)));
       const desiredPitch=Math.atan2(wantedVs,Math.max(20,V))+hp.slowNose*(1-lift);
       pull=Math.max(-1,Math.min(1,(desiredPitch-p.pitch)*4+(wantedVs-st.vel.y)*.02));
-      if(A&&A.retard)st.thr=Math.max(0,st.thr-dt*.6);
-      else{const wantSpd=Math.max((A&&A.spd?A.spd:st.apSpd)/KT,stall*1.18);st.thr=Math.max(0,Math.min(1,st.thr+Math.max(-.3,Math.min(.3,(wantSpd-V)*.06))*dt));}
+      if(A&&A.retard)st.thr=Math.max(0,st.thr-dt*.9);
+      else{const wantSpd=Math.max((A&&A.spd?A.spd:st.apSpd)/KT,stall*1.18);st.thr=Math.max(0,Math.min(1,st.thr+Math.max(-.3,Math.min(.3,(wantSpd-V)*.06-(A?.trk?accel(dt,V)*.12:0)))*dt));}
     }
   }
   if(st.rollout&&st.ground){
-    st.rev=Math.abs(oldU)>18;
+    st.rev=Math.abs(oldU)>18;st.thr=st.rev?.55:0;
     if(Math.abs(inp.x)<.1){
       const R0=st.rollout,d=ilsDev(R0,st.pos.x,-st.pos.z),want=(180-R0.hdg)*D2R+Math.max(-.15,Math.min(.15,d.cross*.012));
       const error=Math.atan2(Math.sin(want-p.heading),Math.cos(want-p.heading));yaw=Math.max(-1,Math.min(1,error*4));
-      if(Math.abs(oldU)<3){st.rev=false;toast('Autoland complete',2200);st.rollout=null;}
+      if(Math.abs(oldU)<3){st.rev=false;st.thr=0;st.rollout=null;setFlaps(0);toast('Landed! Welcome to '+(st.landedAt||'the island'),2600);}
     }else{st.rollout=null;st.rev=false;}
   }
-  const brake=inp.brake?1:st.abActive?(st.autobrake||2)/3:0;
+  const brake=inp.brake?1:st.abActive?(st.landedAt?1:(st.autobrake||2)/3):0;
   if(st.thr>.6&&st.abActive)st.abActive=false;
   const grip=surfaceGrip(st.surface,st.surfWater);
   const cmd={roll,pitch:Math.max(-1,Math.min(1,pull+(st.ap?0:(st.trim||0)*.025))),yaw,assist,
@@ -1722,14 +1741,14 @@ function physics(dt, inp) {
     if(damage.body>=1)return crash('Fuselage failure on touchdown');
     // A non-upright aircraft cannot transition into the level wheel/float integrator.
     if(up.y<.70 || pitchNow<-.38 || pitchNow>.52){damagePart(ac,'body',Math.min(1,.35+Math.max(0,-vy)*.05),st.vel);return crash('Uncontrolled ground impact');}
-    if (st.app && st.app.gs) { st.rollout = st.app.ils; st.thr = 0; }
+    if (st.app && st.app.gs) { if (!water) st.rollout = st.app.ils; st.thr = 0; st.landedAt = st.app.name; }
     st.abActive = !water && (!!st.autobrake || !!st.rollout);
     if(water){
       st.water=ac.water=true;
       st.floatMotion={y:st.pos.y-surfY-H,v:Math.max(-1.7,vy*.48),pitch:0,roll:0};
       if(vy < -2.5)startImpact(true,Math.min(12,-vy));
     }else landingCompression=Math.min(.22,Math.abs(vy)*.035);
-    st.ground = true; st.ap = false; st.app = null; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
+    st.ground = true; st.ap = false; st.app = null; st.apNav = null; st.speedbrake = false; st.yaw = Math.atan2(fwd.x, fwd.z); st.pitch = Math.max(0, Math.min(10 * D2R, pitchNow));
     const fh = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)); const uTd = Math.max(0, st.vel.dot(fh));
     // Severe sideways touchdown damages the landing gear instead of silently locking the aircraft to heading.
     const lateral=st.vel.clone().addScaledVector(fh,-uTd);lateral.y=0;
@@ -1746,8 +1765,11 @@ function physics(dt, inp) {
     toast(damage.gear>=1 ? 'Gear collapsed - sliding' : belly && !water ? 'Belly landing - check damage' : vy < -3 ? 'Firm landing' : (water ? 'Splashdown! Nice' : 'Smooth landing!'), 1600); if (MISSIONS) MISSIONS.event('touchdown', { vy });
   }
 }
+// a surface turns about its own hinge line, which on a swept wing is not the plane's sideways axis
+const turnQ = new THREE.Quaternion(), AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) };
+function hinge(o, ax, v, k) { const u = o.userData; u.rest ??= o.quaternion.clone(); u.turn = (u.turn || 0) + (v - (u.turn || 0)) * k; o.quaternion.copy(u.rest).multiply(turnQ.setFromAxisAngle(AXES[ax], u.turn)); }
 function animateSurfaces(inp, dt) {
-  const P = ac.pivots, s = (n, ax, v) => { if (P[n] && !((/Elevator|Rudder/.test(n)&&damageState(ac).tail>=1)||(/_L_/.test(n)&&damageState(ac).wingL>=1)||(/_R_/.test(n)&&damageState(ac).wingR>=1))) P[n].rotation[ax] += (v - P[n].rotation[ax]) * Math.min(1, dt * 8); };
+  const P = ac.pivots, s = (n, ax, v) => { if (P[n] && !((/Elevator|Rudder/.test(n)&&damageState(ac).tail>=1)||(/_L_/.test(n)&&damageState(ac).wingL>=1)||(/_R_/.test(n)&&damageState(ac).wingR>=1))) hinge(P[n], ax, v, Math.min(1, dt * 8)); };
   const pull = invert ? -inp.y : inp.y;
   ['Elevator_L_Pivot', 'Elevator_R_Pivot', 'Elevator_Pivot'].forEach(n => s(n, 'x', pull * UPGRADE.elevator));
   s('Aileron_L_Pivot', 'x', -inp.x * UPGRADE.aileron); s('Aileron_R_Pivot', 'x', inp.x * UPGRADE.aileron);
@@ -1810,38 +1832,96 @@ const PARK = (() => { const small = ['Sedan', 'Hatchback', 'Sports', 'Roadster',
   small.forEach((n, i) => out.push([n, -322, -712 + i * 3.6, 90]));
   big.forEach((n, i) => out.push([n, -270, -712 + i * 5.2, 90]));
   return out; })();
+const vehMats = new Map();   // one copy of each material for all vehicles, not one each
+function makeVehicle(o, name, x, y, hdg) {
+  const m = o.clone(true); m.position.set(0, 0, 0);
+  const g = new THREE.Group(); g.add(m); scene.add(g);
+  const p = B2T(x, y); p.y = groundAt(p.x, p.z).y; g.position.copy(p); const yaw = hdg * D2R; g.rotation.y = yaw;
+  const e = o.userData || {}; const label = (e.label || name).toLowerCase();
+  const c = { g, model: m, speed: 0, yaw, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false, len: e.length || 4.5, wid: e.width || 1.9,
+    wheelR: e.wheelR || 0.35, label, doors: [], flashMats: [], emergency: /police|ambulance|fire/.test(label), crew: /crew/.test(label),
+    maxSpeed: /bus|lorry|fire/.test(label) ? 16 : /monster|van|ambulance|pickup/.test(label) ? 19 : /sport|roadster|muscle/.test(label) ? 30 : 24 };
+  m.traverse(n => {
+    if (/^Wheel_/.test(n.name)) c.wheels.push(n); if (/^Steer_/.test(n.name)) c.steers.push(n);
+    if (/_Hinge/.test(n.name)) c.doors.push({ n, open: (n.userData && n.userData.open) || 1.2, cur: 0, target: 0 });
+    if (n.isMesh) {
+      n.castShadow = true; n.receiveShadow = true;
+      const mt = n.material, own = /flashers_siren/.test(mt.name); let k = own ? null : vehMats.get(mt);
+      if (!k) { k = mt.clone(); k.side = THREE.DoubleSide; if (mt.name === 'windows') { k.transparent = true; k.opacity = 0.72; k.depthWrite = false; } if (own) c.flashMats.push(k); else vehMats.set(mt, k); }
+      n.material = k; if (mt.name === 'windows') n.castShadow = false;
+    }
+  });
+  kandu.shade(g);
+  const bb = new THREE.Box3().setFromObject(m); addProxy(c, Math.min(3.2, (bb.max.y - bb.min.y) * 0.85));
+  cars.push(c); return c;
+}
 function loadVehicles() {
   return loadGLB(modelUrl('Vehicles')).then(gl => {
     const src = {}; gl.scene.children.forEach(o => { if (o.name.startsWith('VEH_')) src[o.name.slice(4)] = o; });
-    for (const [name, x, y, hdg] of PARK) {
-      const o = src[name]; if (!o) continue;
-      const m = o.clone(true); m.position.set(0, 0, 0);
-      const g = new THREE.Group(); g.add(m); scene.add(g);
-      const p = B2T(x, y); p.y = groundAt(p.x, p.z).y; g.position.copy(p); const yaw = hdg * D2R; g.rotation.y = yaw;
-      const e = o.userData || {}; const label = (e.label || name).toLowerCase();
-      const c = { g, model: m, speed: 0, yaw, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false, len: e.length || 4.5, wid: e.width || 1.9,
-        wheelR: e.wheelR || 0.35, label, doors: [], flashMats: [], emergency: /police|ambulance|fire/.test(label),
-        maxSpeed: /bus|lorry|fire/.test(label) ? 16 : /monster|van|ambulance|pickup/.test(label) ? 19 : /sport|roadster|muscle/.test(label) ? 30 : 24 };
-      const mats = new Map();
-      m.traverse(n => {
-        if (/^Wheel_/.test(n.name)) c.wheels.push(n); if (/^Steer_/.test(n.name)) c.steers.push(n);
-        if (/_Hinge/.test(n.name)) c.doors.push({ n, open: (n.userData && n.userData.open) || 1.2, cur: 0, target: 0 });
-        if (n.isMesh) {
-          n.castShadow = true; n.receiveShadow = true;
-          const mt = n.material;
-          if (!mats.has(mt)) { const k = mt.clone(); k.side = THREE.DoubleSide;
-            if (mt.name === 'windows') { k.transparent = true; k.opacity = 0.72; k.depthWrite = false; }
-            if (/flashers_siren/.test(mt.name)) c.flashMats.push(k);
-            mats.set(mt, k); }
-          n.material = mats.get(mt); if (mt.name === 'windows') n.castShadow = false;
-        }
-      });
-      const bb = new THREE.Box3().setFromObject(m); addProxy(c, Math.min(3.2, (bb.max.y - bb.min.y) * 0.85));
-      cars.push(c);
+    for (const [name, x, y, hdg] of PARK) if (src[name]) makeVehicle(src[name], name, x, y, hdg);
+  }).catch(e => console.warn('vehicles', e)).then(() => loadGLB(modelUrl('CrewVan'))).then(gl => {
+    const o = gl.scene.children[0]; o.traverse(n => { if (n.isMesh && n.material.name === 'Van_Beacon') CREW.beacon = n.material; });
+    CREW.routes.forEach((w, i) => { const c = makeVehicle(o, 'crew van', w[0][0], -w[0][1], 0); c.g.position.y = .24; c.ai = { way: w, k: 1, wait: i * 2, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; });
+    for (const [x, z, h] of CREW.parked) { const c = makeVehicle(o, 'crew van', x, -z, h); c.g.position.y = .24; }
+    CREW.beacon = vehMats.get(CREW.beacon) || CREW.beacon;
+  }).catch(e => console.warn('crew vans', e));
+}
+// Lyzal Air's ground crew: vans that drive behind the parked planes and in to the stands, and some that wait there.
+// Points in metres, x east and z south; a third number is how long they stop.
+const CREW = { beacon: null, t: 0,
+  routes: [[[-300, 712], [-300, 757], [-338, 757, 9], [-366, 757], [-366, 802, 14], [-338, 802], [-300, 802], [-300, 1190], [-291, 1190], [-291, 712]],
+    [[-300, 905], [-300, 1072], [-338, 1072, 8], [-366, 1072], [-366, 1117, 16], [-338, 1117], [-291, 1117], [-291, 905]],
+    [[-304, 1200], [-304, 1362, 10], [-304, 1595], [-294, 1595], [-294, 1430, 7], [-294, 1200]]],
+  parked: [[-330, 847.5, -90], [-330, 982, -90], [-330, 1290, -90]] };
+function crewVans(dt) {
+  CREW.t += dt; if (CREW.beacon) CREW.beacon.emissiveIntensity = CREW.t % 1 < .22 ? 6 : .5;
+  const me = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : st.pos;
+  for (const c of cars) {
+    const w = c.ai; if (!w) continue; if (c === car && view.mode === 'drive') { c.ai = null; continue; }
+    const p = c.g.position; if (p.distanceTo(camera.position) > 1500) continue;
+    if ((w.cd -= dt) <= 0) {   // is something in the way? asked five times a second
+      w.cd = .2; const f = [Math.sin(c.yaw), Math.cos(c.yaw)], ahead = (q, r, l) => { const x = q.x - p.x, z = q.z - p.z, a = x * f[0] + z * f[1], b = Math.abs(x * f[1] - z * f[0]); return a > -1 && a < l + r && b < r + 1.6; };
+      w.stop = ahead(me, view.mode === 'walk' ? .8 : view.mode === 'drive' ? 2 : 3, 9);
+      if (!w.stop && ac && flying()) w.stop = Math.abs(p.y - ac.root.position.y) < 12 && ac.root.position.distanceTo(p) < ac.spec.span * .6 + 12 && st.vel.length() > .5;
+      if (!w.stop) for (const o of cars) if (o !== c && o.g.position.distanceToSquared(p) < 200 && ahead(o.g.position, 1.6, 6)) { w.stop = true; break; }
+      if (!w.stop) for (const a of TRAFFIC?.planes || []) { const q = a.c?.root?.position || a.root?.position; if (q && q.y < 15 && q.distanceTo(p) < 34 && ahead(q, 18, 22)) { w.stop = true; break; } }
     }
-  }).catch(e => console.warn('vehicles', e));
+    const t = w.way[w.k], dx = t[0] - p.x, dz = t[1] - p.z, d = Math.hypot(dx, dz);
+    if (d < 5) { if (t[2]) w.wait = t[2]; w.k = (w.k + 1) % w.way.length; continue; }
+    const e = Math.atan2(dx, dz) - c.yaw, a = Math.atan2(Math.sin(e), Math.cos(e)), want = (w.wait > 0 ? 0 : w.stop ? 0 : Math.abs(a) > .35 ? 2.6 : Math.min(7.5, 2.5 + d * .35)); if (w.wait > 0 && c.speed < .3) w.wait -= dt;
+    c.speed += Math.max(-7 * dt, Math.min(2.2 * dt, want - c.speed)); if (Math.abs(c.speed) < .02) c.speed = 0;
+    const turn = Math.max(-.62, Math.min(.62, a)); c.steer += (turn / .45 - c.steer) * Math.min(1, dt * 4); c.yaw += c.speed * Math.tan(turn) / 2.7 * dt;
+    p.x += Math.sin(c.yaw) * c.speed * dt; p.z += Math.cos(c.yaw) * c.speed * dt; c.g.rotation.set(0, c.yaw, 0, 'YXZ');
+  }
 }
 // gearbox: [top speed m/s, forward gears, 1st-gear acceleration m/s2]
+// Some of the cars wait wherever the plane is: beside the apron of the island one has landed on, or back in their places at Velana.
+const TRAVEL = /crew|pickup|roadster|suv|monster/, travel = { at: null, t: 0 };
+function carsTo(F) {
+  let i = 0; for (const c of [...cars].sort((a, b) => (b.crew ? 1 : 0) - (a.crew ? 1 : 0))) {
+    if (c === car && view.mode === 'drive' || c.ai || !TRAVEL.test(c.label) || /police/.test(c.label)) continue; c.home ??= { p: c.g.position.clone(), yaw: c.yaw };
+    if (i >= 6) break; const n = i++; c.speed = 0; c.vy = 0; c.pitch = c.roll = 0;
+    if (!F) { c.g.position.copy(c.home.p); c.yaw = c.home.yaw; }
+    else { const h = F.runway.heading * D2R, u = [Math.sin(h), Math.cos(h)], v = [Math.cos(h), -Math.sin(h)], side = Math.sign(F.apron.c[0] * v[0] + F.apron.c[1] * v[1]) || 1, a = -F.apron.L / 2 + 4 + n * 4.2, b = side * (F.apron.W / 2 - 4);
+      c.g.position.copy(B2T(F.origin_X + F.apron.c[0] + u[0] * a + v[0] * b, F.origin_Y + F.apron.c[1] + u[1] * a + v[1] * b)); c.g.position.y = .24; c.yaw = Math.atan2(-side * v[0], side * v[1]); }
+    c.g.rotation.set(0, c.yaw, 0, 'YXZ'); c.g.updateMatrixWorld(true);
+  }
+  travel.at = F ? F.icao : null;
+}
+function travelCars(dt) {
+  if ((travel.t -= dt) > 0) return; travel.t = 1; if (view.mode === 'fly' || flying() && (!st.ground || st.vel.length() > 25)) return;
+  const p = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : st.pos; let best = null, bd = 2600;
+  for (const F of APTS) { const d = Math.hypot(F.origin_X - p.x, -F.origin_Y - p.z); if (d < bd) { bd = d; best = F; } }
+  if (best && travel.at !== best.icao) carsTo(best); else if (!best && travel.at && Math.hypot(p.x, p.z) < 9000) carsTo(null);
+}
+async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale' or 'apt:XXXX:car'
+  const F = where.startsWith('apt:') ? APTS.find(a => a.icao === where.split(':')[1]) : null, town = where.split(':')[1];
+  view.mode = 'walk'; parkAll(); beginFlying(planes[chosen]); spawn(F ? `apt:${F.icao}:apron` : 'gate'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); ac.root.updateMatrixWorld(true); engineOff(); st.thr = 0;
+  carsTo(F); const c = cars.find(c => c.crew && !c.ai) || cars.find(c => /pickup/.test(c.label)) || cars[0]; c.home ??= { p: c.g.position.clone(), yaw: c.yaw }; c.auto = true;
+  if (!F) { const s = town ? kandu.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
+  c.g.rotation.set(0, c.yaw, 0, 'YXZ'); car = c; car.camAt = null; view.mode = 'drive'; view.yaw = 0; view.pitch = .1; seated = null; showControls('drive'); hideSheets();
+  toast(F ? 'Explore ' + F.name + ' by car' : town ? 'Drive carefully in the city' : 'Drive around the airport', 2200);
+}
 function gearboxFor(c) {
   const l = c.label;
   const g = l === 'police car' && !c.doors.length ? [85, 7, 9] : /sport|roadster|muscle/.test(l) ? [70, 6, 7.5] : /bus|lorry|fire/.test(l) ? [28, 6, 2.6]
@@ -1928,7 +2008,7 @@ function blocked(from, dir, dist, meshes) {
 function floorBelow(p, maxUp = 0.5) {
   ray.set(new THREE.Vector3(p.x, p.y + maxUp + 0.05, p.z), DOWN); ray.far = maxUp + 30;
   const h = ray.intersectObjects(walkMeshes, false)[0];
-  if(h)return h.point.y;const g=kandu.ground(p.x,p.z);return g&&!g.water&&g.y<=p.y+maxUp?g.y:null;
+  const g=kandu.world?kandu.world.surface(p.x,p.z,p.y,maxUp):kandu.ground(p.x,p.z),y=g&&!g.water&&g.y<=p.y+maxUp?g.y:null;if(h)return y===null?h.point.y:Math.max(y,h.point.y);return y;
 }
 // the closed inside door right in front of the walker, if any
 function closedDoor(P, from, dir) {
@@ -1950,6 +2030,7 @@ function walkStep(dt, inp) {
     const dir = new THREE.Vector3(-Math.sin(walker.yaw + ang), 0, -Math.cos(walker.yaw + ang));
     for (const d of [dir, new THREE.Vector3(dir.x, 0, 0).normalize(), new THREE.Vector3(0, 0, dir.z).normalize()]) {
       if (!isFinite(d.x) || d.lengthSq() < 0.01) continue;
+      if (solidAt(walker.pos.x + d.x * .4, walker.pos.z + d.z * .4, walker.pos.y + .9) && !solidAt(walker.pos.x, walker.pos.z, walker.pos.y + .9)) continue;
       if (!blocked(walker.pos, d, 0.4 + sp * dt, walkMeshes)) { walker.pos.addScaledVector(d, sp * dt * (d === dir ? 1 : 0.6)); break; }
     }
   }
@@ -1979,19 +2060,25 @@ function driveStep(dt, inp) {
   } else c.speed -= Math.sign(v) * Math.min(Math.abs(v), (0.5 + 0.0007 * v * v + (Math.abs(v) > limit ? 3 : 0)) * dt);
   c.rpm = Math.min(1.08, 0.12 + Math.abs(c.speed) / limit * 0.9);
   driveHud(c); engineTone(c, gas);
+  let turn = c.yaw;
   { // front wheels steer up to 38 degrees when slow, less at speed; tyre grip caps how hard it can turn
     const wb = Math.max(2.4, c.len * 0.6), v = c.speed, dmax = (38 - 18 * Math.min(1, Math.abs(v) / 35)) * D2R;
     let w = v * Math.tan(Math.max(-1, Math.min(1, -c.steer)) * dmax) / wb;
     const grip = c.len > 8 ? 9 : 18, wMax = grip / Math.max(1, Math.abs(v)); w = Math.max(-wMax, Math.min(wMax, w));   // cars grip hard (game feel), buses and lorries less
-    c.yaw -= w * dt; }
-  const dir = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
-  const move = dir.clone().multiplyScalar(c.speed * dt);
-  if (Math.abs(c.speed) > 0.01 && blocked(c.g.position, move.clone().normalize().multiplyScalar(1), Math.abs(c.speed * dt) + c.len * 0.5 + 0.3, blockMeshes.concat(...nearPlanes(c.g.position).map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40)))) c.speed = 0;
-  else c.g.position.add(move);
-  const gy = groundAt(c.g.position.x, c.g.position.z, c.g.position.y + 3);
-  if (gy.water) { c.g.position.sub(move); c.speed = 0; } else c.g.position.y = gy.y;
-  c.g.rotation.y = c.yaw;
+    turn = c.yaw - w * dt; }
+  const near = nearPlanes(c.g.position), walls = blockMeshes.concat(...near.map(planeWalkMeshes), vehProxies.filter(m => m.userData.car !== c && m.userData.car.g.position.distanceTo(c.g.position) < 40));
+  const r = driver(c, turn, dt, walls); driver.walls = null;
+  if (r.bump > 7) { toast(r.bump > 18 ? 'Crash!' : 'Bump!', 700); if (navigator.vibrate) navigator.vibrate(40); }
+  if (r.water && (c.wetT = (c.wetT || 0) - dt) <= 0) { c.wetT = 4; toast('That is the water. Turn round', 1200); }
 }
+// the ground for wheels and feet: the drawn world, and on the islands also the simulator's own runway, taxiway and apron
+const under = (x, z, y, step = .6) => { if (!kandu.world) return groundAt(x, z, y + 3); const g = kandu.world.surface(x, z, y, step); if (!kandu.world.own(x, z)) { const m = groundAt(x, z, y + step); if (m && !m.water && (g.water || m.y > g.y)) return m; } return g; };
+// walls of the drawn world; inside our own terminal only its own walls count
+const hallBox = new THREE.Box3(); function solidAt(x, z, y) { if (!kandu.world) return false; if (TERMINAL?.inside) { if (hallBox.isEmpty()) hallBox.setFromObject(TERMINAL.inside); if (x > hallBox.min.x - 6 && x < hallBox.max.x + 6 && z > hallBox.min.z - 6 && z < hallBox.max.z + 6) return false; } return kandu.world.solid(x, z, y); }
+const driver = (() => { const go = createDriver({ THREE, world: { surface: under, solid: solidAt, trunk: (x, z, r) => kandu.world?.trunk(x, z, r) },
+  blocked: (p, a, b, L) => { const m = driver.walls; if (!m?.length) return false; const l = Math.hypot(a, b); return blocked(p, new THREE.Vector3(a / l, 0, b / l), l + L * .5 + .1, m); } });
+  return (c, turn, dt, walls) => { driver.walls = walls; return go(c, turn, dt); }; })();
+
 
 // ------------------------------------------------------------------ cameras
 const view = { mode: 'chase', yaw: 0, pitch: 0.15, dist: 30, zoom: 1 };
@@ -2039,7 +2126,13 @@ function updateCamera0(dt) {
   headLamp.intensity = view.mode === 'cockpit' && st.dome!==false ? 3 : 0; headLamp.position.copy(camera.position);
   if (view.mode === 'drive') {
     const c = car.g.position, d = new THREE.Vector3(-Math.sin(car.yaw + view.yaw), 0, -Math.cos(car.yaw + view.yaw));
-    camPos.copy(c).addScaledVector(d, Math.max(9, car.len * 1.25)).add(new THREE.Vector3(0, 3.5 + car.len * 0.12 + view.pitch * 4, 0)); camera.position.lerp(camPos, 1 - Math.exp(-5 * dt));
+    camPos.copy(c).addScaledVector(d, Math.max(9, car.len * 1.25)).add(new THREE.Vector3(0, 3.5 + car.len * 0.12 + view.pitch * 4, 0));     // never behind a wall or under the ground: closer and higher, the first place with a free view of the car
+    { const w = kandu.world, ex = c.x, ey = c.y + 2.2, ez = c.z, bx = camPos.x - ex, by = camPos.y - ey, bz = camPos.z - ez;
+      const free = (dx, dy, dz) => { if (!w) return true; const len = Math.hypot(dx, dy, dz), sx = -dz / len * .5, sz = dx / len * .5; for (let q = 1.6; q < len + .5; q += .7) { const t = q / len, X = ex + dx * t, Y = ey + dy * t, Z = ez + dz * t; if (w.solid(X, Z, Y) || w.solid(X + sx, Z + sz, Y) || w.solid(X - sx, Z - sz, Y)) return false; } return true; };
+      let to = null; for (const [f, h] of [[1, 0], [.72, 1.6], [.5, 3.2], [.3, 5], [.12, 7]]) if (free(bx * f, by + h, bz * f)) { to = [bx * f, by + h, bz * f]; break; }
+      to ??= [bx * .03, 9, bz * .03]; camPos.set(ex + to[0], ey + to[1], ez + to[2]); if (car.camAt !== c || camera.position.distanceTo(c) > 60) { camera.position.copy(camPos); car.camAt = c; }
+      camera.position.lerp(camPos, 1 - Math.exp(-5 * dt)); if (w?.solid(camera.position.x, camera.position.z, camera.position.y)) camera.position.copy(camPos);
+      const g = under(camera.position.x, camera.position.z, camera.position.y, 2); if (!g.water) camera.position.y = Math.max(camera.position.y, g.y + .7); }
     camera.lookAt(c.x, c.y + 1.5, c.z); camera.fov = 60; camera.near = 0.1; camera.updateProjectionMatrix(); return;
   }
   const r = ac.root;
@@ -2159,10 +2252,10 @@ function renderStart() {
   if(spec.fixedFloat){startApt='VRMM';}
   $('aptList').innerHTML = (spec.fixedFloat?list.filter(a=>a.icao==='VRMM'):list).map(a => `<button data-apt="${a.icao}" aria-pressed="${a.icao === startApt}" ${a.len < need ? 'disabled title="Runway too short for this plane"' : ''}>${a.name}${a.len < need ? ' (too short)' : ''}</button>`).join('');
   let opts;
-  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate']].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
+  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé']].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
   else { const F = APTS.find(a => a.icao === startApt), [n0, n1] = F.runway.names;
     opts = [[`apt:${startApt}:apron`, 'Parked on the apron'], [`apt:${startApt}:0`, 'Runway ' + n0 + ', ready to go'], [`apt:${startApt}:1`, 'Runway ' + n1 + ', ready to go'],
-            [`apt:${startApt}:app0`, 'In the air, landing on ' + n0], [`apt:${startApt}:app1`, 'In the air, landing on ' + n1]].map(o => [...o, false]); }
+            [`apt:${startApt}:car`, 'By car: explore the island'], [`apt:${startApt}:app0`, 'In the air, landing on ' + n0], [`apt:${startApt}:app1`, 'In the air, landing on ' + n1]].map(o => [...o, false]); }
   if(spec.fixedFloat)opts=[['water','Open water, ready to go',false],['dock','Seaplane dock',false]];
   opts.push(['highland','Air start · fictional highland training',false]);
   if (!opts.find(o => o[0] === lastSpawn && !o[2])) lastSpawn = opts.find(o => !o[2] && /rwy36|:0$/.test(o[0]))?.[0] || opts[0][0];
@@ -2218,6 +2311,7 @@ $('go').onclick = async () => {
   startAudio(); $('go').disabled = true; $('go').textContent = 'Loading...';
   try {
     await allReady; prog(1); await ensurePlane(chosen); if(!planes[chosen])throw Error('This aircraft is not available'); store.set('plane', chosen); store.set('spawn', lastSpawn); store.set('apt', startApt);
+    if (/^drive|:car$/.test(lastSpawn)) { await startDrive(lastSpawn); $('go').disabled = false; $('go').textContent = 'Fly'; return; }
     if (ac && ac !== planes[chosen]) { parkAtStand(ac); if (ac.stairs) ac.stairs.visible = true; }
     beginFlying(planes[chosen]); flightStart = lastSpawn; spawn(lastSpawn); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     view.mode = 'chase'; view.dist = ac.spec.cam; view.yaw = 0; view.pitch = 0.15; showControls('fly'); hideSheets();
@@ -2233,7 +2327,7 @@ function beginFlying(P) {
 }
 function showControls(mode) {
   document.body.dataset.playMode=mode;
-  if (MAP) MAP.setMini(mode === 'fly');
+  if (MAP) MAP.setMini(mode === 'fly' || mode === 'drive');
   const fly = mode === 'fly';
   window.resetFlightStick?.();const float=fly&&TOUCH&&floatingStick;document.body.classList.toggle('floating-flight-stick',float);$('flightStickZone').hidden=!float;
   $('stick').hidden = mode === 'seat'; $('right').hidden = mode === 'seat';
@@ -2248,7 +2342,7 @@ function showControls(mode) {
   $('bWalk').textContent = 'GET OUT';
   $('stickLbl').textContent = fly ? (invert ? 'Push to climb' : 'Pull to climb') : mode === 'walk' ? 'Walk' : 'Drive';
   $('act').hidden = !(mode === 'walk' || mode === 'seat'); actKey = '';
-  $('hud').hidden = !fly; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
+  $('hud').hidden = !fly; if (!fly) $('faults').hidden = true; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
 }
 $('menuBtn').onclick = () => { window.resetFlightStick?.();input.keys={};input.rud=0;Object.assign(flightInputFiltered,{x:0,y:0,rud:0});st.brake=false;$('resume').textContent='Back to the game'; $('menu').hidden = false; renderMenu(); };
 $('resume').onclick = () => {input.keys={};window.resetFlightStick?.();$('menu').hidden=true;};
@@ -2452,12 +2546,28 @@ $('trimDown').onclick=()=>adjustTrim(-.5);$('trimUp').onclick=()=>adjustTrim(.5)
 const round = (v, n) => Math.round(v / n) * n;
 function apEngage(on) {
   if (on && (st.ground || st.crashed)) return toast('Autopilot works in the air');
-  st.ap = on; if (!on) { st.apNav = null; st.app = null; }
+  st.ap = on; if (!on) { st.apNav = null; if (st.app) st.speedbrake = false; st.app = null; }
   if (on) { fwd.set(0, 0, 1).applyQuaternion(st.q); let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
     st.apHdg = round(h, 5) % 360; st.apAlt = Math.max(1000, round((st.pos.y - WATER_Y) * FT, 100)); st.apSpd = Math.max(round(st.vel.length() * KT, 5), ac.spec.vs1 + 20);
     toast('Autopilot on', 1000); }
 }
-$('bAP').onclick = () => apEngage(!st.ap);
+$('bAP').onclick = () => { st.landNow = false; apEngage(!st.ap); };
+// fast forward: the same flight in more steps for each picture, only with the autopilot flying; it stops by itself when the pilot is needed
+const FF = [1, 4, 8, 16]; let ff = 1, ffT = 0, ffReal = 1;
+const ffStop = why => { if (ff > 1) { ff = 1; toast(why ? why + '\nBack to normal speed' : 'Normal speed', 2200); } };
+$('apFF').onclick = () => { if (!st.ap || st.ground || st.crashed) return; if (st.agl < 150) return toast(st.app ? 'Landing now' : 'Climb a little higher first, then fast forward', 2000);
+  if (ff === 1 && (st.app ? st.app.left < 6000 : st.apNav && navInfo(st.apNav).km < 12)) return toast('Nearly there already', 1500);
+  ff = FF[(FF.indexOf(ff) + 1) % FF.length]; toast(ff > 1 ? 'Fast forward ' + ff + '×' : 'Normal speed', 1000); };
+function ffCheck() { if (ff === 1) return 1;
+  const f = ac?.fire;
+  if (!flying() || !st.ap || st.ground || st.crashed) ffStop();
+  else if (f && [f.engineL, f.engineR].some(e => e.stage > 0 && e.stage < 4)) ffStop('Engine trouble!');
+  else if (st.app?.around) ffStop('Going around');
+  else if (st.stall || st.speedWarning) ffStop('Watch your speed');
+  else if (st.app && st.app.left < 5500) ffStop('Landing at ' + st.app.name);
+  else if (st.agl < 150 && st.vel.y < 1) ffStop('Close to the ground');
+  else if (!st.app && st.apNav && navInfo(st.apNav).km < 12) ffStop('Nearly there: ' + st.apNav);
+  return ff; }
 // where to fly next: whichever airport you are not near; bearing in degrees true
 const AIRPORTS = () => [{ name: 'Velana', icao: 'VRMM', X: 0, Y: 0, len: 3400, kind: 'international' }].concat(APTS.map(F => ({ name: F.name, icao: F.icao, X: F.origin_X, Y: F.origin_Y, len: F.runway.length, kind: F.kind || 'domestic', F })));
 function navInfo(name) {
@@ -2467,19 +2577,24 @@ function navInfo(name) {
   const dx = t.X - X, dy = t.Y - Y; let brg = Math.round(Math.atan2(dx, dy) / D2R); if (brg < 0) brg += 360;
   return { name: t.name, km: Math.hypot(dx, dy) / 1000, brg };
 }
-$('apApp').onclick = () => {   // automatic approach and landing at the nearest airport, on the runway end you are lined up for
-  if (st.app) { st.app = null; toast('Approach cancelled', 1200); return; }
-  if (!ILS.length) return;
-  const X = st.pos.x, Y = -st.pos.z, near = AIRPORTS().sort((a, b) => Math.hypot(a.X - X, a.Y - Y) - Math.hypot(b.X - X, b.Y - Y))[0];
-  const which = st.apNav || near.name, here = ILS.filter(l => l.name.startsWith(which + ' runway'));
-  const pick = (here.length ? here : ILS).map(l => ({ l, d: ilsDev(l, X, Y) })).sort((a, b) => b.d.along - a.d.along)[0].l;
-  if (!st.ap) apEngage(true); if (!st.ap) return;
-  st.apNav = null; st.app = { ils: pick, loc: false, gs: false, mode: 'APP armed' };
-  toast('Approach armed: ' + pick.name + '. The autopilot will line up and land.', 2600);
+// one tap: fly to that airport and land there
+function apGo(name, now) {
+  if (!st.ap) apEngage(true); if (!st.ap) return false;
+  const n = navInfo(name); st.apAlt = Math.max(st.apAlt, n.km > 25 ? 5000 : 2000); st.apSpd = Math.max(st.apSpd, Math.round(ac.spec.handling.top * .62 * KT / 10) * 10);
+  st.app = planApp(n.name); st.apNav = n.name; st.landedAt = null;
+  if (st.app) toast((now ? 'Landing at ' : 'Flying to ') + n.name + (now ? '' : ', ' + Math.round(n.km) + ' km') + '\nThe autopilot lands by itself', 2600);
+  else toast('Flying to ' + n.name + '\n' + (ac.spec.fixedFloat ? 'No water lane is known there, so you land' : 'Its runway is too short for this plane, so it cannot land there'), 3200);
+  return true;
+}
+const apFree = say => { if (!st.app && !st.apNav) return; st.app = null; st.apNav = null; st.speedbrake = false; let h = Math.atan2(st.vel.x, -st.vel.z) / D2R; if (h < 0) h += 360; st.apHdg = round(h, 5) % 360; st.apAlt = Math.max(500, round((st.pos.y - WATER_Y) * FT, 100)); if (say) toast(say, 1400); };
+$('apApp').onclick = () => {   // land now, at the nearest airport this plane can use
+  if (st.app && st.landNow) { st.landNow = false; return apFree('Landing cancelled'); }
+  const X = st.pos.x, Y = -st.pos.z, near = AIRPORTS().filter(a => landEnds(a.name).length).sort((a, b) => Math.hypot(a.X - X, a.Y - Y) - Math.hypot(b.X - X, b.Y - Y))[0];
+  if (!near) return toast('No place to land for this plane'); if (apGo(near.name, true)) st.landNow = true;
 };
-$('apNav').onclick = () => { if (st.apNav) { st.apNav = null; return; } const nv = navInfo(); st.apNav = nv.name; st.apAlt = Math.max(st.apAlt, 5000); toast('Autopilot: flying to ' + nv.name + ', ' + Math.round(nv.km) + ' km', 2000); };
+$('apNav').onclick = () => { if (st.apNav) return apFree('Holding this direction'); st.landNow = false; apGo(navInfo().name); };
 $('ap').onclick = e => { const b = e.target.closest('[data-ap]'); if (!b) return; const [k, d] = b.dataset.ap.split(','); const v = +d;
-  if (k === 'hdg') st.apHdg = (st.apHdg + v + 360) % 360;
+  if (k === 'hdg') { apFree(); st.apHdg = (st.apHdg + v + 360) % 360; }
   if (k === 'alt') st.apAlt = Math.max(500, Math.min(30000, st.apAlt + v));
   if (k === 'vs') st.apVsSel = Math.max(500, Math.min(3000, (st.apVsSel || 1500) + v));
   if (k === 'spd') st.apSpd = Math.max(ac.spec.vs1 + 10, Math.min(ac.spec.jet ? 340 : 280, st.apSpd + v)); };
@@ -2656,7 +2771,7 @@ function sceneryView(name) {
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
-window.__sim = { scene, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -2687,10 +2802,11 @@ function hud() {
   $('bSpoil').classList.toggle('on',!!st.speedbrake);$('bFlaps').classList.toggle('on', st.flaps > 0); $('bGear').classList.toggle('on', !st.gear); $('bAP').classList.toggle('ap', st.ap);
   $('ap').hidden = !st.ap;
   if (fx) { const e = fx.env; $('hWindV').textContent = e.windKt ? String(e.windFrom).padStart(3, '0') + '/' + e.windKt : 'Calm'; }
-  if (st.ap) { $('apMode').textContent = st.app ? st.app.mode : (st.apNav ? 'NAV ' : 'HDG ') + ' ALT  SPD'; $('apVs').textContent = st.apVsSel || 1500; $('apApp').classList.toggle('on', !!st.app); }
+  $('ap').classList.toggle('auto', !!st.app); if (st.ap) { $('apMode').textContent = st.app ? st.app.mode : st.apNav ? 'Flying there' : 'Holding'; $('apVs').textContent = st.apVsSel || 1500; $('apApp').textContent = st.app && st.landNow ? 'LANDING' : 'LAND NOW'; $('apApp').classList.toggle('on', !!(st.app && st.landNow)); }
   const nv = navInfo(st.apNav || undefined); $('hNavTo').textContent = 'To ' + nv.name; $('hNavV').textContent = (nv.km < 10 ? nv.km.toFixed(1) : Math.round(nv.km)) + ' km ' + String(nv.brg).padStart(3, '0');
-  $('apNav').textContent = st.apNav ? 'FLYING TO ' + st.apNav.toUpperCase() : 'FLY TO ' + nv.name.toUpperCase();
-  if (st.ap && st.apNav) { const t = navInfo(st.apNav); if (t.km < 6) { st.apNav = null; toast('Nearly there: ' + t.name + ' ahead. Line up and land!', 2600); } }
+  $('apFF').classList.toggle('on', ff > 1); $('apFF').textContent = ff > 1 ? '▶▶ ' + ff + '×' : '▶▶ FAST FORWARD';
+  $('apNav').textContent = st.apNav ? 'FLYING TO ' + st.apNav.toUpperCase() + (nv.km > 6 ? ' · ' + (m => m < 1 ? 'UNDER 1 MIN' : Math.round(m) + ' MIN')(nv.km * 1000 / Math.max(30, st.vel.length()) / 60 / Math.max(1, ffReal)) : '') : 'FLY TO ' + nv.name.toUpperCase();
+  if (st.ap && st.apNav && !st.app) { const t = navInfo(st.apNav); if (t.km < 6) { st.apNav = null; toast('Nearly there: ' + t.name + ' ahead. Line up and land!', 2600); } }
   if (st.ap) { $('apHdg').textContent = String(st.apHdg).padStart(3, '0'); $('apAlt').textContent = st.apAlt; $('apSpd').textContent = st.apSpd; }
 }
 let miniT = 0, hudT=0;
@@ -2706,7 +2822,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('resize',()=>{renderResolution();AR.last=AR.next=0;});
 let hangar;const oldWorldVisuals=[];
-function renderKandu(dt){kandu.render({scene,camera,dt,flight:started?st:null,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:started&&ac?ac.root:null});curtain(kandu.arriving);}
+const FOOT={pos:null,vel:new THREE.Vector3(),q:new THREE.Quaternion(),yaw:0};   // on foot or at the wheel the world looks after that place, not after the parked plane
+function renderKandu(dt){const on=view.mode==='drive'?car.g:null;FOOT.pos=on?on.position:walker.pos;kandu.render({scene,camera,dt,flight:!started?null:on||view.mode==='walk'?FOOT:st,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:!started?null:on||(ac?ac.root:null)});curtain(kandu.arriving);}
 // the cover stays for a few pictures after a start, so the first heavy one is drawn behind something that moves
 let cover=0;function curtain(on){LOAD.sky(on||cover>0,...(on?[]:['Getting ready…','Nearly there']));}
 $('inspectFleet').onclick=async()=>{
@@ -2731,6 +2848,7 @@ function frame(ts) {
   if (started) {
     const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
+    let gone = dt;   // game time of this picture, longer while fast forwarding
     if (ac) {
       if(flying()||ac.wrecked){
         ac.fire??=createFire();
@@ -2740,7 +2858,8 @@ function frame(ts) {
       if (!flying()) Object.assign(flightInputFiltered, { x: 0, y: 0, rud: 0 });
       if (!flying()) st.thr = 0;
       if (prevFor !== ac || prevPos.distanceToSquared(st.pos) > 2500) { prevPos.copy(st.pos); prevQ.copy(st.q); prevFor = ac; }   // new plane or a jump: no blending
-      if (!st.crashed) { acc += dt; let elapsed=0; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if(!st.crashed) checkAircraftCollision(prevPos,elapsed); elapsed+=STEP; acc -= STEP; if (st.crashed) break; } }
+      const fast = ffCheck(); ffT = performance.now();
+      if (!st.crashed) { acc += dt * fast; let elapsed=0; while (acc >= STEP) { prevPos.copy(st.pos); prevQ.copy(st.q); physics(STEP, flyInp); if(!st.crashed) checkAircraftCollision(prevPos,elapsed/fast); elapsed+=STEP; acc -= STEP; if (st.crashed) break; if (fast > 1 && (performance.now() - ffT > 12 || !st.ap)) { if (acc > STEP) acc %= STEP; break; } } gone = fast > 1 ? Math.max(dt, elapsed) : dt; }
       if(st.crashed){prevPos.copy(st.pos);prevQ.copy(st.q);updateImpactMotion(dt);}
       const a = st.crashed ? 1 : Math.min(1, acc / STEP);
       ac.root.position.lerpVectors(prevPos, st.pos, a); ac.root.quaternion.slerpQuaternions(prevQ, st.q, a);
@@ -2773,7 +2892,7 @@ function frame(ts) {
       { const nc = nearestCar(walker.pos, 2.5); $('bDrive').hidden = !nc; if (nc && $('bDrive').dataset.for !== nc.label) { $('bDrive').dataset.for = nc.label; $('bDrive').textContent = 'DRIVE THE ' + nc.label.toUpperCase(); } }
       if ((actT -= dt) <= 0) { actT = 0.2; renderActions(findActions()); }
     } else { $('bDrive').hidden = true; if (view.mode === 'seat' && (actT -= dt) <= 0) { actT = 0.3; renderActions(seatActions()); } }
-    if (view.mode === 'drive') driveStep(dt, inp);
+    if (view.mode === 'drive') driveStep(dt, inp); travelCars(dt); crewVans(dt);
     carVisuals(dt);
     const fire=ac?.fire,activeFire=fire&&[fire.engineL,fire.engineR].some(e=>e.stage>0&&e.stage<4);
     $('fireBar').hidden=!(flying()&&activeFire);
@@ -2781,7 +2900,7 @@ function frame(ts) {
     if(flying()&&st.crashed)if(crashInfo&&performance.now()-crashT>4000){CRASH.show(crashInfo,damageState(ac),!!lastRunway);crashInfo=null;}
     if(!CRASH.box.hidden&&(!st.crashed||!flying()))CRASH.hide();
     $('crashBar').hidden=!(flying()&&st.crashed&&CRASH.box.hidden&&!crashInfo);
-    updateCamera(dt); updateImpact(dt); updateWake(dt); updateDebris(dt); if(ac){trails.update(ac,st,dt);recorder.add(ac,debris,dt);} updateParkedMotion(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying() && (hudT-=dt)<=0){hudT=.10;hud();updateLandingHelp();}else if(!flying()&&!LANDING.box.hidden)LANDING.hide();
+    updateCamera(dt); updateImpact(dt); updateWake(dt); updateDebris(dt); if(ac){trails.update(ac,st,dt);recorder.add(ac,debris,gone);} updateParkedMotion(dt); cameraShake(); if (fx) fx.update(dt); if (vis) vis.update(dt); updateSound(); if (flying() && (hudT-=dt)<=0){hudT=.10;hud();updateLandingHelp();}else if(!flying()&&!LANDING.box.hidden)LANDING.hide();
     CONTACT?.update(dt,Object.values(planes),camera,fx?.env.night||0);
     const focus = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     followSun(focus,flying()&&ac?ac.spec.span:0);
@@ -2799,7 +2918,7 @@ function frame(ts) {
     if (MAP && (miniT -= dt) <= 0) { miniT = 0.25; MAP.drawMini(); }
     if (st.engStart > 0) { st.engStart -= dt; if (st.engStart <= 0) { st.engStart = 0; toast('Engines running', 1200); } if (!$('swPanel').hidden) renderSwitches(); }
     { const w = !!st.wipers && view.mode === 'cockpit' && flying(); if ($('wipers').hidden === w) $('wipers').hidden = !w; }
-    if (MISSIONS) MISSIONS.update(dt); if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 64) * 64; OCEAN.position.z = Math.round(camera.position.z / 64) * 64; }
+    if (MISSIONS) MISSIONS.update(gone); ffReal += (gone / dt - ffReal) * .05; if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 64) * 64; OCEAN.position.z = Math.round(camera.position.z / 64) * 64; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
   if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
@@ -2819,7 +2938,7 @@ let CABIN=null;
 const allReady = (async () => {
   kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
-  CABIN=await fetch('cabin-paths.json?v=9.5.1').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
+  CABIN=await fetch('cabin-paths.json?v=9.6.0').then(r=>r.json()).then(data=>createCabinWalk({THREE,data})).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();
@@ -2836,7 +2955,7 @@ const allReady = (async () => {
       onPick: a => { st.navTarget = a.name; toast('Destination: ' + a.name, 1500); },
       onFly: a => { st.navTarget = a.name;
         if (!flying() || st.ground) return toast('Destination set: ' + a.name + '\nTake off, then the autopilot can fly there', 2600);
-        if (!st.ap) apEngage(true); if (!st.ap) return; st.apNav = a.name; st.apAlt = Math.max(st.apAlt, 5000); toast('Autopilot: flying to ' + a.name, 2000); },
+        st.landNow = false; apGo(a.name); },
       missionMarks: () => (window.MISSION_MARKS ? window.MISSION_MARKS() : []) });
   } catch (e) { console.error('map', e); }
   try {

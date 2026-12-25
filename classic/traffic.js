@@ -1,3 +1,4 @@
+import { lightPoints } from './plane-lights.js';
 import {freeGates,gateCenter,isTerminalGate,runwayKey,taxiExit} from './airport-gates.js';
 // traffic.js - other planes and boats around the player, so the islands feel busy.
 // Planes: arrivals land on the nearest runway that suits them, departures take off and climb away, and overflights cross the sky.
@@ -60,10 +61,10 @@ export function initTraffic(ctx) {
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   function sprite(color, s) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.setScalar(s); return m; }
   function beaconLights(root, P) {
-    const half = P.spec.span / 2 - 0.1, out = [];
-    const add = (c, x, y, z, s, kind) => { const sp = sprite(c, s); sp.position.set(x, y, z); root.add(sp); out.push({ sp, kind }); };
-    add('#ff2a2a', half, 0.8, -1, 1.2, 'nav'); add('#2aff4a', -half, 0.8, -1, 1.2, 'nav');
-    add('#ff3030', 0, 2.2, -2, 1.4, 'beacon'); add('#ffffff', half, 0.8, -1.4, 2.2, 'strobe'); add('#ffffff', -half, 0.8, -1.4, 2.2, 'strobe');
+    const at = lightPoints(P, THREE), out = [];
+    const add = (c, p, s, kind) => { const sp = sprite(c, s); sp.position.copy(p); root.add(sp); out.push({ sp, kind }); };
+    add('#ff2a2a', at.left, 1, 'nav'); add('#2aff4a', at.right, 1, 'nav'); add('#ffffff', at.tail, .8, 'nav');
+    add('#ff3030', at.top, 1.2, 'beacon'); add('#ffffff', at.left, 1.7, 'strobe'); add('#ffffff', at.right, 1.7, 'strobe');
     return out;
   }
 

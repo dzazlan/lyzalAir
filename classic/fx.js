@@ -1,3 +1,4 @@
+import { lightPoints } from './plane-lights.js';
 // Lyzal Air Flight Sim, Phase 1 visuals ("WorldRenderer").
 // Time of day with sun and moon, sky, stars and sun glare; cumulus cloud decks with fly-through whiteout;
 // airport light glow, PAPI glide-slope lights and animated windsocks; aircraft navigation, beacon, strobe
@@ -314,25 +315,11 @@ export function initFX(ctx) {
   // one landing spotlight, moved to whichever plane is being flown (eight would slow every surface on an iPad)
   const spot = new THREE.SpotLight('#fff6e4', 0, 700, 0.32, 0.5, 1.2); scene.add(spot, spot.target); let spotOn = null;
   function setupPlane(P) {
-    const root = P.root; root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), pts = [];
-    let maxX = 0, minZ = 1e9, tipL = v3(), tipR = v3(), tail = v3(), nL = 0, nR = 0, fTop = -1e9, fBot = 1e9, fLen = P.noseZ * 2;
-    const props = new Set();
-    const spin = P.actions[P.spec.spin]; if (spin) for (const t of spin.getClip().tracks) { const o = root.getObjectByName(t.name.split('.')[0]); if (o) props.add(o); }
-    const isProp = o => { let n = o; while (n && n !== root) { if (props.has(n) || /Prop|Gear|Wheel|Strut|Float/i.test(n.name)) return true; n = n.parent; } return false; };
-    root.traverse(o => { if (!o.isMesh || isProp(o) || P.interior.includes(o) || o.name === 'Boarding_Stairs') return;
-      const pa = o.geometry.attributes.position; const step = Math.max(1, Math.floor(pa.count / 4000));
-      for (let i = 0; i < pa.count; i += step) { tmp.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); pts.push(tmp.x, tmp.y, tmp.z);
-        maxX = Math.max(maxX, Math.abs(tmp.x)); if (tmp.z < minZ) { minZ = tmp.z; tail.copy(tmp); } } });
-    for (let i = 0; i < pts.length; i += 3) { const x = pts[i];
-      if (x > maxX * 0.985) { tipL.add(tmp.set(pts[i], pts[i + 1], pts[i + 2])); nL++; } if (x < -maxX * 0.985) { tipR.add(tmp.set(pts[i], pts[i + 1], pts[i + 2])); nR++; }
-      if (Math.abs(x) < 0.3 && Math.abs(pts[i + 2]) < fLen * 0.15) { fTop = Math.max(fTop, pts[i + 1]); fBot = Math.min(fBot, pts[i + 1]); } }
-    tipL.divideScalar(Math.max(1, nL)); tipR.divideScalar(Math.max(1, nR));
+    const root = P.root, at = lightPoints(P, THREE), back = p => p.clone().add(tmp.set(0, 0, -0.12));
     // nav (red left, green right, white tail), beacons top and bottom, strobes on the tips, landing light under the nose
-    const L = [{ k: 'navL', p: tipL.clone().add(new THREE.Vector3(0.05, 0, 0)), c: RED, s: 0.9 }, { k: 'navR', p: tipR.clone().add(new THREE.Vector3(-0.05, 0, 0)), c: GREEN, s: 0.9 },
-               { k: 'navT', p: tail.clone().add(new THREE.Vector3(0, 0, -0.05)), c: WHITE, s: 0.8 },
-               { k: 'bcnT', p: new THREE.Vector3(0, fTop + 0.12, -fLen * 0.05), c: RED, s: 1.1 }, { k: 'bcnB', p: new THREE.Vector3(0, fBot - 0.1, -fLen * 0.02), c: RED, s: 1.1 },
-               { k: 'strL', p: tipL.clone().add(new THREE.Vector3(0.08, 0, -0.15)), c: WHITE, s: 2.2 }, { k: 'strR', p: tipR.clone().add(new THREE.Vector3(-0.08, 0, -0.15)), c: WHITE, s: 2.2 },
-               { k: 'lnd', p: new THREE.Vector3(0, fBot + 0.35, P.noseZ - fLen * 0.12), c: WHITE, s: 1.6 }];
+    const L = [{ k: 'navL', p: at.left, c: RED, s: 0.7 }, { k: 'navR', p: at.right, c: GREEN, s: 0.7 }, { k: 'navT', p: at.tail, c: WHITE, s: 0.6 },
+               { k: 'bcnT', p: at.top, c: RED, s: 0.9 }, { k: 'bcnB', p: at.bottom, c: RED, s: 0.9 },
+               { k: 'strL', p: back(at.left), c: WHITE, s: 1.5 }, { k: 'strR', p: back(at.right), c: WHITE, s: 1.5 }, { k: 'lnd', p: at.landing, c: WHITE, s: 1.1 }];
     const n = L.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), siz = new Float32Array(n);
     L.forEach((l, i) => { pos.set([l.p.x, l.p.y, l.p.z], i * 3); siz[i] = l.s; });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size', new THREE.BufferAttribute(siz, 1));

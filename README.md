@@ -1,4 +1,4 @@
-# Lyzal Air v9.5.1
+# Lyzal Air v9.6.0
 
 Play: https://dzazlan.github.io/lyzalAir/
 
@@ -19,3 +19,11 @@ Data, models, fonts and sounds by others are listed in the game under Credits an
 
 
 The original Kandu credits remain in `data/credits.json`.
+
+## 9.6.0
+
+- Cars drive in Malé, Hulhumalé, over the bridge and on the islands (`classic/drive-world.js`: ground, walls and trunks of the drawn world). Start menu: "By car".
+- Lyzal Air crew vans on the apron (`classic/models/CrewVan.glb`, made by `tools/build-crew-van.py` from the Hiace model supplied by the owner; author not named in that file).
+- Wheels stand on the drawn runway (it is 24 cm higher than the simulator's old ground).
+- The autopilot flies to an airport and lands there (`classic/autoland.js`, test `classic/autoland.test.mjs`); fast forward 4×, 8×, 16×.
+- Lights are placed on each model's own surface (`classic/plane-lights.js`); flaps and other surfaces turn about their own hinge line.

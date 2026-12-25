@@ -1,9 +1,10 @@
 // Visual-only integration. The Kandu renderer drives graphics, not simulation.
 // No Kandu UI, flight engine, audio, or animation loop is imported.
-import {core} from '../kandu-preview-core.js?v=9.5.1';
-import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.5.1';
+import {core} from '../kandu-preview-core.js?v=9.6.0';
+import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.6.0';
+import {createDriveWorld} from './drive-world.js?v=9.6.0';
 import {atlas} from '../ui-map.js';
-import {createSceneLight} from './kandu-light.js?v=9.5.1';
+import {createSceneLight} from './kandu-light.js?v=9.6.0';
 const cap=(v,a,b)=>Math.min(b,Math.max(a,v));
 export async function createKanduRenderer(canvas,LOAD=null){
  LOAD?.stage('Starting the graphics',.01,.04);await LOAD?.breathe();
@@ -46,10 +47,10 @@ export async function createKanduRenderer(canvas,LOAD=null){
  const arrive=async()=>{arriving=true;try{await Promise.race([ctx.chart.fill(),new Promise(r=>setTimeout(r,12000))]);}finally{arriving=false;}};
  const renderer=ctx.renderer;
  let lit=false,cloud=null,lastTier=0,lastScale=1,drawn=0;
- const scratch={};
+ const scratch={},world=await createDriveWorld({ctx,THREE:T,datum}).catch(e=>{console.warn('Driving',e);return null;});
  return {
-  picture:()=>atlas(ctx),   // the satellite picture for the map screen
-  ctx,renderer,datum,waterStart,waterDock,get arriving(){return arriving;},airports:regionalAirports(runways,datum,seats),places:worldSites(sites,datum),
+  world,picture:()=>atlas(ctx),   // the satellite picture for the map screen
+  ctx,renderer,datum,waterStart,waterDock,get arriving(){return arriving;},lanes:()=>sites.flatMap(t=>(t.lanes||[]).map(l=>({name:t.name,X:l.X-datum.X,Y:datum.Z-l.Z,hdg:l.hdg*180/Math.PI,len:l.len}))),airports:regionalAirports(runways,datum,seats),places:worldSites(sites,datum),
   ground(x,z){const p=toKandu(x,0,z,datum);ctx.chart.at(p.X,p.Z,scratch);if(scratch.lvl>=3)return null;
     return scratch.sd>0?{y:scratch.y-datum.Y,water:false,surface:'Terrain'}:{y:-datum.Y,water:true};},
   quality(scale,tier=0){scale=cap(Math.round(scale*20)/20,.55,1.15);tier=cap(tier,0,ctx.q.coarse?1:2);if(tier!==lastTier){lastTier=tier;ctx.q.set(tier);}if(scale!==lastScale){lastScale=scale;ctx.q.scale=scale;ctx.resize();}},

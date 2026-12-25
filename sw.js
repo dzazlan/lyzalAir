@@ -1,7 +1,7 @@
 // Keeps the big files (map, models, pictures, sounds, libraries) on the device, so that only the first visit has to download them.
 // Pages and scripts always come from the network when there is one: an update is never held back.
 // HEAVY names the contents of those files. Run "node tools/stamp-cache.mjs" after changing any of them.
-const HEAVY='lz-heavy-8f685e5005',LIGHT='lz-light';
+const HEAVY='lz-heavy-359abb4a93',LIGHT='lz-light';
 const big=/\/(p|lib|data|assets)\/|\/packs\.json$|\/classic\/(models|livery|textures|draco|lib|fonts|audio)\/|\/classic\/[^/]+\.(webp|png|jpg|mp3|ogg|m4a|wav|woff2)$/;
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('lz-')&&k!==HEAVY&&k!==LIGHT)await caches.delete(k);await self.clients.claim();})()));

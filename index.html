@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.2.0</title>
+<title>Lyzal Air Flight Sim · v10.2.1</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -207,7 +207,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.2.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.2.1</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -333,7 +333,7 @@ import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
 import { WEATHER,createWeather,stepWeather,weatherGrip,fleetTracker,makeSnow,makeRainAudio } from './weather-preview-state.js?v=10.1.0';
-import { initMap } from './weather-preview-map.js?v=10.1.0';
+import { initMap } from './weather-preview-map.js?v=10.2.1';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
 import { createDriver } from './drive-world.js?v=9.9.0';
@@ -462,7 +462,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.2.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.2.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1192,7 +1192,7 @@ function refreshFleet(dt=0){
     return {...loc,id,label:spec.label+(spec.registration?' · '+spec.registration:''),loaded:!!P,active:P===ac&&flying()};
   }).filter(Boolean);
   if(fleetSave>=8){fleetTrack.save();fleetSave=0;}
-  MAP?.refreshFleet?.();
+  try { MAP?.refreshFleet?.(); } catch (e) { console.warn('Fleet map refresh failed', e); MAP?.close?.(); }
 }
 function flushFleet(){if(!loadReady||!started)return;for(const P of Object.values(planes))fleetSnapshot(P);fleetTrack.save();}
 addEventListener('pagehide',flushFleet);

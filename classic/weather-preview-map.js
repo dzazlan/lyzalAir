@@ -79,7 +79,6 @@ export function initMap(ctx) {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       if (scale > 0.016) for (const A of atolls) { const [x, y] = T(A.cx, A.cy); c.font = '600 15px "Barlow Condensed",sans-serif'; c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillText(A.name + ' Atoll', x, y); }
       if (scale > 0.03) for (const r of resorts) { const [x, y] = T(r.c[0], r.c[1]); c.font = '600 14px "Barlow Condensed",sans-serif'; c.fillStyle = '#ffd6ea'; c.fillText(r.name, x, y - 12); }
-      if(fleetOn){let fm=null,fd=19/v.s;for(const m of marks()){const d=Math.hypot(m.X-X,m.Y-Y);if(d<fd){fd=d;fm=m;}}if(fm){showFleet(fm);pts.delete(e.pointerId);g0=null;return;}}
       for (const a of airports()) {
         const [x, y] = T(a.X, a.Y); const big = a.len >= 2400;
         c.fillStyle = sel && sel.name === a.name ? '#ffd23f' : '#fff'; c.beginPath(); c.arc(x, y, big ? 9 : 7, 0, 7); c.fill();
@@ -192,6 +191,6 @@ export function initMap(ctx) {
     mx.restore();
   }
   mini.onclick = () => open();
-  return { open, close, drawMini, refreshFleet(){if(!root.hidden&&fleetOn){fleetList();if(fleetSelected){const m=marks().find(x=>x.id===fleetSelected);if(m){showFleet(m);return;}}draw();}}, setMini(on) { mini.hidden = !on; }, get dest() { return dest; }, setDest(a) { dest = a; }, get isOpen() { return !root.hidden; } };
+  return { open, close, drawMini, refreshFleet(){if(!root.hidden&&fleetOn){fleetList();if(fleetSelected){const m=marks().find(x=>x.id===fleetSelected);if(m){showFleet(m);return;}fleetSelected=null;$('mvInfo').hidden=true;}draw();}}, setMini(on) { mini.hidden = !on; }, get dest() { return dest; }, setDest(a) { dest = a; }, get isOpen() { return !root.hidden; } };
 }
 

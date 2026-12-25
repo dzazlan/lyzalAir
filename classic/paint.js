@@ -12,7 +12,7 @@ import {fleetLabel} from './fleet-custom.js?v=6.2.0';
 const W = 1024, HH = 256;
 const PALETTE = ['#ffffff', '#c9ced6', '#5b6470', '#111418', '#0a2c66', '#0a4aa3', '#1f86d6', '#38b7b4', '#0b8a5f', '#7ac943',
   '#ffd23f', '#ff8c1a', '#e8202a', '#c8174f', '#ff6fb1', '#7b3fbf', '#7a4a26'];
-const REG = { 'Kandu': '8Q-KDU', 'A330-200': '8Q-LZA', 'A320': '8Q-LZB', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
+const REG = { 'Kandu': '8Q-KDU', 'A330-200': '8Q-LZA', 'A320': '8Q-LZB', 'B737-10': '8Q-LZN', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
   'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB', 'C-130J': '8Q-LZK', 'C-295': '8Q-LZM', 'Do228-MPA': '8Q-CG1' };
 const PARTS = [   // [key, label, can be switched off]
   ['body', 'Body', false], ['belly', 'Belly', true], ['stripe', 'Stripe', true], ['stripe2', 'Thin stripe', true],

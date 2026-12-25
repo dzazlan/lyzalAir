@@ -69,3 +69,7 @@ The original Kandu credits remain in `data/credits.json`.
 - Tropical rain, thunderstorms, optional fictional snow, procedural wet pavement and puddles; no additional reflection render targets, meshes or textures.
 - Weather changes tyre grip and braking. Fleet map shows parked, flying, wrecked and last-known aircraft locations without loading extra aircraft models.
 - Existing saves, daylight settings, aircraft controls, crash physics and offline support retained.
+
+## 10.2.0
+
+- Boeing 737 MAX 10 (`B737-10`): 43.6 m, 182 seats, stand T1-4. Its outside is rebuilt in Blender from the shape of the free model "Boeing 737 Max 10 Domestic Airlines", made as long as the real MAX 10; its cabin, cockpit, galleys and lavatories are the A320's. All ten cabin doors and exits and both cargo doors open. Built by `tools/build-737-max.py` (reads the model's points from `tools/extract-737.py`, and the A320 model without compression).

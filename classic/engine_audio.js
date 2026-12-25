@@ -57,12 +57,13 @@ const ENGINE_TRIM = { 'a320': 0.501, 'a330': 0.447, 'atr': 0.302, 'dash8': 0.305
 // Variants with identical powerplants intentionally share the same frequency
 // reference, with small differences in airframe/exhaust and cabin resonance.
 const AIRCRAFT_SOUND={
- 'A320':'a320-cfm56','A330-200':'a330-trent700','ATR42-600':'atr42-pw127','ATR72-600':'atr72-pw127',
+ 'A320':'a320-cfm56','B737-10':'b737-leap1b','A330-200':'a330-trent700','ATR42-600':'atr42-pw127','ATR72-600':'atr72-pw127',
  'Dash8-200':'dash200-pw123','Dash8-300':'dash300-pw123','Dash8-Amb':'dashamb-pw123',
  'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','C-130J':'c130j-ae2100','C-295':'c295-pw127g','Do228-MPA':'do228-tpe331'
 };
 const REAL_ENGINE_SPECS={
  'a320-cfm56':{base:'a320',name:'A320 · CFM56-5B',engines:2,blades:36,rpm:[1100,5000],fan:true,roll:1.75,scale:1},
+ 'b737-leap1b':{base:'a320',name:'737 MAX · LEAP-1B',engines:2,blades:18,rpm:[1000,4586],fan:true,roll:1.7,scale:1.04},
  'a330-trent700':{base:'a330',name:'A330-200 · Trent 700',engines:2,blades:26,rpm:[850,3900],fan:true,roll:1.9,scale:1.12},
  'atr42-pw127':{base:'atr',name:'ATR 42-600 · PW127M',engines:2,blades:6,rpm:[720,1200],roll:1.17,scale:.93},
  'atr72-pw127':{base:'atr',name:'ATR 72-600 · PW127M',engines:2,blades:6,rpm:[720,1200],roll:1.14,scale:1.05},

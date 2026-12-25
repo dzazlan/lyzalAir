@@ -109,12 +109,33 @@ export function touchdownResult(sink){
   return sink>=20?'breakup':sink>=10?'gear failure':sink>=6?'gear damage':sink>=3?'hard':sink>=1.5?'firm':'smooth';
 }
 
-// Local structure takes a load even when the other aircraft hardly moves.
-// Momentum response still uses the two actual masses.
-export function contactLoads(a,b,m1,m2,closing){
- const reduced=1/(1/m1+1/m2);
- const local=(part,m)=>impactDamage(part,.5*m*closing**2*(.55+.45*reduced/m),m);
- return {first:local(a,m1),second:local(b,m2),impulse:1.12*reduced*closing};
+// Game-tuned structural limits, not certified airframe failure data.
+// The energy available for deformation in a two-body collision is
+// 1/2 * reducedMass * normalClosingSpeed^2. The smaller plane receives
+// the greater velocity change and usually the greater specific damage.
+const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
+function localContact(part,m,other,closing,span){
+ const relativeSize=limit((Math.max(3,span)/27)**.18*(m/21000)**.07,.65,1.45);
+ const threshold=(strength[part]??strength.body)*relativeSize;
+ // Equal masses retain the original threshold; a very heavy opponent
+ // exposes a light plane to almost twice the equivalent specific energy.
+ const eqSpeed=closing*Math.sqrt(2*other/(m+other));
+ const ratio=eqSpeed/threshold;
+ const damage=limit((eqSpeed**2-9)/(Math.max(4,threshold)**2-9),0,1);
+ // Core, nose or overwhelming outboard impact: propagate to the fuselage.
+ // A lower-energy wing/engine collision remains a local assembly failure.
+ const breakup=part==='body'?ratio>=1:part==='nose'?ratio>=1.05:
+   part==='gear'?ratio>=2.8:part.startsWith('engine')?ratio>=2.35:ratio>=1.85;
+ const collapseGear=part==='gear'&&damage>=1;
+ return {damage,ratio,eqSpeed,breakup,collapseGear};
+}
+export function contactLoads(a,b,m1,m2,closing,span1=27,span2=27){
+ m1=Math.max(100,Number.isFinite(m1)?m1:21000);m2=Math.max(100,Number.isFinite(m2)?m2:21000);
+ closing=Math.max(0,Number.isFinite(closing)?closing:0);
+ const reduced=m1*m2/(m1+m2);
+ const firstPlan=localContact(a,m1,m2,closing,span1),secondPlan=localContact(b,m2,m1,closing,span2);
+ return {first:firstPlan.damage,second:secondPlan.damage,firstPlan,secondPlan,
+  energy:.5*reduced*closing**2,impulse:1.12*reduced*closing};
 }
 
 // Sample the outer surfaces once in aircraft coordinates, including high

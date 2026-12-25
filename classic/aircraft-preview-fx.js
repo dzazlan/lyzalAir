@@ -412,17 +412,28 @@ export function initFX(ctx) {
     }
     // Share the existing 144-point compact pool: no sprite textures, lights,
     // new GPU buffers beyond per-point opacity, or extra rendering passes.
-    const d=ac?.damage, f=ac?.fire;
-    const keys=f?['engineL','engineR'].filter(k=>f[k].stage>0&&f[k].stage<4):[];
-    if(ac&&!(st.surfWater&&st.ground)&&(keys.length||(!f?.wreck&&d?.body>.72))){
+    // The very same rate and ring buffer are shared across the player and
+    // nearby burning collision wrecks, rather than multiplying particles.
+    const sources=[];
+    if(ac&&!(st.surfWater&&st.ground)){
+      const f=ac.fire,keys=f?['engineL','engineR'].filter(k=>f[k].stage>0&&f[k].stage<4):[];
+      if(keys.length||(!f?.wreck&&ac.damage?.body>.72))sources.push({P:ac,keys});
+    }
+    for(const P of ctx.otherFires?.()??[]){
+      if(P===ac||P.collisionWreck?.water||P.root.position.distanceToSquared(camera.position)>1500**2)continue;
+      const keys=['engineL','engineR'].filter(k=>P.fire?.[k].stage>0&&P.fire[k].stage<4);
+      if(keys.length)sources.push({P,keys});
+      if(sources.length>=3)break;
+    }
+    if(sources.length){
       const rate=ctx.compact?16:26;damageAcc+=dt*rate;
       while(damageAcc>=1){damageAcc--;
+        const {P,keys}=sources[Math.floor(Math.random()*sources.length)], f=P.fire;
         const key=keys.length?keys[Math.floor(Math.random()*keys.length)]:'body';
         const stage=f?.[key]?.stage||0, sign=key==='engineL'?1:key==='engineR'?-1:0;
-        // Detached structures keep burning at their actual world position.
-        const anchor=ctx.fireAnchor?.(ac,key,stage);
+        const anchor=ctx.fireAnchor?.(P,key,stage);
         if(anchor)scrapePos.copy(anchor);
-        else scrapePos.set(sign*ac.spec.span*(stage===3?.28:.18),ac.gearH*.08,-ac.noseZ*.12).applyQuaternion(ac.root.quaternion).add(ac.root.position);
+        else scrapePos.set(sign*P.spec.span*(stage===3?.28:.18),P.gearH*.08,-P.noseZ*.12).applyQuaternion(P.root.quaternion).add(P.root.position);
         const wind=(env.windFrom+180)*D2R, drift=(env.windKt||0)*.12;
         scrapeVel.set(Math.sin(wind)*drift+(Math.random()-.5)*1.5,1+Math.random()*2,-Math.cos(wind)*drift+(Math.random()-.5)*1.5);
         const r=Math.random();

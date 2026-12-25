@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from './lib/three.module.min.js';
 import * as H from './handling.js';
+import {ORIGINAL} from './original-fleet.js';
 import * as F from './flight.js';
 import * as T from './ground-roll.js';
 import * as W from './water.js';
@@ -12,7 +13,7 @@ import * as D from './damage.js';
 import {impulseAt} from './wreck.js';
 const src=fs.readFileSync('index.html','utf8');
 const block=(start,end)=>src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start)));
-const fleet=Function('return ('+block('const FLEET = {','const FLEET_MODELS').replace('const FLEET = ','').trim().replace(/;$/,'')+')')();
+const fleet={...Function('ORIGINAL','return ('+block('const FLEET = {','const FLEET_MODELS').replace('const FLEET = ','').trim().replace(/;$/,'')+')')(ORIGINAL)};
 const s={...fleet['ATR72-600']},G=9.81,RHO=1.225,KT=1.94384,D2R=Math.PI/180,dt=1/H.STEP_HZ;
 s.handling=H.profile(s,'ATR72-600');
 const vec=()=>new THREE.Vector3(),quat=()=>new THREE.Quaternion();
@@ -20,7 +21,9 @@ const st={},ac={spec:s,noseZ:13.5,gearH:2.4,bellyProfile:{height:1.2,engineConta
 let touchdown=null;
 const ctx={THREE,G,RHO,KT,D2R,FT:3.28084,WATER_Y:-1.78,st,ac,
  fwd:vec(),up:vec(),left:vec(),tmp:vec(),tmp2:vec(),qi:quat(),WIND:vec(),fx:null,SEA:{uTime:{value:0}},MISSIONS:null,
- assist:true,invert:false,landingCompression:0,...H,...F,...T,...W,...B,...D,impulseAt,
+ assist:true,invert:false,landingCompression:0,weather:{wind:0},...H,...F,...T,...W,...B,...D,impulseAt,
+ weatherGrip:()=>1,enginePower:()=>1,fireLiftLoss:()=>0,onFloats:()=>false,
+ freshOriginal:()=>({}),stepOriginal:()=>({lift:1,lifted:false,stall:40,grip:1,flat:0,vertical:0}),originalLanding:()=>({gear:0,wing:0,tip:0,full:0,healthLoss:0}),
  groundAt:()=>({y:0,water:false,surface:'Runway'}),toast:()=>{},strikePropellers:()=>{},
  damagePart:(p,k,a)=>{if(a>0)p.damage[k]=Math.min(1,p.damage[k]+a);},
  startImpact:()=>{},crash:msg=>{st.crashed=true;touchdown={msg,sink:-st.vel.y,speed:st.vel.length(),pitch:Math.asin(ctx.fwd.y),gear:st.gear};},

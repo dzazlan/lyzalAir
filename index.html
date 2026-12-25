@@ -142,7 +142,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="swPanel" hidden><h3>COCKPIT SWITCHES <button id="swClose">Close</button></h3><div class="grid" id="swGrid"></div><div class="row" style="margin-top:10px;align-items:center"><button id="trimDown">Trim nose −</button><button id="trimZero">Trim 0°</button><button id="trimUp">Trim nose +</button></div></div>
   <div id="btns">
     <button id="bBrake">BRAKE</button><button id="bRev">REVERSE</button>
-    <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button>
+    <button id="bFlaps">FLAPS</button><button id="bGear">GEAR</button><button id="bTilt" hidden>TILT</button>
     <button id="bSpoil" hidden>SPOILERS</button><button id="bDoors">DOORS</button><button id="bCam">CAMERA</button><button id="bSw" hidden style="font-size:15px">SWITCHES</button>
     <button id="bAP">AUTO PILOT</button><button id="bWalk">GET OUT</button><button id="bGearUp" hidden>&#9650;</button><button id="bAuto" hidden>AUTO</button><button id="bGearDn" hidden>&#9660;</button>
     <button id="bDrive" hidden>DRIVE</button><button id="bSiren" hidden>SIREN</button><button id="bHook" hidden>HOOK UP</button><button id="bDeckUp" hidden>DECK UP</button><button id="bDeckDn" hidden>DECK DOWN</button><button id="bJump" hidden>JUMP</button>
@@ -258,6 +258,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2>Flying help</h2>
     <p>Choose how quickly the controls respond. Smooth is easiest for new pilots.</p>
     <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
+    <p>Original aircraft presets. Mixed is the recommended iPad default: tilt for bank, stick for pitch.</p>
+    <div class="chips" id="origFeelChips"><button data-orig="beginner">Beginner</button><button data-orig="preset1">Preset 1</button><button data-orig="joystick">Full joystick</button><button data-orig="mixed">Mixed</button></div>
     <div class="chips"><button id="optFloating" aria-pressed="true">Floating stick</button><button id="optLanding" aria-pressed="true">Landing guide</button><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optAB">Autobrake: OFF</button></div>
     <h2>Graphics</h2>
     <div class="chips" id="gfxChips"><button data-gfx="low">Performance · adaptive</button><button data-gfx="medium">Balanced · 30 FPS</button><button data-gfx="high">Smooth · recommended</button><button data-gfx="ultra">Ultra · adaptive</button></div>
@@ -371,6 +373,10 @@ import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js
 import { createCrashCard } from './crash-card.js?v=8.1.0';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=6.4.0';
+import { ORIGINAL, buildOriginal, ensureOriginalStand, countTriangles } from './original-fleet.js?v=10.4.0';
+import { originalProfile, stepOriginal, freshOriginal, shapeControls, overspeedState } from './original-flight.js?v=10.4.0';
+import { OriginalEngineSound } from './original-audio.js?v=10.4.0';
+import { originalLanding, debrisExpiry, DEBRIS_CAP } from './original-crash.js?v=10.4.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=6.0.0';
 import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=8.0.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
@@ -414,6 +420,7 @@ const FLEET = {
   'C-130J':    { label: 'C-130J Hercules', note: '4-engine cargo plane, rear ramp', livery: 'cargo', m: 55000, S: 162.1, span: 40.41, P: 4 * 3458e3, vs1: 100, vs0: 82, vr: 105, cd0: 0.032, eye: [0.56, 0.99, 3.98], stand: 'E-1', sound: 'c130', spin: 'PropSpin', roll: 40, cam: 50 },
   'C-295':     { label: 'C-295 military transport', note: 'Twin turboprop with a rear ramp', livery: 'military', m: 19000, S: 59.1, span: 25.81, P: 2 * 1972e3, vs1: 98, vs0: 80, vr: 100, cd0: 0.032, eye: [0.46, 0.72, 3.31], stand: 'E-2', sound: 'c295', spin: 'PropSpin', roll: 48, cam: 34 },
   'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.49, 3.60], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
+  ...ORIGINAL,
 };
 const FLEET_MODELS = {...FLEET,...BOEING};
 FLEET.Kandu={...FLEET.TwinOtter,label:'Kandu twin turboprop floatplane',note:'Water-only seaplane · Kandu by apo',stand:'T2-6',stairs:null,eye:[.4,.385,2.74],fixedFloat:true,sound:'twinotter',spin:'PropSpin'};
@@ -687,7 +694,7 @@ function adaptRes(ts,target) {
 function getVEG(){return null;} // Kandu alone supplies streamed vegetation.
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
-const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'B737-10': 2000, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650 };
+const MIN_RWY = { 'A330-200': 2400, 'A320': 1700, 'B737-10': 2000, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'C-130J': 950, 'C-295': 850, 'Do228-MPA': 650, Hauler4: 980, Reefliner: 1100, Skipper2: 620, Tiltwing: 420, Heavy4: 1400 };
 async function loadWorld() {
   WORLD={airports:kandu.airports,atolls:[],sites:kandu.places};
   for(const F of WORLD.airports){APTS.push(F);buildAirportIsland(F);F.detail.forEach(o=>o.visible=false);F.group.visible=false;await new Promise(r=>setTimeout(r,0));}
@@ -792,6 +799,7 @@ function buildAirportIsland(F) {
 
 async function loadAirport(onp) {
   LAYOUT = await (await fetch('velana_layout.json')).json();
+  ensureOriginalStand(LAYOUT);
   LAYOUT.runways[0].thr18=[0,1260];LAYOUT.runways[0].thr36=[0,-1336];
   const g = await loadGLB(modelUrl('Velana'), onp);
   airport = g.scene; scene.add(airport);
@@ -946,13 +954,13 @@ const st = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Qu
 const INTERIOR = /^(Cabin_|Cockpit_|Lavatory|Galley)/;
 async function loadPlane(id, onp, override=null, template=false) {
   const spec = override||FLEET[id];
-  const mid = spec.model || id, procedural=!!BOEING[mid];
+  const mid = spec.model || id, procedural=!!BOEING[mid], original=!!ORIGINAL[mid];
   const kandu=mid==='Kandu';
-  const gl = kandu ? await loadKanduSeaplane(THREE,onp) : procedural ? buildBoeing(mid) : await loadGLB(modelUrl(mid), onp);
+  const gl = kandu ? await loadKanduSeaplane(THREE,onp) : original ? buildOriginal(mid) : procedural ? buildBoeing(mid) : await loadGLB(modelUrl(mid), onp);
   const lbox=gl.livBox||LIVBOX[spec.livBox||mid];
   const texP = !lbox ? Promise.resolve(null) : procedural||spec.livery ? Promise.resolve(new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }))) : new THREE.TextureLoader().loadAsync('livery/' + mid + '.png').catch(() => null);
   const root = gl.scene; const data = root.children[0]?.userData || {};
-  if(!kandu)correctAirframe(root,mid);
+  if(!kandu&&!original)correctAirframe(root,mid);
   prepareAirframe(root,spec.span);
   const meshes = [], interior = [];
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundsTree) o.geometry.computeBoundsTree(); meshes.push(o);
@@ -983,11 +991,12 @@ async function loadPlane(id, onp, override=null, template=false) {
   const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
   if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
   const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox); if (kandu) kanduPaint(THREE, P, noPaint(), pictureOf);
-  if(!kandu)try { P.detailGroup=addAirframeDetail({...P,id:mid}); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
-  if(!procedural&&!kandu){const actualId=P.id;P.id=mid;try{refit(P);}finally{P.id=actualId;}}
+  if(!kandu&&!original)try { P.detailGroup=addAirframeDetail({...P,id:mid}); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
+  if(!procedural&&!kandu&&!original){const actualId=P.id;P.id=mid;try{refit(P);}finally{P.id=actualId;}}
+  if(original)P.tris=countTriangles(root);
   P.fire=createFire();if(!template)P.lod=makeAirframeLOD(THREE,P,box);
   scene.add(root); mixer.update(0);
-  spec.handling=profile(spec,mid);
+  spec.handling=original?originalProfile(spec):profile(spec,mid);
   if(template){root.visible=false;trafficTemplates[id]=P;}else planes[id]=P;return P;
 }
 // ---- liveries: a side-view picture (left side on top, right side below) projected along the plane onto its white paint.
@@ -1216,7 +1225,8 @@ function takeControl(P) { recorder.clear();st.speedbrake=false;st.overspeed=0;st
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(st.q); st.yaw = Math.atan2(f.x, f.z); st.pitch = 0;
   st.q.setFromEuler(new THREE.Euler(0, st.yaw, 0, 'YXZ'));
   st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.ground = true; st.water = P.water; st.thr = 0; st.flaps = 0; st.rev = false; st.ap = false; st.crashed = false; st.vsHold = undefined; st.thHold = undefined; st.engOff = false; st.engStart = 0; st.parkBrake = false;
-  st.eng = { n: 0, rev: 0 }; st.app = null; st.rollout = null; st.abActive = false;
+  st.eng = { n: 0, rev: 0 }; st.app = null; st.rollout = null; st.abActive = false; st.orig = null; st.tiltWant = P.spec.tilt ? -80 : 0;
+  if ($('bTilt')) $('bTilt').hidden = !P.spec.tilt;
   setGear(!st.bellySlide, true, P);
   if(st.bellySlide) st.engOff=true;
 }
@@ -1265,9 +1275,9 @@ function spawn(where) {
 function setGear(down, instant, P = ac) {
   const gr = P.actions.GearRetract; if(P.spec.fixedFloat)down=false; if (P === ac) st.gear = down;
   if (!gr) return;
-  const dur = gr.getClip().duration;
+  const dur = gr.getClip().duration, gearSec = P.spec.original ? 3 : UPGRADE.gearSeconds;
   if (instant) { gr.paused = true; gr.time = down ? 0 : dur; P.mixer.update(0); return; }
-  gr.paused = false; gr.timeScale = (down ? -1 : 1)*dur/UPGRADE.gearSeconds; gr.play();
+  gr.paused = false; gr.timeScale = (down ? -1 : 1)*dur/gearSec; gr.play();
 }
 function toggleDoor(name, P = ac) {
   const open = !P.doors[name]; P.doors[name] = open;
@@ -1289,10 +1299,30 @@ const input = { x: 0, y: 0, rud: 0, keys: {} };
 }
 let assist = store.get('assist', true), invert = store.get('invert', false);
 let controlFeel = store.get('controlFeel', 'smooth');
+let origPreset = store.get('origPreset', 'mixed');
+const tiltState = {x: 0, y: 0, ok: false};
+addEventListener('deviceorientation', e => {
+  if (e.gamma == null || e.beta == null) return;
+  tiltState.ok = true;
+  tiltState.x = Math.max(-1, Math.min(1, e.gamma / 28));
+  tiltState.y = Math.max(-1, Math.min(1, (e.beta - 45) / 28));
+});
 let floatingStick=store.get('floatingStick',true);
 const flightInputFiltered = { x: 0, y: 0, rud: 0 };
 // Smooth touch/keyboard commands without adding latency to braking.
-function smoothFlightInput(raw, dt) {return filterControls(flightInputFiltered,raw,controlFeel,dt);}
+function smoothFlightInput(raw, dt) {
+  if (ac?.spec?.original) {
+    st.origCtrl ??= {rollCmd: 0, pitchCmd: 0, elev: 0};
+    shapeControls(st.origCtrl, raw, origPreset, dt, tiltState);
+    flightInputFiltered.x = st.origCtrl.rollCmd;
+    flightInputFiltered.y = st.origCtrl.pitchCmd;
+    flightInputFiltered.rud = raw.rud || 0;
+    flightInputFiltered.rollOut = st.origCtrl.rollOut;
+    flightInputFiltered.pitchOut = st.origCtrl.pitchOut;
+    return {...flightInputFiltered, brake: raw.brake};
+  }
+  return filterControls(flightInputFiltered, raw, controlFeel, dt);
+}
 { // Independent touch zone: the flight stick appears under the thumb.
   const base=$('stick'),knob=$('knob'),zone=$('flightStickZone');
   let id=null,owner=null,cx=0,cy=0,R=70;
@@ -1362,7 +1392,7 @@ function detachAssembly(P,key,velocity,filter=null){
   applyAirframeLOD(P,false);
   const mesh=breakAway(P,key,scene,filter);
   if(!mesh)return;
-  const limit=TOUCH?16:64;
+  const limit=P.spec?.original?DEBRIS_CAP:(TOUCH?16:64);
   if(debris.length>=limit){const i=debris.findIndex(p=>/^prop|^gear/.test(p.key)),j=i<0?debris.findIndex(p=>p.rest&&p.P!==P):i,old=debris.splice(j<0?0:j,1)[0];scene.remove(old.mesh);}
   const omega=P===ac?(st.crashed&&impactMotion?impactMotion.omega.clone():st.w.clone().applyQuaternion(st.q)):(P.collisionSpin?.clone()??new THREE.Vector3());
   const piece=createRigidDebris(mesh,key,P,velocity,omega);
@@ -1411,6 +1441,7 @@ function updateDebris(dt){
   for(let i=debris.length-1;i>=0;i--){
     const p=debris[i];p.elapsed=(p.elapsed||0)+dt;
     if(/^prop|^gear/.test(p.key)&&p.elapsed>UPGRADE.smallDebrisLife){scene.remove(p.mesh);debris.splice(i,1);continue;}
+    if(p.P?.spec?.original&&p.elapsed>(p.life??=debrisExpiry())){scene.remove(p.mesh);p.mesh.traverse?.(o=>{if(o.isMesh&&o.geometry&&!o.userData.shared){}});debris.splice(i,1);continue;}
     if(p.rest)continue;
     p.acc=Math.min(.08,p.acc+dt);
     while(p.acc>=step&&!p.rest){stepRigidDebris(p,step,(x,z,y)=>groundAt(x,z,Math.max(400,y)));p.acc-=step;}
@@ -1510,7 +1541,7 @@ function crash(msg) { if(st.crashed)return;if(inCabin())returnToCockpit();crashI
  fwd.set(0,0,1).applyQuaternion(st.q);up.set(0,1,0).applyQuaternion(st.q);left.set(1,0,0).applyQuaternion(st.q);
  const speed=st.vel.length(),kind=impactCategory(Math.max(0,-st.vel.y),Math.hypot(st.vel.x,st.vel.z),up.y,Math.asin(Math.max(-1,Math.min(1,fwd.y))),st.surfWater);
  const severe=kind==='breakup'||kind==='water-breakup'||damageState(ac).body>=1;
- startImpact(st.surfWater,speed,severe);playImpactSound(speed);
+  startImpact(st.surfWater,speed,severe);playImpactSound(speed);engine?.crash?.();
  if(severe)disassembleAircraft(ac,st.vel,st.surfWater);
  trails.impact(ac,st);
  if(st.surfWater&&kind!=='ditch')damagePart(ac,'body',Math.min(1,.2+speed*.009),st.vel);
@@ -1827,7 +1858,20 @@ function physics(dt, inp) {
     throttle:st.engOff||st.engStart>0?0:st.thr,gear:st.gear,flaps:st.flaps/3,spoiler:st.speedbrake?1:0,reverse:st.rev&&st.ground,
     brake:brake*wxGrip,engineFactor:enginePower(ac.fire,damage),damageDrag:.5*(damage.wingL+damage.wingR)+.2*damage.body,damageLift:(damage.wingL+damage.wingR)*3*D2R+fireLiftLoss(ac.fire)*8*D2R,
     lostWing,wingBias:damage.wingR-damage.wingL,lostTail:damage.tail>=1,surfaceDrag:st.surfWater?.18:grip.rolling*G};
-  const result=stepFlight(p,cmd,hp,dt);
+  if (s.original) {
+    st.orig ??= freshOriginal({speed: p.speed, heading: p.heading, track: p.track, pitch: p.pitch, bank: p.bank, climb: p.climb, throttle: p.throttle, grounded: p.grounded, alt: p.alt, fuel: 1, health: s.tune.health});
+    Object.assign(st.orig, {speed: p.speed, heading: p.heading, track: p.track, pitch: p.pitch, bank: p.bank, climb: p.climb, throttle: st.orig.throttle || p.throttle, grounded: p.grounded, alt: p.alt});
+    cmd.tilt = st.tiltWant ?? (s.tilt ? -70 : 0);
+    cmd.rollOut = inp.rollOut; cmd.pitchOut = inp.pitchOut;
+    cmd.gearDamaged = damage.gear >= 1;
+    const result=stepOriginal(st.orig, cmd, hp, dt);
+    p.speed = st.orig.speed; p.heading = st.orig.heading; p.track = st.orig.track; p.pitch = st.orig.pitch; p.bank = st.orig.bank; p.climb = st.orig.climb; p.throttle = st.orig.throttle; p.grounded = st.orig.grounded; p.stalled = st.orig.stalled; p.rollV = st.orig.rollV; p.pitchV = st.orig.pitchV;
+    st.eng??={n:0,rev:0};st.eng.n=p.throttle;st.eng.rev+=(Number(cmd.reverse)-st.eng.rev)*Math.min(1,dt*2);
+    st.w.set(-p.pitchV,0,p.rollV);
+    st.yaw=p.heading;st.pitch=p.pitch;st.stall=p.stalled;st.buffet=p.stalled?.75:Math.max(0,1-result.grip)*.1;st.separation=st.stall?1:0;
+    st.origResult = result;
+  }
+  const result=s.original?st.origResult:stepFlight(p,cmd,hp,dt);
   st.eng??={n:0,rev:0};st.eng.n=p.throttle;st.eng.rev+=(Number(cmd.reverse)-st.eng.rev)*Math.min(1,dt*2);
   st.w.set(-p.pitchV,0,p.rollV);
   st.yaw=p.heading;st.pitch=p.pitch;st.stall=p.stalled;st.buffet=p.stalled?.75:Math.max(0,1-result.grip)*.1;st.separation=st.stall?1:0;
@@ -1895,6 +1939,13 @@ function physics(dt, inp) {
     if (water && !s.sea) return crash('Splash! This plane cannot land on water');
     if(water&&impactCategory(-vy,Math.hypot(st.vel.x,st.vel.z),up.y,pitchNow,true)==='water-breakup')return crash('Heavy water impact');
     const loads=landingLoads(-vy,up.y,pitchNow,!water && belly,Math.hypot(st.vel.x,st.vel.z));
+    if(s.original){
+      const hit=originalLanding(s,-vy,Math.hypot(st.vel.x,st.vel.z),pitchNow,st.gear&&!belly);
+      loads.gear=Math.max(loads.gear,hit.gear);loads.body=Math.max(loads.body,hit.full);
+      if(hit.wing>0){damagePart(ac,'wingL',hit.wing,st.vel);damagePart(ac,'wingR',hit.wing,st.vel);}
+      if(st.orig)st.orig.health=Math.max(0,(st.orig.health??s.tune.health)-hit.healthLoss);
+      if(hit.full>=1||(st.orig&&st.orig.health<=0)){damagePart(ac,'body',1,st.vel);engine?.crash?.();return crash('Aircraft destroyed');}
+    }
     for(const [key,amount] of Object.entries(loads)){
       if(key!=='gear'||!water)damagePart(ac,key,amount,st.vel);
     }
@@ -1941,6 +1992,10 @@ function animateSurfaces(inp, dt) {
   for (const n in P) {if (/^Flap/.test(n)) s(n, 'x', fa);else if(/^Spoiler/.test(n))s(n,'x',st.speedbrake?-UPGRADE.spoiler:0);}
   ['WaterRudder_L_Pivot', 'WaterRudder_R_Pivot'].forEach(n => s(n, 'y', inp.x * 0.5));
   const spin = ac.actions[ac.spec.spin]; if (spin) spin.timeScale = 0.6 + (st.eng ? st.eng.n : st.thr) * 2.2;
+  if (ac.spec.tilt) {
+    const tilt = ac.pivots.WingTilt_Pivot || ac.root.getObjectByName('WingTilt_Pivot');
+    if (tilt) tilt.rotation.x = ((st.orig?.tilt ?? st.tiltWant ?? -70) * Math.PI / 180);
+  }
 }
 
 // ------------------------------------------------------------------ walk + drive
@@ -2493,9 +2548,9 @@ function startAudio() {
     master.connect(lim); lim.connect(actx.destination);
   }
   if (actx.state === 'suspended') actx.resume();loadImpactSound();
-  if (ac && flying() && started && !engine) { engine = new EngineSound(actx, soundFor(ac.id), muffle); engine.start(1.2); }
+  if (ac && flying() && started && !engine) { engine = ac.spec.original ? new OriginalEngineSound(actx, ac.id, muffle) : new EngineSound(actx, soundFor(ac.id), muffle); engine.start(1.2); }
 }
-function setEngineSound(id) { if (!actx) return; if (engine) engine.stop(.08); engine = new EngineSound(actx, id, muffle); engine.start(0.6); }
+function setEngineSound(id) { if (!actx) return; if (engine) engine.stop(.08); engine = ac?.spec.original ? new OriginalEngineSound(actx, ac.id, muffle) : new EngineSound(actx, id, muffle); engine.start(0.6); }
 function engineOff() { if (engine) { engine.stop(.08); engine = null; } }
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => startAudio(), { once: false, passive: true }));
 function setMute(m) { muted = m; store.set('muted', m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'MUTED' : 'SOUND';
@@ -2505,7 +2560,7 @@ function updateSound() {
   if (!engine || !ac) return;
   const spool = st.engOff ? 0 : st.engStart > 0 ? 1 - st.engStart / 5 : 1;   // switch panel: engines off / starting
   engine.setSpool(spool);
-  engine.setFlightState({reverse:st.rev||((st.eng?.rev||0)>.15), speed:st.vel.length(),ground:st.ground,damage:ac.damage});
+  engine.setFlightState({reverse:st.rev||((st.eng?.rev||0)>.15), speed:st.vel.length(),ground:st.ground,damage:ac.damage,gear:st.gear,brake:st.abActive||0,stall:st.stall,gearMoving:!!ac.actions?.GearRetract&&!ac.actions.GearRetract.paused,crashed:st.crashed});
   engine.setThrottle((st.engOff?0:st.eng?Math.max(st.eng.n,st.eng.rev*.7):st.thr));
   const inside = inCabin() || view.mode === 'cockpit' || view.mode === 'seat' || (view.mode === 'walk' && ac.root.position.distanceTo(walker.pos) < ac.spec.span * 0.4);
   muffle.frequency.setTargetAtTime(inside ? 750 : 12000, actx.currentTime, 0.25);
@@ -2728,6 +2783,7 @@ function renderMenu() {
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   $('optAB').textContent = 'Autobrake: ' + ['OFF', 'LOW', 'MEDIUM', 'MAX'][st.autobrake || 0]; $('optAB').setAttribute('aria-pressed', !!st.autobrake);
   document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
+  document.querySelectorAll('#origFeelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.orig === origPreset));
   $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
@@ -2780,6 +2836,10 @@ $('lightChips').onclick = e => { const b = e.target.closest('[data-light]'); if 
 $('optAB').onclick = () => { st.autobrake = ((st.autobrake || 0) + 1) % 4; store.set('autobrake', st.autobrake); renderMenu(); };
 $('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };
 $('optLivery').onclick = () => { liveryOn = !liveryOn; store.set('livery', liveryOn); Object.values(planes).forEach(P => setLivery(P, liveryOn)); renderMenu(); };
+$('origFeelChips')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-orig]'); if (!b) return;
+  origPreset = b.dataset.orig; store.set('origPreset', origPreset); renderMenu();
+});
 $('feelChips').onclick = e => {
   const b = e.target.closest('[data-feel]'); if (!b) return;
   controlFeel = b.dataset.feel; store.set('controlFeel', controlFeel); renderMenu();
@@ -2800,6 +2860,7 @@ $('bRev').onclick = () => { if (view.mode === 'drive') { if (!car) return; const
 $('bSpoil').onclick=()=>{if(!ac||st.crashed)return;st.speedbrake=!st.speedbrake;$('bSpoil').classList.toggle('on',st.speedbrake);if(!$('swPanel').hidden)renderSwitches();};
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
 $('bGear').onclick = () => { if(ac?.spec.fixedFloat)return toast('This aircraft has fixed floats'); if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair');  if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
+$('bTilt')?.addEventListener('click', () => { if (!ac?.spec.tilt) return; st.tiltWant = (st.tiltWant ?? -80) < -20 ? 0 : -80; toast(st.tiltWant < -20 ? 'Wing tilting to hover' : 'Wing tilting forward', 1400); });
 $('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = ['chase','fixed','orbit'].includes(view.mode) ? 0.15 : 0;
   flyby.set = false; toast({ chase: 'Chase camera',fixed:'Fixed chase',orbit:'Orbit camera',belly:'Belly camera', cockpit: 'Cockpit', wing: 'Wing view', tail: 'Tail camera', flyby: 'Fly-by camera', tower: 'Control tower' }[view.mode], 900); };
 
@@ -3269,7 +3330,7 @@ renderStart(); frame();
 // the floatplane is as big as all other planes together: it comes when somebody wants to fly it
 // a tablet starts with a few planes; every other one is fetched when somebody wants it, and the one not used for longest makes room
 const FIRST = LEAN.step > 1 ? ['TwinOtter'] : LEAN.step ? ['TwinOtter', 'Dash8-200'] : ['TwinOtter', 'Dash8-200', 'A320'], ROOM = LEAN.step ? 3 : 5;
-const IDS = Object.keys(FLEET).filter(id => id === chosen || (LEAN.coarse ? FIRST.includes(id) : id !== 'Kandu')), part = {}, coming = {};
+const IDS = Object.keys(FLEET).filter(id => id === chosen || (LEAN.coarse ? FIRST.includes(id) : id !== 'Kandu' && !ORIGINAL[id])), part = {}, coming = {};
 function ensurePlane(id) {
   if (planes[id]) planes[id].usedAt = performance.now();
   if (planes[id] || !FLEET[id]) return Promise.resolve(planes[id]);

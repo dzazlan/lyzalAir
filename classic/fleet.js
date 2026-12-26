@@ -13,7 +13,7 @@ const layouts={
  'Dash8-Amb':[-.66,1.2,.36,0x126772,0x8af4ee,7.65,.04,1.46,.26,5,1.35],
  KingAir350:[-.74,.68,.19,0x52372c,0xe2bf88,2.1,.37,.96,.16,4,.84],
  TwinOtter:[-.62,.8,.27,0x105578,0xffac35,3.37,.03,1.16,.23,4,1],
- A400M:[-1.72,2.05,1.36,0x414f4e,0xffbd4a,16.19,.91,1.68,.29,6,2.8],
+ A400M:[-1.72,2.05,1.28,0x414f4e,0xffbd4a,16.79,.91,1.68,.29,6,2.8],
  Tiltrotor:[-.98,.9,.58,0x414f4e,0xffbd4a,5.12,.115,1.2,.24,4,1.3],
  'Do228-MPA':[-.72,.72,.3,0x254669,0x52d5da,6.40,.09,1.2,.29,4,.88]
 };
@@ -80,14 +80,18 @@ function exterior(P,roof){
   const trim=batch(P,'Wing surface '+side,section),light=batch(P,'Position lamp '+side,section,false,true);
   // Read the actual sweep, dihedral and chord at stations along the wing.
   const stations=Array.from({length:21},()=>[Infinity,-Infinity]);
-  const v=new T.Vector3();
-  for(const m of wings){
-    const g=m.geometry;
-    for(let i=0;i<(g.index?.count??g.attributes.position.count);i++){
-      v.fromBufferAttribute(g.attributes.position,g.index?g.index.getX(i):i).applyMatrix4(m.matrixWorld);
-      const k=Math.round(v.x*sign*40/span);
-      if(k<0||k>20)continue;
-      stations[k][0]=Math.min(stations[k][0],v.z);stations[k][1]=Math.max(stations[k][1],v.z);
+  const tri=[new T.Vector3(),new T.Vector3(),new T.Vector3()],pitch=span/40;
+  for(const m of wings){   // where the outline of the wing crosses each station
+    const g=m.geometry,at=g.attributes.position,n=g.index?.count??at.count;
+    for(let i=0;i<n;i+=3){
+      for(let c=0;c<3;c++)tri[c].fromBufferAttribute(at,g.index?g.index.getX(i+c):i+c).applyMatrix4(m.matrixWorld);
+      for(let c=0;c<3;c++){
+        const p=tri[c],q=tri[(c+1)%3],a=p.x*sign/pitch,b=q.x*sign/pitch;
+        for(let k=Math.max(0,Math.ceil(Math.min(a,b)));k<=Math.min(20,Math.max(a,b));k++){
+          const z=a===b?p.z:p.z+(q.z-p.z)*(k-a)/(b-a);
+          stations[k][0]=Math.min(stations[k][0],z);stations[k][1]=Math.max(stations[k][1],z);
+        }
+      }
     }
   }
   let last;

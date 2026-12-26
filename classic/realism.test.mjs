@@ -22,7 +22,7 @@ assert.ok(j>0&&ang.length()>0&&side.length()<Math.hypot(6,18));
 const water=()=>({y:0,water:true});const qw=new T.Quaternion(),pw=new T.Vector3(0,3,0),ww=createWreck(p,new T.Vector3(0,-8,25),qw,spin,true);
 for(let i=0;i<7200;i++)stepWreck(ww,pw,qw,1/120,water,d,()=>{});
 assert.ok(ww.flood>.8);assert.ok(pw.y<0);
-assert.equal(Object.keys(AIRFRAME_REFERENCES).length,8);
+assert.equal(Object.keys(AIRFRAME_REFERENCES).length,7);
 const root=new T.Group(),skin=new T.Mesh(new T.SphereGeometry(1.3,32,16).scale(1,1,9),new T.MeshStandardMaterial({name:'Livery_White'}));skin.name='Fuselage';root.add(skin);
 const wing=new T.Mesh(new T.BoxGeometry(27,0.2,3),new T.MeshStandardMaterial());wing.name='Wing';root.add(wing);
 prepareAirframe(root,27);const meshes=[];root.traverse(o=>{if(o.isMesh){meshes.push(o);o.geometry.computeBoundsTree();}});

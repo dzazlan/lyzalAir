@@ -118,6 +118,12 @@ The original Kandu credits remain in `data/credits.json`.
 - **Recorded sounds** (`classic/audio`, cut by `tools/cut-sounds.py`, all CC0): a Dash 8 Q400 propeller under every propeller aircraft, tuned to its own blade note; a jet engine; a helicopter rotor for the tiltrotor; tyre skid, splash and thunder. The made sounds stay underneath and take over if a file is missing.
 - Measured memory at iPad Air 4 screen size: 5 to 12 MB more than 10.8.1.
 
+## 10.11.0
+- The Airbus A400M has a new outside: "Airbus A400M Atlas" by mgg8 (CC0). The walk-in hold, ramp, doors and cockpit were drawn again to fit it.
+- New at Velana: catering trucks (by rwy00, CC BY 4.0) with a box that lifts to the plane's door, and baggage tractors with two carts that follow them (by PromptKettle, CC BY 4.0). All can be driven, also from the start menu.
+- The parked cars moved from the apron to the public car park behind the terminal.
+- The panel lines on the wings follow the real wing edge.
+
 ## 10.10.0
 
 - **Airbus A320**: new outside from the model by drcrazzie (Sketchfab, CC BY 4.0), read by `tools/extract-a320.py` and fitted by `tools/build-a320.py`. Its windows, doors, exits and holds are cut open where the game's cabin has them; cabin, cockpit and holds stay. The wheels, wheel doors and flaps move the way the artist's skeleton moves them; spoilers added. Classic wingtip fences.

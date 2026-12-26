@@ -1,14 +1,17 @@
-// Lyzal Air's ground vehicles (models/GroundCrew.glb): the tug that hooks on to a nose wheel and moves the plane, and the loader's deck.
+// Lyzal Air's ground vehicles (models/GroundCrew.glb, models/RampCars.glb): the tug that hooks on to a nose wheel and moves the plane, and the loader's deck.
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),cap=(v,a,b)=>Math.min(b,Math.max(a,v));
 export const HOOK=2.86,LEAD=2.75,TOW_TOP=5;   // tug middle to its hook, length of the bar as modelled, m/s with a plane
 // Where they wait: [vehicle, x east, z south, heading]. Heading 90 looks east, -90 west (to the terminal).
 export const SPOTS=[
  ['VEH_Pushback_Tug',-391,1399,90],['VEH_Pushback_Tug',-391,1471,90],['VEH_Pushback_Tug',-366,870,90],['VEH_Pushback_Tug',-366,960,90],
  ['VEH_Fuel_Truck',-338,1435,-90],['VEH_Fuel_Truck',-326,892.5,-90],['VEH_Fuel_Truck',-352,1782,-90],
- ['VEH_Cargo_Loader',-350,1361,-90],['VEH_Cargo_Loader',-340,1507,-90],['VEH_Cargo_Loader',-326,1027.5,-90]];
+ ['VEH_Cargo_Loader',-350,1361,-90],['VEH_Cargo_Loader',-340,1507,-90],['VEH_Cargo_Loader',-326,1027.5,-90],
+ ['VEH_Catering_Truck',-352,1296,-90],['VEH_Catering_Truck',-344,1578,-90],['VEH_Catering_Truck',-326,937.5,-90],['VEH_Baggage_Tractor',-364,1430,90]];
 export const ROUNDS=[
  ['VEH_Fuel_Truck',[[-304,1590],[-304,1595,10],[-294,1595],[-294,1215],[-304,1215],[-304,1361,14]]],
- ['VEH_Pushback_Tug',[[-291,1180],[-291,712],[-300,712],[-300,870,8],[-300,1190]]]];
+ ['VEH_Pushback_Tug',[[-291,1180],[-291,712],[-300,712],[-300,870,8],[-300,1190]]],
+ ['VEH_Baggage_Tractor',[[-304,1215],[-304,1345],[-311,1354],[-330,1354,14],[-337,1361],[-330,1368],[-311,1368],[-304,1377],[-304,1520],[-304,1570],[-294,1575],[-294,1210]]]];
+const EYE=2.47,AXLE=-1,TAIL=1.63;   // of a baggage cart, from its middle: the eye of the towbar, the back axle, the hook for the next one
 /** One step of plane and tug: the tug holds the nose wheel, the main wheels roll without slipping. s=1: hooked at the front of the tug. */
 export function towPose(t,v,dt){
  const ty=t.yaw+(t.s>0?Math.PI:0)+t.delta,dx=Math.sin(ty)*v*dt,dz=Math.cos(ty)*v*dt,yaw=t.yaw+(dx*Math.cos(t.yaw)-dz*Math.sin(t.yaw))/t.L,nx=t.nx+dx,nz=t.nz+dz;
@@ -58,8 +61,18 @@ export function createGroundCrew({THREE:T,planes,under,solid,inTerminal,others,t
  /** Fits the moving parts to a vehicle made by the game. */
  function fit(c,e){
   if(e.hook){c.hook=e.hook;c.model.traverse(o=>{if(o.name==='Towbar')c.bar=o;});if(c.bar)c.bar.visible=false;}
-  if(e.lift){const n={};c.model.traverse(o=>{if(/^(Deck|Arm_A|Arm_B)$/.test(o.name))n[o.name]=o;});c.lift={h:0,go:0,max:e.lift,arm:e.arm,base:e.base,n};}
+  if(e.lift){const n={};c.model.traverse(o=>{if(/^(Deck|Arm_A|Arm_B|Gangway)$/.test(o.name))n[o.name]=o;});c.lift={h:0,go:0,max:e.lift,arm:e.arm,base:e.base,drop:e.drop||0,n};}
+  if(e.hitch){c.hitch=e.hitch;c.train=[];c.model.traverse(o=>{if(/^Cart_\d$/.test(o.name))c.train.push({o,x:0,z:0,yaw:0});});c.train.sort((a,b)=>a.o.name<b.o.name?-1:1);}
   return c;}
- function decks(list,dt){for(const c of list){const l=c.lift;if(!l||!l.go)continue;const h=cap(l.h+l.go*.62*dt,0,l.max);if(h===l.h)continue;l.h=h;l.n.Deck.position.y=h;const a=Math.asin(Math.min(1,h/l.arm));for(const [k,s] of [['Arm_A',1],['Arm_B',-1]]){l.n[k].position.y=l.base+h/2;l.n[k].rotation.x=s*a;}}}
+ /** The carts behind a baggage tractor: each back axle rolls after the hook in front of it. */
+ function train(c){
+  const p=c.g.position,far=!c.last||Math.hypot(p.x-c.last.x,p.z-c.last.z)>4,moved=far||p.x!==c.last.x||p.z!==c.last.z||c.yaw!==c.last.yaw;if(!moved)return;c.last={x:p.x,z:p.z,yaw:c.yaw};
+  let x=p.x-Math.sin(c.yaw)*c.hitch,z=p.z-Math.cos(c.yaw)*c.hitch,before=c.yaw;const s=Math.sin(c.yaw),k=Math.cos(c.yaw),len=EYE-AXLE;
+  for(const t of c.train){
+   if(far){t.x=x-Math.sin(before)*len;t.z=z-Math.cos(before)*len;}
+   let yaw=Math.atan2(x-t.x,z-t.z);yaw=before+cap(angle(yaw-before),-1.35,1.35);t.yaw=yaw;t.x=x-Math.sin(yaw)*len;t.z=z-Math.cos(yaw)*len;
+   const X=x-Math.sin(yaw)*EYE-p.x,Z=z-Math.cos(yaw)*EYE-p.z;t.o.position.set(X*k-Z*s,0,X*s+Z*k);t.o.rotation.y=yaw-c.yaw;
+   x-=Math.sin(yaw)*(EYE+TAIL);z-=Math.cos(yaw)*(EYE+TAIL);before=yaw;}}
+ function decks(list,dt){for(const c of list){if(c.train)train(c);const l=c.lift;if(!l||!l.go)continue;const h=cap(l.h+l.go*.62*dt,0,l.max);if(h===l.h)continue;l.h=h;l.n.Deck.position.y=h;if(l.n.Gangway)l.n.Gangway.position.y=-Math.min(h,l.drop);const a=Math.asin(Math.min(1,h/l.arm));for(const [k,s] of [['Arm_A',1],['Arm_B',-1]]){l.n[k].position.y=l.base+h/2;l.n[k].rotation.x=s*a;}}}
  return {reach,hook,release,tow,fit,decks};
 }

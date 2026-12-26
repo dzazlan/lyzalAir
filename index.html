@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.10.0</title>
+<title>Lyzal Air Flight Sim · v10.11.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -210,7 +210,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.10.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.11.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -362,7 +362,7 @@ import { surfFactory } from './shore-surf.js?v=8.0.0';
 import { surfaceGrip,tireStep } from './ground-roll.js?v=5.5.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
 import { openHangar } from './hangar.js?v=6.2.0';
-import { refit } from './fleet.js?v=10.9.0';
+import { refit } from './fleet.js?v=10.11.0';
 import { correctAirframe } from './airframe-shape.js?v=10.10.0';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads, touchdownResult } from './aircraft-preview-damage.js?v=10.0.1-preview';
 import { STEP_HZ, PHYS, profile, stepFlight, filterControls, frameEase, speedState } from './handling.js?v=10.8.1';
@@ -370,7 +370,7 @@ import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
 import { VehicleAudio } from './vehicle-audio.js?v=10.3.0';
-import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.3.0';
+import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.11.0';
 import { stepTilt, toSpot, haul } from './tilt.js?v=10.8.0';
 import { createWinch } from './winch.js?v=10.8.0';
 import { createFlightSounds } from './flight-sounds.js?v=10.9.0';
@@ -380,7 +380,7 @@ import { LEAN, slim } from '../lean.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
 import { createCrashCard } from './crash-card.js?v=8.1.0';
 window.__lzBoot = true;
-import { addAirframeDetail } from './airframe-detail.js?v=10.10.0';
+import { addAirframeDetail } from './airframe-detail.js?v=10.11.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=6.0.0';
 import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=8.0.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
@@ -421,7 +421,7 @@ const FLEET = {
   'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'kingair', spin: 'PropSpin', roll: 60, cam: 22 },
   'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'twinotter', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
-  'A400M':     { label: 'Airbus A400M', note: 'Big 4-prop transport, walk-in hold', livery: 'cargo', m: 110000, S: 221.5, span: 42.4, P: 4 * 8200e3, vs1: 112, vs0: 94, vr: 115, cd0: 0.03, eye: [0.6, 1.52, 4.08], stand: 'T1-5', sound: 'c130', spin: 'PropSpin', roll: 38, cam: 56 },
+  'A400M':     { label: 'Airbus A400M', note: 'Big 4-prop transport, walk-in hold', livery: 'cargo', m: 110000, S: 221.5, span: 42.4, P: 4 * 8200e3, vs1: 112, vs0: 94, vr: 115, cd0: 0.03, eye: [0.6, 1.52, 3.83], stand: 'T1-5', sound: 'c130', spin: 'PropSpin', roll: 38, cam: 56 },
   'Tiltrotor': { label: 'Tiltrotor', note: 'Lifts off like a helicopter, flies like a plane', livery: 'tilt', tilt: true, m: 18000, S: 35.5, span: 14.6, P: 2 * 4590e3, vs1: 96, vs0: 90, vr: 92, cd0: 0.035, eye: [0.44, 0.56, 2.72], stand: 'T2-7', sound: 'c130', spin: 'PropSpin', roll: 55, cam: 34 },
   'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.52, 3.22], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
 };
@@ -438,7 +438,7 @@ const EXTRA_FLEET_LIMIT=TOUCH?4:8;
 performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window.__LOAD=LOAD;
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register(new URL('../sw.js',document.baseURI)).catch(()=>{});
 // the planes travel while the world is being built, so they need not be waited for one after the other
-if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
+if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb','models/RampCars.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
 let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
 const renderer=kandu.renderer;
 const DAYLIGHT_DEFAULT=80;
@@ -473,7 +473,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.10.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.11.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2055,8 +2055,8 @@ function buildCar() {
   const wm = new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.9 });
   for (const [x, z] of [[-0.95, 1.5], [0.95, 1.5], [-0.95, -1.5], [0.95, -1.5]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 14), wm); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  const p = B2T(-300, -705); p.y = groundAt(p.x, p.z).y; g.position.copy(p); g.rotation.y = Math.PI / 2;
-  scene.add(g); const c = { g, speed: 0, yaw: Math.PI / 2, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false, len: 4.4, wid: 2.0, wheelR: 0.34, maxSpeed: 24, label: 'police car', emergency: true, doors: [], flashMats: [] };
+  const p = B2T(-586, -1380.7); p.y = groundAt(p.x, p.z).y; g.position.copy(p); g.rotation.y = 0;
+  scene.add(g); const c = { g, speed: 0, yaw: 0, steer: 0, spin: 0, wheels: [], steers: [], flash: [], t: 0, siren: false, len: 4.4, wid: 2.0, wheelR: 0.34, maxSpeed: 24, label: 'police car', emergency: true, doors: [], flashMats: [] };
   addProxy(c, 1.25);
   loadGLB(modelUrl('PoliceCar')).then(gl => {
     const m = gl.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
@@ -2089,12 +2089,11 @@ function addProxy(c, h) {   // invisible box: walls for walking and for the othe
   const m = new THREE.Mesh(new THREE.BoxGeometry(c.wid - 0.1, h, c.len - 0.15), new THREE.MeshBasicMaterial()); m.visible = false; m.position.y = h / 2 + 0.15;
   m.userData.car = c; c.g.add(m); c.proxy = m; vehProxies.push(m);
 }
-// [name, x, y (Blender), heading] - small cars nose to tail north of stand T2-1, big ones behind them
-const PARK = (() => { const small = ['Sedan', 'Hatchback', 'Sports', 'Roadster', 'Muscle', 'Muscle_2', 'Police_Muscle', 'Police_Sedan', 'Police_Sports', 'Police_SUV', 'SUV', 'Pickup', 'Taxi', 'Van', 'Limousine'];
-  const big = ['Ambulance', 'Monster_Truck', 'Truck', 'Firetruck', 'Bus', 'Truck_with_trailer']; const out = [];
-  small.forEach((n, i) => out.push([n, -322, -712 + i * 3.6, 90]));
-  big.forEach((n, i) => out.push([n, -270, -712 + i * 5.2, 90]));
-  // the car park behind the terminal
+// [name, x, y (Blender), heading] - all in the public car park on the land side of the terminal, none on the apron
+const PARK = (() => { const out = [], row = (y, h, x0, dx, l) => l.forEach((n, i) => out.push([n, x0 + i * dx, y, h]));
+  row(-1367.5, 180, -602, 3.5, ['Sedan', 'Hatchback', 'Sports', 'Roadster', 'Muscle', 'Muscle_2', 'SUV']); row(-1367.5, 180, -567, 3.5, ['Pickup', 'Taxi', 'Van']);
+  row(-1380.7, 0, -600, 3.5, ['Police_Muscle', 'Police_Sedan', 'Police_Sports', 'Police_SUV']); row(-1380.7, 0, -566, 3.5, ['Limousine']);
+  row(-1317, 0, -604, 6.4, ['Ambulance', 'Monster_Truck', 'Truck', 'Firetruck', 'Bus']); out.push(['Truck_with_trailer', -560, -1316, 90]);
   ['Hatchback', 'SUV', 'Taxi', 'Sedan', 'Pickup', 'Roadster'].forEach((n, i) => out.push([n, -599.4 + i * 8.7, i % 2 ? -1360.6 : -1347.3, i % 2 ? 180 : 0]));
   return out; })();
 const vehMats = new Map();   // one copy of each material for all vehicles, not one each
@@ -2129,12 +2128,12 @@ function loadVehicles() {
     CREW.routes.forEach((w, i) => { const c = makeVehicle(o, 'crew van', w[0][0], -w[0][1], 0); c.g.position.y = .24; c.ai = { way: w, k: 1, wait: i * 2, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; });
     for (const [x, z, h] of CREW.parked) { const c = makeVehicle(o, 'crew van', x, -z, h); c.g.position.y = .24; }
     CREW.beacon = vehMats.get(CREW.beacon) || CREW.beacon;
-  }).catch(e => console.warn('crew vans', e)).then(() => PAINT?.restoreVan()).then(() => loadGLB(modelUrl('GroundCrew'))).then(gl => {
-    const src = Object.fromEntries(gl.scene.children.map(o => [o.name, o])); for (const o of gl.scene.children) o.traverse(n => { if (n.isMesh && n.material.name === 'Ground_Beacon') GROUND.beacon = n.material; });
+  }).catch(e => console.warn('crew vans', e)).then(() => PAINT?.restoreVan()).then(() => Promise.all([loadGLB(modelUrl('GroundCrew')), loadGLB(modelUrl('RampCars')).catch(e => { console.warn('ramp cars', e); return null; })])).then(([gl, more]) => {
+    const src = Object.fromEntries([...gl.scene.children, ...(more?.scene.children || [])].map(o => [o.name, o])); for (const o of gl.scene.children) o.traverse(n => { if (n.isMesh && n.material.name === 'Ground_Beacon') GROUND.beacon = n.material; }); more?.scene.traverse(n => { if (n.isMesh && n.material.name === 'Ground_Beacon') n.material = GROUND.beacon; });
     const put = (n, x, z, h) => { const c = GROUND.crew.fit(makeVehicle(src[n], n, x, -z, h), src[n].userData), g = under(x, z, 1.2); c.ground = true; c.auto = true; c.g.position.y = g.water ? .24 : g.y; return c; };
-    for (const [n, x, z, h] of SPOTS) { const c = put(n, x, z, h); if (n === 'VEH_Fuel_Truck') { for (const o of cars) o.tour = false; c.tour = true; } }
+    for (const [n, x, z, h] of SPOTS) { if (!src[n]) continue; const c = put(n, x, z, h); if (n === 'VEH_Fuel_Truck') { for (const o of cars) o.tour = false; c.tour = true; } }
     put('VEH_Fuel_Truck', 556 - kandu.datum.X, 133 - kandu.datum.Z, 90);   // for the seaplanes
-    for (const [n, w] of ROUNDS) { const c = put(n, w[0][0], w[0][1], 0); c.ai = { way: w, k: 1, wait: 0, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; }
+    for (const [n, w] of ROUNDS) { if (!src[n]) continue; const c = put(n, w[0][0], w[0][1], 0); c.ai = { way: w, k: 1, wait: 0, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; }
     GROUND.beacon = vehMats.get(GROUND.beacon) || GROUND.beacon;
   }).catch(e => console.warn('ground vehicles', e));
 }
@@ -2206,7 +2205,7 @@ function travelCars(dt) {
   for (const F of APTS) { const d = Math.hypot(F.origin_X - p.x, -F.origin_Y - p.z); if (d < bd) { bd = d; best = F; } }
   if (best && travel.at !== best.icao) carsTo(best); else if (!best && travel.at && Math.hypot(p.x, p.z) < 9000) carsTo(null);
 }
-const WORK = { tug: /pushback/, fuel: /fuel/, loader: /loader/ };
+const WORK = { tug: /pushback/, fuel: /fuel/, loader: /loader/, catering: /catering/, baggage: /baggage/ };
 async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale', 'drive:tug', 'drive:fuel', 'drive:loader' or 'apt:XXXX:car'
   const F = where.startsWith('apt:') ? APTS.find(a => a.icao === where.split(':')[1]) : null, town = where.split(':')[1];
   view.mode = 'walk'; parkAll(); beginFlying(planes[chosen]); spawn(F ? `apt:${F.icao}:apron` : 'gate'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); ac.root.updateMatrixWorld(true); engineOff(); st.thr = 0;
@@ -2214,11 +2213,11 @@ async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale'
   if (job) { c.ai = null; GROUND.crew.release(c); if (town === 'tug' && !ac.spec.fixedFloat) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ac.root.quaternion); c.g.position.copy(ac.root.position).addScaledVector(f, ac.noseZ + 6); c.yaw = Math.atan2(-f.x, -f.z); const g = under(c.g.position.x, c.g.position.z, ac.root.position.y - ac.gearH + .5); if (!g.water) c.g.position.y = g.y; } }
   else if (!F) { const s = town ? kandu.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
   c.g.rotation.set(0, c.yaw, 0, 'YXZ'); car = c; car.camAt = null; view.mode = 'drive'; view.yaw = 0; view.pitch = .1; seated = null; showControls('drive'); hideSheets();
-  toast(job ? { tug: 'Drive up to the nose wheel and tap HOOK UP', fuel: 'Stop beside a plane and tap REFUEL', loader: 'Hold DECK UP to lift the cargo' }[town] : F ? 'Explore ' + F.name + ' by car' : town ? 'Drive carefully in the city' : 'Drive around the airport', 2200);
+  toast(job ? { tug: 'Drive up to the nose wheel and tap HOOK UP', fuel: 'Stop beside a plane and tap REFUEL', loader: 'Hold DECK UP to lift the cargo', catering: 'Park at a plane\'s door and hold DECK UP', baggage: 'The two baggage carts follow you' }[town] : F ? 'Explore ' + F.name + ' by car' : town ? 'Drive carefully in the city' : 'Drive around the airport', 2200);
 }
 function gearboxFor(c) {
   const l = c.label;
-  const g = /pushback/.test(l) ? [10, 3, 2.6] : /loader/.test(l) ? [7, 2, 1.8] : /fuel/.test(l) ? [22, 5, 2.4] : l === 'police car' && !c.doors.length ? [85, 7, 9] : /sport|roadster|muscle/.test(l) ? [70, 6, 7.5] : /bus|lorry|fire/.test(l) ? [28, 6, 2.6]
+  const g = /pushback/.test(l) ? [10, 3, 2.6] : /loader/.test(l) ? [7, 2, 1.8] : /baggage/.test(l) ? [9, 3, 2.2] : /fuel|catering/.test(l) ? [22, 5, 2.4] : l === 'police car' && !c.doors.length ? [85, 7, 9] : /sport|roadster|muscle/.test(l) ? [70, 6, 7.5] : /bus|lorry|fire/.test(l) ? [28, 6, 2.6]
     : /monster/.test(l) ? [36, 4, 4.5] : /suv|pickup|van|ambulance/.test(l) ? [46, 5, 4.2] : /limousine/.test(l) ? [45, 5, 3.6] : [52, 5, 5.2];
   const [top, n, A] = g, tops = [], acc = [];
   for (let i = 1; i <= n; i++) { tops.push(top * Math.pow(i / n, 0.85)); acc.push(A * Math.pow(tops[0] / tops[i - 1], 0.55)); }
@@ -2654,7 +2653,7 @@ function renderStart() {
   if(spec.fixedFloat){startApt='VRMM';}
   $('aptList').innerHTML = (spec.fixedFloat?list.filter(a=>a.icao==='VRMM'):list).map(a => `<button data-apt="${a.icao}" aria-pressed="${a.icao === startApt}" ${a.len < need ? 'disabled title="Runway too short for this plane"' : ''}>${a.name}${a.len < need ? ' (too short)' : ''}</button>`).join('');
   let opts;
-  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:tug','By pushback tug: move your plane'],['drive:fuel','By fuel truck'],['drive:loader','By cargo loader'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé'],...BY_BOAT.map(([k,n])=>['boat:'+k,n])].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
+  if (startApt === 'VRMM') opts = [...SPAWNS,['cold','Cold & dark at gate'],['drive','By car: around Velana'],['drive:tug','By pushback tug: move your plane'],['drive:fuel','By fuel truck'],['drive:loader','By cargo loader'],['drive:catering','By catering truck'],['drive:baggage','By baggage tractor'],['drive:male','By car: Malé city'],['drive:hulhumale','By car: Hulhumalé'],...BY_BOAT.map(([k,n])=>['boat:'+k,n])].map(([id, n]) => [id, n, !sea && (id === 'dock' || id === 'water')]);
   else { const F = APTS.find(a => a.icao === startApt), [n0, n1] = F.runway.names;
     opts = [[`apt:${startApt}:apron`, 'Parked on the apron'], [`apt:${startApt}:0`, 'Runway ' + n0 + ', ready to go'], [`apt:${startApt}:1`, 'Runway ' + n1 + ', ready to go'],
             [`apt:${startApt}:car`, 'By car: explore the island'], ...BY_BOAT.map(([k, n]) => [`apt:${startApt}:boat:${k}`, n]), [`apt:${startApt}:app0`, 'In the air, landing on ' + n0], [`apt:${startApt}:app1`, 'In the air, landing on ' + n1]].map(o => [...o, false]); }
@@ -3431,7 +3430,7 @@ async function letGo() {
 const allReady = (async () => {
   kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
-  CABIN=await fetch('cabin-paths.json?v=10.10.0').then(r=>r.json()).then(data=>{CABIN_STEP=data.R;return createCabinWalk({THREE,data});}).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
+  CABIN=await fetch('cabin-paths.json?v=10.11.0').then(r=>r.json()).then(data=>{CABIN_STEP=data.R;return createCabinWalk({THREE,data});}).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();

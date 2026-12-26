@@ -21,7 +21,7 @@ assert.ok(!html.includes('await loadFunadhoo().catch'));
 assert.ok(html.includes('Math.min(30,AR.target'));
 assert.ok(html.includes('initMissions'));
 assert.ok(html.includes('function spawn(where)'));
-const adapter=fs.readFileSync(new URL('./kandu-render.js',import.meta.url),'utf8');
+const adapter=fs.readFileSync(new URL('./kandu-weather-preview-render.js',import.meta.url),'utf8');
 assert.ok(adapter.includes("['sky','sea','isles','velana']"));
 assert.ok(!adapter.includes("import('../fly"));
 assert.ok(!adapter.includes('requestAnimationFrame'));

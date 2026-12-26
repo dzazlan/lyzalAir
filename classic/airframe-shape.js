@@ -5,7 +5,6 @@ const profiles={
  'Dash8-200':{start:3.2,tipLift:.085,tipWidth:.055,brow:.035},
  'Dash8-300':{start:3.2,tipLift:.085,tipWidth:.055,brow:.035},
  'Dash8-Amb':{start:3.2,tipLift:.085,tipWidth:.055,brow:.035},
- 'A330-200':{start:4.8,tipLift:.085,tipWidth:.065,brow:.235},
  'KingAir350':{start:2.3,tipLift:.045,tipWidth:.035,brow:.035}
 };
 export const AIRFRAME_SHAPES=profiles;

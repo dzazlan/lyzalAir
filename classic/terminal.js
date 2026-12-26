@@ -72,9 +72,9 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,lay
  const bridgeGeometry=new T.BoxGeometry(1,1,1);bridgeGeometry.computeBoundsTree?.();
  function unit(mat,parent){const m=new T.Mesh(bridgeGeometry,mats[mat]);m.receiveShadow=true;parent.add(m);return m;}
  function setBox(m,x,y,z,w,h,d){m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld(true);}
- // the arm at rest: folded beside the building until an aircraft stands at the gate
+ // the arm at rest: straight out beside the nose, never across it, until an aircraft stands at the gate
  const rest=(()=>{const arm=(ax,az,bx,bz,w,y0,y1)=>{const l=Math.hypot(bx-ax,bz-az);return new T.BoxGeometry(l,y1-y0,w).rotateY(-Math.atan2(bz-az,bx-ax)).translate((ax+bx)/2,(y0+y1)/2,(az+bz)/2);},m=l=>{const g=mergeGeometries(l);l.forEach(q=>q.dispose());return g;};
-  return {wall:m([arm(-.6,0,7,-6,3,-.25,2.85),arm(5.6,-4.9,10.6,-8.8,2.6,-.1,2.7),new T.CylinderGeometry(1.8,1.8,2.9,14).translate(10.9,1.3,-9.1),arm(8.2,-7.8,9.2,-6.6,.5,-upper+.9,-.1)]),glassDark:m([arm(.2,-.63,6.4,-5.5,3.05,.95,2.05),arm(7.3,-6.23,10,-8.33,2.65,.95,2.05),arm(8,-8.2,9.4,-6.2,.5,-upper+.05,-upper+1)])};})();
+  return {wall:m([arm(-.6,0,7,2,3,-.25,2.85),arm(5.6,1.6,10.6,3,2.6,-.1,2.7),new T.CylinderGeometry(1.8,1.8,2.9,14).translate(10.9,1.3,3.1),arm(8.91,1.72,8.49,3.22,.5,-upper+.9,-.1)]),glassDark:m([arm(.2,.21,6.4,1.84,3.05,.95,2.05),arm(7.3,2.08,10,2.83,2.65,.95,2.05),arm(9.05,1.3,8.35,3.64,.5,-upper+.05,-upper+1)])};})();
  const bridges=gates.map(g=>{
   const group=new T.Group();group.name='Gate_Bridge_'+g.id;outside.add(group);
   const fixed= new T.Group();fixed.name='Gate_Rotunda_'+g.id;group.add(fixed);

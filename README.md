@@ -165,3 +165,9 @@ The original Kandu credits remain in `data/credits.json`.
 ## 10.16.0
 
 - New start and loading screen: Funadhoo from the game's own map with the ATR 72-600 (`classic/start-funadhoo.webp`), text and line icons (`classic/start.css`, made by `tools/make-start-css.py`). The picture is let go of while flying. `lite.html` keeps the old screen.
+
+## 10.17.0
+
+- **Airbus A330-200**: new outside from the A330-243 of "airbus a330s (remake)" by piggyrockstarYT (Sketchfab, CC BY 4.0), fitted by `tools/build-a330.py`: one smooth level skin, six-pane windscreen, better wing used on both sides, wing and main wheels where the real ones are; cabin, cockpit, doors and holds stay.
+- Walking: the walker has a width (`BODY`, `keepOff`, `moveBody` in `index.html`) and no step crosses a wall from either side; STEP BACK button and quicker way out when stuck.
+- The jet bridge at rest stands beside the nose instead of across it.

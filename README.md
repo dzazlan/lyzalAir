@@ -141,3 +141,10 @@ The original Kandu credits remain in `data/credits.json`.
 - An inside is built only when someone is near and thrown away afterwards (0.7 to 3 MB each). Memory at the gate is the same as in 10.12.0.
 - Kandu's old Terminal 1, its bridges, masts and red lines no longer show through the new one (`kandu-preview-velana.js`, `velana-air.js`).
 - Start menu: "Explore the terminals" offers the three terminals.
+
+## 10.14.0
+
+- The old Lyzal floatplane is gone. `TwinOtter` is now a land plane on fixed wheels (`fixedGear` in `FLEET`), made by `tools/build-twin-otter.py` from the airframe of the Kandu seaplane (apo) with the Lyzal cabin, cockpit, doors and paint. It stands at Terminal 2 of Velana.
+- The Kandu seaplane is the only seaplane: it flies the water mission, and 30 more of them are tied up at the docks (`classic/dock-seaplanes.js`: instances of its two coarse shapes, solid, loaded when somebody comes near).
+- Both have the shape of the real DHC-6, measured against recordings of one (`tools/kandu_airframe.py`): a body 1.96 m wide, a higher and blunter nose, a low and broad windscreen (90% of the body's width) with slim posts, a swept fin, two small fins on the tailplane, slab floats and upright struts. `tools/build-seaplane.py` writes the seaplane to `classic/models/seaplane.bin`.
+- The Kandu seaplane wears its real paint again. Its paint picture keeps data under a clear alpha, which a canvas throws away: `rawPicture` in `classic/kandu-visuals.js` hands it to the graphics card untouched.

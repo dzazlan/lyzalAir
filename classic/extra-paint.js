@@ -9,7 +9,7 @@ const SIDE='bool lft=vLiv.z>=0.;vec2 lu=vec2(lft?vLiv.x:1.-vLiv.x,clamp(vLiv.y,.
 /** The Kandu: body and fin take the side picture, wings, tail stabiliser and engines a colour each. */
 export function kanduPaint(T,P,blank,picture){
  const U={tex:{value:blank},wings:{value:new T.Vector4(1,1,1,0)},hstab:{value:new T.Vector4(1,1,1,0)},engines:{value:new T.Vector4(1,1,1,0)}},skin=[],mats=new Set();P.root.updateMatrixWorld(true);
- const box={zmin:-9.85,zmax:5.95,ymin:-1.1,ymax:3.61},v=new T.Vector3();
+ const box={zmin:-9.85,zmax:5.95,ymin:-1.1,ymax:3.86},v=new T.Vector3();
  P.root.traverse(o=>{if(!o.isMesh||!/^Kandu(Paint|FloatSkin)$/.test(o.material?.name))return;const a=skinAttribute(T,o,box),p=o.geometry.attributes.position;
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const x=Math.abs(v.x);a.setW(i,o.material.name==='KanduPaint'?(x>1.6?-.3:1):v.z<-7?-.2:v.y>.35?.4:0);}
   o.geometry.setAttribute('liv',a);mats.add(o.material);if(o.material.name==='KanduPaint'){o.userData.livMat=o.userData.plainMat=o.material;skin.push(o);}});

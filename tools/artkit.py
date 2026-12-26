@@ -4,7 +4,7 @@ from mathutils.geometry import delaunay_2d_cdt
 from mathutils import Vector
 def inside(pt,poly):
     x,y=pt[:,0:1],pt[:,1:2];a=poly;b=np.roll(poly,-1,0);c=(a[:,1]>y)!=(b[:,1]>y);X=(b[:,0]-a[:,0])*(y-a[:,1])/np.where(b[:,1]==a[:,1],1e-9,b[:,1]-a[:,1])+a[:,0];return ((x<X)&c).sum(1)%2==1
-def split(p,n,t,side,holes,co=None):
+def split(p,n,t,side,holes,co=None,ex=None):
     """cut the outlines (z,y) out of the triangles of one side; returns what is left and the piece inside each hole"""
     p=[*p];n=[*n];keep=[];got=[[] for _ in holes];key={}
     for f,s in zip(t,side):
@@ -18,7 +18,7 @@ def split(p,n,t,side,holes,co=None):
             if i not in ids:
                 w=np.clip(B[i],0,1);w/=w.sum()
                 if w.max()>.99999:ids[i]=f[int(w.argmax())]
-                else:ids[i]=len(p);p.append(w@np.array([p[j] for j in f]));m=w@np.array([n[j] for j in f]);n.append(m/np.linalg.norm(m))
+                else:ids[i]=len(p);p.append(w@np.array([p[j] for j in f]));m=w@np.array([n[j] for j in f]);n.append(m/np.linalg.norm(m));ex is not None and ex.append(w@np.array([ex[j] for j in f]))
             return ids[i]
         for g in fs:
             g=list(g);m=B[g].mean(0)

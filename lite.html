@@ -368,11 +368,11 @@ const FLEET = {
   'Dash8-200': { label: 'Dash 8-200', note: 'Turboprop, 37 seats', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-4', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
   'Dash8-Amb': { label: 'Dash 8 Air Ambulance', note: 'Medical flights between the islands', model: 'Dash8-Amb', livBox: 'Dash8-200', livery: 'ambulance', m: 15000, S: 54.4, span: 25.89, P: 2 * 1600e3, vs1: 95, vs0: 74, vr: 92, cd0: 0.03, eye: [0.43, 0.58, 2.42], stand: 'T2-8', sound: 'dash8', spin: 'PropSpin', roll: 50, cam: 30 },
   'KingAir350':{ label: 'King Air 350', note: 'Business turboprop, 8 seats', m: 6800, S: 28.8, span: 17.65, P: 2 * 783e3, vs1: 90, vs0: 75, vr: 94, cd0: 0.028, eye: [0.4, 0.55, 3.0], stand: 'T2-5', sound: 'kingair', spin: 'PropSpin', roll: 60, cam: 22 },
-  'TwinOtter': { label: 'Twin Otter floatplane', note: 'Amphibian, 19 seats, lands on water', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.045, eye: [0.4, 0.42, 2.55], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'twinotter', spin: 'PropSpin', roll: 55, cam: 24, sea: true },
+  'TwinOtter': { label: 'DHC-6 Twin Otter', note: 'Wheels, 19 seats, very short runways', m: 5200, S: 39, span: 19.81, P: 2 * 462e3, vs1: 68, vs0: 58, vr: 66, cd0: 0.043, eye: [0.4, 0.6, 3.05], stand: 'T2-6', stairs: 'Door_Pax_L', sound: 'twinotter', spin: 'PropSpin', roll: 55, cam: 24, fixedGear: true },
   'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.49, 3.60], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
 };
 const FLEET_MODELS = {...FLEET,...BOEING};
-FLEET.Kandu={...FLEET.TwinOtter,label:'Kandu twin turboprop floatplane',note:'Water-only seaplane · Kandu by apo',stand:'T2-6',stairs:null,eye:[.4,.385,2.74],fixedFloat:true,sound:'twinotter',spin:'PropSpin'};
+FLEET.Kandu={...FLEET.TwinOtter,label:'Kandu twin turboprop floatplane',note:'Water-only seaplane · Kandu by apo',stand:'T2-6',stairs:null,eye:[.43,.6,3.0],fixedGear:false,fixedFloat:true,sea:true,sound:'twinotter',spin:'PropSpin'};
 FLEET_MODELS.Kandu=FLEET.Kandu;
 let ownedRecords=fleetRecordList(store.get('ownedFleet',[]),FLEET_MODELS);
 const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to go'], ['rwy18', 'Runway 18, ready to go'], ['approach', 'In the air, landing on 36'], ['dock', 'Seaplane dock'], ['water', 'Water runway']];
@@ -1147,7 +1147,7 @@ function spawn(where) {
   const gy = groundAt(p.x, p.z).y; p.y = gy + ac.gearH; setPose(p, hdg); st.thr = 0; st.flaps = where === 'gate' || where === 'cold' ? 0 : 1; setGear(true, true); if(where==='cold'){st.engOff=true;st.eng={n:0,rev:0};st.parkBrake=true;}
 }
 function setGear(down, instant, P = ac) {
-  const gr = P.actions.GearRetract; if(P.spec.fixedFloat)down=false; if (P === ac) st.gear = down;
+  const gr = P.actions.GearRetract; if(P.spec.fixedFloat)down=false;else if(P.spec.fixedGear)down=true; if (P === ac) st.gear = down;
   if (!gr) return;
   const dur = gr.getClip().duration;
   if (instant) { gr.paused = true; gr.time = down ? 0 : dur; P.mixer.update(0); return; }
@@ -2410,7 +2410,7 @@ holdBtn($('bBrake'), v => st.brake = v);
 $('bRev').onclick = () => { if (!st.ground) return toast('Reverse only on the ground'); st.rev = !st.rev; $('bRev').classList.toggle('on', st.rev); };
 $('bSpoil').onclick=()=>{if(!ac||st.crashed)return;st.speedbrake=!st.speedbrake;$('bSpoil').classList.toggle('on',st.speedbrake);if(!$('swPanel').hidden)renderSwitches();};
 $('bFlaps').onclick = () => { st.flaps = (st.flaps + 1) % 4; };
-$('bGear').onclick = () => { if(ac?.spec.fixedFloat)return toast('This aircraft has fixed floats'); if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair');  if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
+$('bGear').onclick = () => { if(ac?.spec.fixedFloat)return toast('This aircraft has fixed floats');if(ac?.spec.fixedGear)return toast('The wheels of this plane are always down'); if(st.bellySlide)return toast('Aircraft resting on fuselage - restart to repair');  if (st.ground && st.gear) return toast('Gear stays down on the ground'); setGear(!st.gear); };
 $('bCam').onclick = () => { const i = CAMS.indexOf(view.mode); view.mode = CAMS[(i + 1) % CAMS.length]; view.yaw = 0; view.pitch = ['chase','fixed','orbit'].includes(view.mode) ? 0.15 : 0;
   flyby.set = false; toast({ chase: 'Chase camera',fixed:'Fixed chase',orbit:'Orbit camera',belly:'Belly camera', cockpit: 'Cockpit', wing: 'Wing view', tail: 'Tail camera', flyby: 'Fly-by camera', tower: 'Control tower' }[view.mode], 900); };
 

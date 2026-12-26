@@ -53,7 +53,7 @@ export function initMissions(ctx) {
       legs: [{ k: 'goto', to: 'Fuvahmulah', pick: 'patient' }, { k: 'goto', to: 'Velana' }] },
     { id: 'm2', cat: 'Medical', title: 'Night call to Ifuru', plane: 'Dash8-Amb', start: 'gate', reward: 300, timeMin: 14,
       brief: 'Fly to Ifuru, pick up the patient and come back to Velana in 14 minutes.', legs: [{ k: 'goto', to: 'Ifuru', pick: 'patient' }, { k: 'goto', to: 'Velana' }] },
-    { id: 'r1', cat: 'Rescue', title: 'Boat in trouble', plane: 'TwinOtter', start: 'water', reward: 360, rescue: true,
+    { id: 'r1', cat: 'Rescue', title: 'Boat in trouble', plane: 'Kandu', start: 'water', reward: 360, rescue: true,
       brief: 'A fishing boat has broken down in South Male atoll. Find the red marker, land on the water next to it and stop. Then fly back and land at Velana.',
       legs: [{ k: 'water', at: 'southMale' }, { k: 'goto', to: 'Velana', water: true }] },
     { id: 'r2', cat: 'Rescue', title: 'Search patrol', plane: 'KingAir350', start: 'rwy36', reward: 300,
@@ -191,7 +191,7 @@ export function initMissions(ctx) {
     board.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(LIST.find(m => m.id === b.dataset.m)));
   }
   function randomJob() {
-    const ids = Object.keys(FLEET).filter(id => !FLEET[id].sea || true), id = ids[Math.floor(Math.random() * ids.length)];
+    const ids = Object.keys(FLEET).filter(id => !FLEET[id].fixedFloat), id = ids[Math.floor(Math.random() * ids.length)];
     const ok = AIRPORTS().filter(a => a.len >= (MIN_RWY[id] || 0)); if (ok.length < 2) return LIST[0];
     const A = ok[Math.floor(Math.random() * ok.length)]; let B = A; while (B === A) B = ok[Math.floor(Math.random() * ok.length)];
     const km = Math.hypot(A.X - B.X, A.Y - B.Y) / 1000, seats = planes[id] ? planes[id].seats.filter(s => !s.pilot).length : 40;

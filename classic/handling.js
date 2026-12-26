@@ -30,13 +30,13 @@ export function profile(spec,id){
   const heavy=model==='A400M';
   return {top,rotation:(model==='ATR72-600'?215:spec.vr*1.852)/3.6,
     shake:top+(spec.jet?35:40)/3.6,breakSpeed:top+(heavy?120:spec.jet?115:110)/3.6,
-    gearWarn:Math.min(top*.76,((spec.jet||heavy)?420:330)/3.6),
+    gearWarn:spec.fixedGear?Infinity:Math.min(top*.76,((spec.jet||heavy)?420:330)/3.6),
     flapWarn:Math.min(top*.78,((spec.jet||heavy)?450:340)/3.6),
     acceleration:heavy?4.5:spec.jet?3.6:3.5,gUp:heavy?5:3,gDown:heavy?3:2,
     pitchRate:(spec.jet?PHYS.pitchRateJet:PHYS.pitchRateProp)*D2R,
     stall:(model==='ATR72-600'?150:heavy?180:spec.vs0*1.852)/3.6,
     fullLift:(model==='ATR72-600'?290:heavy?360:spec.vr*1.852*1.36)/3.6,
-    rollRate:spec.roll*D2R,slowNose:8*D2R,gearDrag:1.5,flapDrag:1.2,spoilerDrag:6,
+    rollRate:spec.roll*D2R,slowNose:8*D2R,gearDrag:spec.fixedGear?0:1.5,flapDrag:1.2,spoilerDrag:6,
     brake:2.8,reverse:1.2,ceiling:spec.jet?12500:heavy?10000:7800,wheelbase:spec.span*.42};
 }
 export const frameEase=(perFrame,dt)=>1-Math.pow(1-perFrame,dt*60);

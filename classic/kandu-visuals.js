@@ -20,6 +20,19 @@ export function packedTexture(T,path,{repeat=false,color=true,max=512}={}){
  })();
  textures.set(key,result);result.catch(()=>textures.delete(key));return result;
 }
+/** a picture whose alpha holds data: it goes to the graphics card as it is. By way of a canvas, colours under a clear alpha would be lost */
+export function rawPicture(T,path){
+ if(textures.has(path))return textures.get(path);
+ const result=(async()=>{const blob=await file(path,BASE);if(!blob)throw Error('Missing packed visual asset: '+path);const url=URL.createObjectURL(blob);
+  try{const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url;});const t=new T.Texture(img);t.anisotropy=2;t.needsUpdate=true;return slim(t);}finally{URL.revokeObjectURL(url);}})();
+ textures.set(path,result);result.catch(()=>textures.delete(path));return result;
+}
+// the paint of the Kandu seaplane, as apo wrote it: distances to the edges of the blue, the lettering and the ring, and an orange line along the blue
+export const KANDU_PAINT=`float kpEdge(float d,float a){return clamp(d/a+.5,0.,1.);}
+vec3 kanduPaintAt(vec4 L,float z,vec3 white,vec3 band,vec3 line){float d=(L.r-.5)*.5,a=clamp(fwidth(d)*.85,2e-4,.05),k=smoothstep(-5.,5.5,z),w=mix(.020,.085,k),g=mix(.010,.034,k);
+ float blue=kpEdge(d,a);vec3 c=mix(white,band,blue);c=mix(c,line,kpEdge(w*.5-abs(d+g+w*.5),a));
+ float t=(L.g-.5)*.12;c=mix(c,mix(band,white,blue),kpEdge(t,max(fwidth(t)*.85,2e-4)));t=(L.b-.5)*.2;return mix(c,white*1.04,kpEdge(t,max(fwidth(t)*.85,2e-4)));}
+`;
 export let surfaceUniforms=null;
 export async function loadSurfaceTextures(T,uniforms){
  surfaceUniforms=uniforms;
@@ -32,6 +45,9 @@ export async function loadSurfaceTextures(T,uniforms){
 }
 // The packed exterior is authored nose -Z. Classic's aircraft are nose +Z;
 // rotate the actual geometry and hinge vectors by 180 degrees about Y.
+// tools/build-seaplane.py brings the original's fin, floats and struts to the shape of the real aircraft
+const own=n=>fetch(new URL('classic/models/seaplane.'+n,BASE)).then(r=>{if(!r.ok)throw Error('Seaplane '+n);return n==='bin'?r.blob():r.json();});
+export const seaplaneFiles=()=>[own('json'),own('bin')];
 const transform=(x,y,z)=>[-x,y,-z];
 export function decodePart(T,metadata,buffer,part,bone){
  const n=part.nv,view=new DataView(buffer,part.v,n*24),scale=metadata.scale/32767;
@@ -53,27 +69,26 @@ export function decodePart(T,metadata,buffer,part,bone){
  if(!I.length)return null;
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();return g;
 }
+/** how far aft every corner sits, for the paint */
+export const alongside=(T,g,z0=0)=>{const p=g.attributes.position,a=new Float32Array(p.count);for(let i=0;i<a.length;i++)a[i]=z0-p.getZ(i);g.setAttribute('az',new T.BufferAttribute(a,1));};
 const PIVOTS={ailL:'Aileron_L_Pivot',ailR:'Aileron_R_Pivot',flapL:'Flap_L_Pivot',flapR:'Flap_R_Pivot',vaneL:'FlapVane_L_Pivot',vaneR:'FlapVane_R_Pivot',elev:'Elevator_Pivot',etab:'ElevatorTab_Pivot',rud:'Rudder_Pivot',rtab:'RudderTab_Pivot',wrL:'WaterRudder_L_Pivot',wrR:'WaterRudder_R_Pivot',propL:'Prop_L_Pivot',propR:'Prop_R_Pivot'};
 export async function loadKanduSeaplane(T,onProgress=()=>{}){
  onProgress(.05);
  const [meta,blob,a,b,liv]=await Promise.all([
-  fetch(new URL('assets/plane/plane.json',BASE)).then(r=>{if(!r.ok)throw Error('Kandu metadata');return r.json();}),
-  file('assets/plane/plane.bin',BASE),
+  ...seaplaneFiles(),
   packedTexture(T,'assets/plane/a_col1.webp',{max:1024}),
   packedTexture(T,'assets/plane/b_col1.webp',{max:1024}),
-  packedTexture(T,'assets/plane/livery1.webp',{color:false,max:1024})
+  rawPicture(T,'assets/plane/livery1.webp')
  ]);
  if(!blob)throw Error('Kandu geometry missing');
  const buffer=await blob.arrayBuffer();onProgress(.6);
  const skin=new T.MeshStandardMaterial({name:'KanduPaint',map:a,roughness:.48,metalness:.06});
  skin.onBeforeCompile=sh=>{
   sh.uniforms.kanduLivery={value:liv};
-  sh.fragmentShader='uniform sampler2D kanduLivery;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   vec3 mask=texture2D(kanduLivery,vMapUv).rgb;
-   float edge=smoothstep(.48,.52,mask.r);vec3 col=mix(vec3(.88,.91,.87),vec3(.018,.19,.24),edge);
-   col=mix(col,vec3(.85,.21,.055),smoothstep(.03,.06,.5-mask.r)*(1.-smoothstep(.09,.12,.5-mask.r)));
-   col=mix(col,vec3(.95),smoothstep(.50,.55,mask.b));diffuseColor.rgb*=col;`);
- };skin.customProgramCacheKey=()=> 'kandu-livery-classic-1';
+  sh.vertexShader='attribute float az;varying float vAz;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vAz=az;');
+  sh.fragmentShader='uniform sampler2D kanduLivery;varying float vAz;\n'+KANDU_PAINT+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   diffuseColor.rgb*=kanduPaintAt(texture2D(kanduLivery,vMapUv),vAz,vec3(.80,.805,.79),vec3(.0040,.079,.128),vec3(.80,.145,.045));`);
+ };skin.customProgramCacheKey=()=> 'kandu-livery-classic-2';
  const mats={skA:skin,skB:new T.MeshStandardMaterial({name:'KanduFloatSkin',map:b,color:0xe1e6e5,roughness:.56}),det:new T.MeshStandardMaterial({name:'KanduDetails',vertexColors:true,roughness:.65}),gls:new T.MeshStandardMaterial({name:'KanduGlass',color:0x284c60,roughness:.24,metalness:.15,transparent:true,opacity:.63,depthWrite:false,side:T.DoubleSide}),cpt:new T.MeshStandardMaterial({name:'KanduCockpit',vertexColors:true,roughness:.74})};
  const scene=new T.Group(),body=new T.Group();scene.add(body);body.name='KanduBody';body.userData={water_offset_m:2.55,ground_offset_m:2.55};
  const fixed=new T.Group();fixed.name='Airframe';body.add(fixed);
@@ -83,7 +98,7 @@ export async function loadKanduSeaplane(T,onProgress=()=>{}){
   const name=meta.bones[i],prop=/^b([LR])\d$/.exec(name);
   const parent=prop?pivotFor(meta.bones.indexOf('prop'+prop[1])):body;
   const g=new T.Group();g.name=PIVOTS[name]||name;
-  const centre=meta.piv[name]?.[0]||[0,0,0],p=transform(...centre);
+  const centre=meta.piv[name]?.[0]||[0,0,0],p=transform(...centre);g.rotation.x=meta.lean?.[name]||0;   // a rudder on a swept fin turns about a leaning line
   if(prop)g.position.set(0,0,0);else g.position.set(...p);
   parent.add(g);groups.set(i,g);return g;
  };
@@ -97,6 +112,8 @@ export async function loadKanduSeaplane(T,onProgress=()=>{}){
    }
   }else for(let i=0;i<meta.bones.length;i++){
    const g=decodePart(T,meta,buffer,m,i);if(!g)continue;
+   if(m.mat==='skA')alongside(T,g,meta.piv?.[meta.bones[i]]?.[0]?.[2]||0);
+   if(meta.lean?.[meta.bones[i]])g.rotateX(-meta.lean[meta.bones[i]]);
    const mesh=new T.Mesh(g,mats[m.mat]);mesh.name=(meta.bones[i]==='body'?'Skin':meta.bones[i])+'_'+m.mat;
    pivotFor(i).add(mesh);
   }

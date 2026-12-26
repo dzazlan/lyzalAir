@@ -172,6 +172,15 @@ The original Kandu credits remain in `data/credits.json`.
 - Walking: the walker has a width (`BODY`, `keepOff`, `moveBody` in `index.html`) and no step crosses a wall from either side; STEP BACK button and quicker way out when stuck.
 - The jet bridge at rest stands beside the nose instead of across it.
 
+## 10.20.0
+
+- **Kitesurfers.** Three riders each in the east lagoons of Hulhumalé and Funadhoo, by day. Each has his own clothes, kite, board and speed and picks his own way: across the wind, small jumps with a splash, and turns before the beach or the reef's edge by taking the kite over his head. They keep clear of each other.
+- The figure has a skeleton: feet stay on the board, hands on the bar, knees take up the chop and the landings, and the body leans against the kite.
+- In a thunderstorm two of them wait in the water and the third rides slower without jumps. There is always a light breeze for them, even when the wind is set to calm.
+- About 2 MB of memory, loaded only near these lagoons. Switch: Settings, Graphics and traffic, Kitesurfers.
+- The windsocks and the sea now follow the wind strength chosen in the settings at once.
+- **No more falling into the sea.** On foot the edge of a dock, quay or boat holds you back, also when you jump, and small gaps are stepped over. If you still end up above the water you are set back on the deck. To go in on purpose tap SWIM at the edge, or walk in from a beach.
+
 ## 10.19.0
 
 - **Sea animals.** Up to three eagle rays (1.2 to 3 m wide) and four blacktip sharks (1.1 to 2.3 m long) swim in the shallow lagoons near you, each a different size. They turn away from beaches and deep water and flee when you swim close.

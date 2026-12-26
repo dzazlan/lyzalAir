@@ -24,7 +24,8 @@ export async function createDriveWorld({ctx,THREE,datum}){
   /** The ground at x,z for somebody at height y: the highest surface that can be reached with one step up. Heights as in the simulator. */
   surface(x,z,y,step=.6){const [X,Z]=K(x,z),Y=y+datum.Y;let best=-1e9,kind='';ctx.chart.at(X,Z,ch);
    if(ch.lvl<3&&ch.sd>0){best=ch.y+bump(X,Z)*.7*soft(4,18,ch.sd);kind='Terrain';}
-   ray.set(from.set(X-ctx.org.X,Y+step,Z-ctx.org.Z),down);ray.far=60;
+   ray.set(from.set(X-ctx.org.X,Y+step,Z-ctx.org.Z),down);ray.far=Math.max(1,Y+step+2);   // what lies deeper than two metres under the sea is no ground
+   
    for(const o of meshes(X,Z)){const h=ray.intersectObject(bare(o),false)[0];if(h&&h.point.y>best){best=h.point.y;kind='Paved';}}
    return best<-1e8||best<.12&&ch.sd<=0?{y:-datum.Y,water:true}:{y:best-datum.Y,water:false,surface:kind};},
   /** Is there a wall at this point? */

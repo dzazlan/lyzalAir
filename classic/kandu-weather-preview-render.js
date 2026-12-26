@@ -3,7 +3,7 @@
 import {puddleStrength} from '../weather-preview-puddles.js?v=10.1.1';
 import {core} from '../kandu-weather-preview-core.js?v=10.1.1';
 import {runwayDatum,toKandu,fromKandu,regionalAirports,worldSites,claimed} from './kandu-geography.js?v=9.9.0';
-import {createDriveWorld} from './drive-world.js?v=9.9.0';
+import {createDriveWorld} from './drive-world.js?v=10.20.0';
 import {atlas} from '../ui-map.js';
 import {createSceneLight} from './kandu-light.js?v=9.9.0';
 const cap=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -67,7 +67,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
    else {ctx.focus.X=p.X;ctx.focus.Y=p.Y;ctx.focus.Z=p.Z;}
    if(env){
     ctx.wx.hour=env.hour;ctx.wx.windSpd=(env.windKt||0)*.514444;ctx.wx.windFrom=(env.windFrom||0)*Math.PI/180;
-    const mode=env.weather?.mode||'dry',key=env.clouds+'|'+mode;
+    const mode=env.weather?.mode||'dry',key=env.clouds+'|'+mode+'|'+env.windKt+'|'+env.windFrom;   // the sea, the windsocks and the kites follow the wind that was chosen
     ctx.U.uSnow.value=env.weather?.snow||0;ctx.U.uPuddle.value=puddleStrength(env.weather);
     if(key!==cloud){
       const o={clear:{cu:-900,ci:.06,vis:115},few:{cu:-400,ci:.18,vis:108},scattered:{cu:-270,ci:.24,vis:96},broken:{cu:-60,ci:.34,vis:82}}[env.clouds]||{};

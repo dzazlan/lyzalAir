@@ -1,6 +1,6 @@
 // What moves: boats under way with their wakes, people on beaches and decks near the camera, terns and frigate birds, dolphins, a manta now and then.
 import * as THREE from './lib/three.module.js';
-import {Geo,M,TAU,clamp,mix,smooth,rng,Pool,PARTS,INST,packRGB} from './isles-geo.js';import {ID,OBJ,TILE,landY,PAINT} from './isles-data.js';import {person} from './isles-folk.js';import {creatures} from './sea-creatures.js';
+import {Geo,M,TAU,clamp,mix,smooth,rng,Pool,PARTS,INST,packRGB} from './isles-geo.js';import {ID,OBJ,TILE,landY,PAINT} from './isles-data.js';import {person} from './isles-folk.js';import {creatures} from './sea-creatures.js';import {kitesurfers} from './kitesurfers.js';
 export function life(ctx,S,mat,api,DYN){const V=ctx.view,B=api.B,rnd=rng(Math.floor((ctx.opt.seed||5)*977)),org=S.uTl.value[DYN],P0={X:0,Z:0},L={};
   // ---------- boats under way. their models are those of the moored ones
   const KIND=['dhoni','speedboat','safari boat','fishing boat','ferry','cargo','landing'].map(n=>ID[n]),pools=Object.fromEntries(KIND.map(id=>[id,[0,1].map(q=>new Pool(ctx,B.pools[id][q].g0,mat,8,{parts:PARTS,layers:q?[0,2]:[0],range:q?[OBJ[id].r0*.8,OBJ[id].r0,6500,8500]:[0,0,OBJ[id].r0,OBJ[id].r0*1.2]}))]));
@@ -49,7 +49,7 @@ export function life(ctx,S,mat,api,DYN){const V=ctx.view,B=api.B,rnd=rng(Math.fl
     const v=m.k==='d'?6.2:1.5;m.X+=Math.sin(m.h)*v*dt;m.Z-=Math.cos(m.h)*v*dt;const c=Math.cos(m.h),e=Math.sin(m.h);
     if(m.k==='m'){m.h+=dt*.03;manta.visible=true;manta.position.set(m.X-ctx.org.X,-Math.min(1.6,(m.d||4)*.42)-smooth(m.T-6,m.T,m.t)*1.5,m.Z-ctx.org.Z);manta.rotation.set(0,-m.h,Math.sin(m.t*.3)*.15);return}
     pod.visible=true;for(let i=0;i<6;i++){const s=(i%3-1)*3.1+(i>2?1.4:0),b=(i>2?4.4:0)+i*.8,P=2.7,ph=((m.t+i*.83)%P)/P,up=ph<.42,q=ph/.42,Y=up?Math.sin(q*Math.PI)*(.55+.35*((i*7)%3)/2)-.18:-1.1,X=m.X+s*c-b*e*1,Z=m.Z+s*e+b*c,pt=up?Math.cos(q*Math.PI)*.62:0;if(i>=m.n){bs.setScalar(0)}else bs.setScalar(.92+.05*i);be.set(pt,-m.h,0);bq.setFromEuler(be);pod.setMatrixAt(i,bm.compose(bp.set(X-ctx.org.X,Y,Z-ctx.org.Z),bq,bs));if(i<m.n){m.was??=[];if(m.was[i]!==up&&m.was[i]!==undefined)ctx.m.sea?.splash?.(X,Z,up?.25:.5);m.was[i]=up}}pod.instanceMatrix.needsUpdate=true};
-  const wild=creatures(ctx,rng(Math.floor((ctx.opt.seed||5)*331)));L.wild=wild;
+  const wild=creatures(ctx,rng(Math.floor((ctx.opt.seed||5)*331)));L.wild=wild;const kites=kitesurfers(ctx,rng(Math.floor((ctx.opt.seed||5)*73)));L.kites=kites;
   let first=true,wait=0;
   L.fleet=fleet;L.lanes=lanes;L.birds=birds;L.gather=(X,Z)=>{home=[X,Z,6,true];ht=9};L.meet=k=>{mt=0;if(k)meet=k};L.update=dt=>{   // dynamic things live in a tile of their own whose corner goes along with the camera
     P0.X=Math.round(V.X/1024)*1024-512;P0.Z=Math.round(V.Z/1024)*1024-512;org.x=P0.X-ctx.org.X;org.y=P0.Z-ctx.org.Z;
@@ -60,5 +60,5 @@ export function life(ctx,S,mat,api,DYN){const V=ctx.view,B=api.B,rnd=rng(Math.fl
     for(const id of KIND)for(const p of pools[id])p.end();
     buoy.begin();for(const[X,Z]of api.docks.buoys)buoy.put(X-P0.X,Z-P0.Z,Math.sin(ctx.time*1.3+X)*.07,DYN,X,1,1,1,0,0,.5,1,1,1,1,0);buoy.end();
     if(Math.hypot(V.X-fx,V.Z-fz,V.Y-fy)>12||api.tiles.size!==fn){fx=V.X;fz=V.Z;fy=V.Y;fn=api.tiles.size;people()}
-    fly(dt);sea(dt);wild(dt)};
+    fly(dt);sea(dt);wild(dt);kites(dt)};
   return L}

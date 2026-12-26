@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.19.0</title>
+<title>Lyzal Air Flight Sim · v10.20.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <img id="startArt" src="start-funadhoo.webp?v=10.16.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.19.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.20.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -324,6 +324,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
         <button id="optAIPlanes" aria-pressed="true"><span><b>Other planes</b></span></button>
         <button id="optBoats" aria-pressed="true"><span><b>Boats</b></span></button>
         <button id="optSea" aria-pressed="true"><span><b>Sea animals</b><small>A few rays and sharks in the lagoons</small></span></button>
+        <button id="optKites" aria-pressed="true"><span><b>Kitesurfers</b><small>Three riders each off Hulhumalé and Funadhoo</small></span></button>
         <button id="optShadows" aria-pressed="true"><span><b>Shadows</b></span></button>
       </div>
     </section>
@@ -403,11 +404,11 @@ import { WEATHER,createWeather,stepWeather,weatherGrip,fleetTracker,makeSnow,mak
 import { initMap } from './weather-preview-map.js?v=10.15.0';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
-import { createDriver } from './drive-world.js?v=9.9.0';
+import { createDriver } from './drive-world.js?v=10.20.0';
 import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
 import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
-import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.15.0';
+import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.20.0';
 import { initMissions } from './kandu-missions.js?v=10.14.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.5.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
@@ -538,7 +539,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.19.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.20.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2307,12 +2308,42 @@ function closedDoor(P, from, dir) {
 function walkSpeed(mag) { mag = Math.min(1, mag); return mag < 0.6 ? 1.9 * mag / 0.6 : 1.9 + (mag - 0.6) / 0.4 * 5.6; }   // walk up to 1.9 m/s, then run up to 7.5 m/s
 // In the water: wading while it is shallow, swimming where one cannot stand. Out again over a beach, or up a pier with CLIMB.
 const SWIM = { deep: 1.25, push: 0, out: null, t: 0 };
+// Nobody walks or jumps off a dock, a quay or a boat by accident: the edge holds him back, a gap with a floor behind it is stepped over, and whoever still ends up above the water is set back on the deck.
+// Going in on purpose: the SWIM button at the edge. From a beach one simply walks into the sea.
+const EDGE = { last: null, at: null, dir: new THREE.Vector3(), ok: false, hit: false, over: 0 }, edgeP = new THREE.Vector3(), edgeC = {};
+// the floor at a place, null over the water. looks only at what is within reach, once a step: cheap enough to ask several times
+const edgeSeen = new Map(); let edgeWhen = 0;   // asked for again and again while one leans against an edge: remembered for a second, to 7 cm
+function edgeFloor(x, z) {
+  const y = walker.pos.y, now = performance.now(); if (now - edgeWhen > 1200 || edgeSeen.size > 600) { edgeSeen.clear(); edgeWhen = now; }
+  x = Math.round(x * 14) / 14; z = Math.round(z * 14) / 14; const k = x + ' ' + z + ' ' + Math.round(y * 5); let f = edgeSeen.get(k); if (f === undefined) edgeSeen.set(k, f = edgeFloor0(x, z, y)); return f;
+}
+function edgeFloor0(x, z, y) {
+  const g = kandu.world.surface(x, z, y, .5), low = g.water || g.y > y + .5 ? null : g.y, basin = g.water && kandu.ctx.m.velana?.basin?.(x + kandu.datum.X, z + kandu.datum.Z);
+  if (low !== null && low > y - .6) return low;
+  bodyRay.set(edgeP.set(x, y + .55, z), DOWN); bodyRay.far = 4; const q = bodyRay.intersectObjects(EDGE.near ??= both(walkMeshes), false)[0];
+  const f = q && !(basin && !q.object.userData.car && q.point.y < .6) ? Math.max(q.point.y, low ?? -99) : low; return f === null || f < WATER_Y + (y > WATER_Y + .7 ? .25 : .02) ? null : f;   // from a quay the wet stones at its foot are no floor either
+}
+const wetAt = (x, z) => edgeFloor(x, z) === null;
+function edgeAhead(d, dist, first) {   // true: not that way
+  const p = walker.pos; if (EDGE.ok || !kandu.world) return false; kandu.ctx.chart.at(p.x + kandu.datum.X, p.z + kandu.datum.Z, edgeC);
+  if (edgeC.sd > 8 || edgeC.sd > 0 && p.y < WATER_Y + .7 && walker.onGround) return false;   // far from the water, or down on the beach
+  const r = dist + .26; if (!wetAt(p.x + d.x * r, p.z + d.z * r)) return false;
+  if (wetAt(p.x, p.z) && !wetAt(p.x + d.x * .6, p.z + d.z * .6)) return false;   // back to the deck: always
+  if (first) for (const q of walker.onGround ? [.55, .85] : [.55, .85, 1.2, 1.6]) { const f = edgeFloor(p.x + d.x * q, p.z + d.z * q); if (f === null || Math.abs(f - p.y) > (walker.onGround ? .45 : 1.3)) continue;
+    if (wallAt(p, d, q + .3, EDGE.near ??= both(walkMeshes)) || solidAt(p.x + d.x * q, p.z + d.z * q, f + .9)) break; if (walker.onGround) { p.x += d.x * (q + .12); p.z += d.z * (q + .12); p.y = f; return 'over'; } return false; }
+  EDGE.hit = true; EDGE.at = (EDGE.at || new THREE.Vector3()).copy(p); EDGE.dir.copy(d); return true;
+}
+function edgeNet() {   // above the water without having asked for it
+  const p = walker.pos, l = EDGE.last; if (EDGE.ok || !l || Math.hypot(l.x - p.x, l.z - p.z) > 6 || p.y > l.y + 4) return false;
+  const y = floorBelow(l, .5); if (y === null || y < WATER_Y + .02 || Math.abs(y - l.y) > .6) return false; p.set(l.x, y, l.z); walker.vy = 0; walker.onGround = true; walker.swim = false; return true;
+}
+function edgeSwim() { const p = walker.pos, d = EDGE.dir; EDGE.ok = true; for (const q of [.8, 1.1, 1.5]) if (wetAt(p.x + d.x * q, p.z + d.z * q)) { p.x += d.x * q; p.z += d.z * q; break; } p.y += .05; walker.vy = 1.6; walker.onGround = false; EDGE.at = null; }
 function swimStep(dt, inp, mag) {
   const p = walker.pos, W = kandu.world; if (!W || !boats()) return false; if (walker.swim && p.y > WATER_Y + 1.2) walker.swim = false;
   if (!walker.swim) {   // is this water under the feet?
     if (p.y > WATER_Y + .15) return false; const g = W.surface(p.x, p.z, p.y, .5); if (!g.water) return false;
     if (walkMeshes.length) { ray.set(tv.set(p.x, p.y + .5, p.z), DOWN); ray.far = 1.2; const h = ray.intersectObjects(walkMeshes, false)[0]; if (h && h.point.y > WATER_Y - .3 && !kandu.ctx.m.velana?.basin?.(p.x + kandu.datum.X, p.z + kandu.datum.Z)) return false; }
-    walker.swim = true; if (walker.vy < -2) { splash(p, .7); } }
+    if (edgeNet()) return false; EDGE.ok = false; EDGE.at = EDGE.last = null; walker.swim = true; if (walker.vy < -2) { splash(p, .7); } }
   const wave = seaY(p.x, p.z), depth = BOATS.depth(p.x, p.z), wade = depth < SWIM.deep, sp = wade ? Math.min(walkSpeed(mag), 3) * .6 : mag < .05 ? 0 : 1.1 + mag * 1.9;
   walker.speed = sp; SWIM.out = null;
   const a = Math.atan2(-inp.x, -inp.y), dx = -Math.sin(walker.yaw + (mag > .05 ? a : 0)), dz = -Math.cos(walker.yaw + (mag > .05 ? a : 0));
@@ -2370,14 +2401,18 @@ function walkStep0(dt, inp) {
   if (sp > 0.05) {
     const ang = Math.atan2(-inp.x, -inp.y);
     const dir = new THREE.Vector3(-Math.sin(walker.yaw + ang), 0, -Math.cos(walker.yaw + ang));
-    for (const d of [dir, new THREE.Vector3(dir.x, 0, 0).normalize(), new THREE.Vector3(0, 0, dir.z).normalize()]) {
+    EDGE.hit = false; EDGE.near = null; const ways = [dir, new THREE.Vector3(dir.x, 0, 0).normalize(), new THREE.Vector3(0, 0, dir.z).normalize()];
+    for (let i = 0; i < ways.length; i++) { const d = ways[i];
       if (!isFinite(d.x) || d.lengthSq() < 0.01) continue;
+      const e = edgeAhead(d, sp * dt * (i ? 0.6 : 1), !i); if (e === 'over') break;
+      if (e) { if (!i) { ways.length = 1; for (const a of [EDGE.way, .5, -.5, .95, -.95, 1.35, -1.35]) if (a && (a !== EDGE.way || ways.length < 2)) { const v = new THREE.Vector3(dir.x * Math.cos(a) + dir.z * Math.sin(a), 0, dir.z * Math.cos(a) - dir.x * Math.sin(a)); v.turn = a; ways.push(v); } } continue; }   // along the edge
       if (solidAt(walker.pos.x + d.x * .4, walker.pos.z + d.z * .4, walker.pos.y + .9) && !solidAt(walker.pos.x, walker.pos.z, walker.pos.y + .9)) continue;
-      if (!blocked(walker.pos, d, 0.4 + sp * dt, walkMeshes) && moveBody(d, sp * dt * (d === dir ? 1 : 0.6))) break;
+      if (!blocked(walker.pos, d, 0.4 + sp * dt, walkMeshes) && moveBody(d, sp * dt * (d === dir ? 1 : 0.6))) { EDGE.way = d.turn; break; }
     }
+    if (EDGE.hit) { EDGE.dir.copy(dir); SAFE.push = 0; }
   }
   const f = floorBelow(walker.pos, 0.36);   // steps and stairs yes, seat cushions no
-  if (walker.vy <= 0 && f !== null && f >= walker.pos.y - 0.05) { walker.pos.y = f; walker.vy = 0; walker.onGround = true; }
+  if (walker.vy <= 0 && f !== null && f >= walker.pos.y - 0.05) { walker.pos.y = f; walker.vy = 0; walker.onGround = true; EDGE.ok = false; if (kandu.world) { const q = walker.pos; kandu.ctx.chart.at(q.x + kandu.datum.X, q.z + kandu.datum.Z, edgeC); if (edgeC.sd > 0 && f < WATER_Y + .7) EDGE.last = null; else if (f > WATER_Y + .3) (EDGE.last ??= new THREE.Vector3()).copy(q); } }
   else { walker.onGround = false; walker.vy -= G * dt; walker.pos.y += walker.vy * dt;
     if (walker.vy > 0) { ray.set(tv.set(walker.pos.x, walker.pos.y + 1.0, walker.pos.z), UP); ray.far = 0.8; if (ray.intersectObjects(walkMeshes, false)[0]) walker.vy = 0; }   // bump your head
     if (f !== null && walker.pos.y < f && walker.vy <= 0) { walker.pos.y = f; walker.vy = 0; } }
@@ -2870,7 +2905,7 @@ function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
   document.querySelectorAll('#gfxChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.gfx === gfxLevel));
-  $('optAIPlanes').setAttribute('aria-pressed', aiPlanes); $('optBoats').setAttribute('aria-pressed', aiBoats); $('optSea').setAttribute('aria-pressed', window.LZ_SEALIFE);
+  $('optAIPlanes').setAttribute('aria-pressed', aiPlanes); $('optBoats').setAttribute('aria-pressed', aiBoats); $('optSea').setAttribute('aria-pressed', window.LZ_SEALIFE); $('optKites').setAttribute('aria-pressed', window.LZ_KITES);
   document.querySelectorAll('#trafChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.traf === trafLevel));
   if (fx) { const e = fx.env, hh = Math.floor(e.hour), mm = Math.round((e.hour - hh) * 60) % 60;
     $('todSlider').value = e.hour; $('todLbl').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
@@ -2918,6 +2953,7 @@ function applyGfx(usePresetShadows=false) {
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; AR.reset(); reducedEffects=false; store.set('gfx', gfxLevel); store.set('shadows', TOUCH?true:GFX[gfxLevel].shadows); applyGfx(true); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
 $('trafChips').onclick = e => { const b = e.target.closest('[data-traf]'); if (!b) return; trafLevel = +b.dataset.traf; store.set('traffic', trafLevel); applyGfx(); renderMenu(); };
 $('optAIPlanes').onclick = () => { aiPlanes = !aiPlanes; store.set('aiPlanes', aiPlanes); applyGfx(); renderMenu(); toast(aiPlanes ? 'AI planes on' : 'AI planes off', 1000); };
+window.LZ_KITES = store.get('kites', true); $('optKites').onclick = () => { window.LZ_KITES = !window.LZ_KITES; store.set('kites', window.LZ_KITES); renderMenu(); };
 window.LZ_SEALIFE = store.get('seaLife', true); $('optSea').onclick = () => { window.LZ_SEALIFE = !window.LZ_SEALIFE; store.set('seaLife', window.LZ_SEALIFE); renderMenu(); };
 $('optBoats').onclick = () => { aiBoats = !aiBoats; store.set('aiBoats', aiBoats); applyGfx(); renderMenu(); toast(aiBoats ? 'Boats on' : 'Boats off', 1000); };
 $('scnChips').onclick = e => { const b = e.target.closest('[data-scn]'); if (b) { $('menu').hidden = true; sceneryView(b.dataset.scn); toast('Scenery test: ' + b.textContent, 1200); } };
@@ -3139,6 +3175,7 @@ function terminalActions(p) {
 }
 function findActions() {
   const out = []; const p = walker.pos; out.push(...terminalActions(p).slice(0, 2));
+  if (EDGE.at && !walker.swim && !walker.cabin && walker.onGround && EDGE.at.distanceTo(p) < .7) out.push({ k: 'swim-in', t: 'SWIM', hot: true, run: edgeSwim });
   if (SAFE.push > 1.5 && SAFE.list.length) out.push({ k: 'unstuck', t: 'STEP BACK', hot: true, run: () => { SAFE.now = true; } });
   const arrivals=TRAFFIC?.parkedVisitors()||[];
   const visitor=arrivals.filter(a=>!a.claiming&&(a.c.root.position.distanceTo(p)<a.c.spec.span*.55+14||
@@ -3280,7 +3317,7 @@ window.__sim = { terminalActions, callVehicle, canCall, sendHome, setTilt, WINCH
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
     return { kt: +(st.vel.length() * KT).toFixed(1), altFt: Math.round((st.pos.y - WATER_Y) * FT), hdg: Math.round(h), aglFt: Math.round(st.agl * FT), vsFpm: Math.round(st.vel.y * 196.85), pitch: +(Math.asin(fwd.y) / D2R).toFixed(1), ground: st.ground, crashed: st.crashed, ap: st.ap, thr: +st.thr.toFixed(2) }; },
-  get walkMeshes() { return walkMeshes; }, SAFE, setGear, spawn, walker, toggleDoor, floorBelow, findActions, refreshWalkMeshes, step: walkStep, walkTo(sec, yaw) { view.yaw = yaw; walker.yaw = yaw; for (let k = 0; k < sec * 30; k++) { refreshWalkMeshes(walker.pos); walkStep(1 / 30, { x: 0, y: -1 }); } return walker.pos.toArray().map(v => +v.toFixed(2)); }, apEngage, sit, standUp, get ILS() { return ILS; }, crash, retryLanding, get crashCard() { return CRASH; }, landingHelp: updateLandingHelp, apApp: () => $('apApp').click(), climb, flyFromWalk, B2T, THREE, renderer, get fx() { return fx; }, jump, setLivery, walkSpeed };
+  get walkMeshes() { return walkMeshes; }, SAFE, EDGE, edgeSwim, jump, setGear, spawn, walker, toggleDoor, floorBelow, findActions, refreshWalkMeshes, step: walkStep, walkTo(sec, yaw) { view.yaw = yaw; walker.yaw = yaw; for (let k = 0; k < sec * 30; k++) { refreshWalkMeshes(walker.pos); walkStep(1 / 30, { x: 0, y: -1 }); } return walker.pos.toArray().map(v => +v.toFixed(2)); }, apEngage, sit, standUp, get ILS() { return ILS; }, crash, retryLanding, get crashCard() { return CRASH; }, landingHelp: updateLandingHelp, apApp: () => $('apApp').click(), climb, flyFromWalk, B2T, THREE, renderer, get fx() { return fx; }, jump, setLivery, walkSpeed };
 
 // ------------------------------------------------------------------ main loop
 const clock = new THREE.Clock(); let acc = 0, bgFrame = 0;

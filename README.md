@@ -171,3 +171,9 @@ The original Kandu credits remain in `data/credits.json`.
 - **Airbus A330-200**: new outside from the A330-243 of "airbus a330s (remake)" by piggyrockstarYT (Sketchfab, CC BY 4.0), fitted by `tools/build-a330.py`: one smooth level skin, six-pane windscreen, better wing used on both sides, wing and main wheels where the real ones are; cabin, cockpit, doors and holds stay.
 - Walking: the walker has a width (`BODY`, `keepOff`, `moveBody` in `index.html`) and no step crosses a wall from either side; STEP BACK button and quicker way out when stuck.
 - The jet bridge at rest stands beside the nose instead of across it.
+
+## 10.18.0
+
+- Landing guide: a small dial under the little map with one short line (`classic/landing-help.js`, `classic/flight-v81.css`); at the left edge where the buttons leave no room.
+- Pause menu and settings: a short list with the flight in view, settings in six groups (`classic/pause.css`, made by `tools/make-pause-css.py`; `pausePage`, `pauseOpen` in `index.html`).
+- Changing the graphics quality no longer uploads pictures that were already let go of.

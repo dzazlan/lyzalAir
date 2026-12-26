@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.17.0</title>
+<title>Lyzal Air Flight Sim · v10.18.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #bAuto.on{background:#0b8a5f!important}
 </style>
 <link rel="stylesheet" href="flight-v5.css?v=8.0.0">
-<link rel="stylesheet" href="flight-v81.css?v=8.1.0">
+<link rel="stylesheet" href="flight-v81.css?v=10.18.0">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <img id="startArt" src="start-funadhoo.webp?v=10.16.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.17.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.18.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -253,50 +253,96 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 // the picture is only kept while this screen is showing: it is let go of when you start to fly
 (function(){const s=document.getElementById('start'),i=document.getElementById('startArt'),src=i.getAttribute('src');new MutationObserver(()=>{if(s.hidden){i.classList.remove('on');i.removeAttribute('src');}else if(!i.hasAttribute('src'))i.src=src;}).observe(s,{attributes:true,attributeFilter:['hidden']});})();
 </script>
+<link rel="stylesheet" href="pause.css?v=10.18.0">
 <div class="sheet" id="menu" hidden>
-  <div class="panel">
-    <div class="pause-header"><h1>Game settings</h1><button id="resume">Back to the game</button></div>
-    <div class="row" style="margin-top:12px"><button class="go" id="change" style="margin-top:0;background:#0b5f66">Change plane or start place</button><button class="go" id="paintBtn" style="margin-top:0;background:#7b3fbf">Paint shop</button><button class="go" id="missionsBtn2" style="margin-top:0;background:#c8572f">Missions</button></div>
-    <div class="row" style="margin-top:12px"><button class="utility" data-update>Check for update</button><p class="update-status" data-update-status role="status"></p></div>
-    <div class="row"><button class="utility" id="offlineRemove" hidden>Remove offline copy</button></div>
-    <h2>Flight history and aircraft condition</h2>
-    <div class="row"><button class="utility" id="replayBtn">Replay last flight</button><button class="utility" id="damageReport">Inspect damage</button></div>
-    <p id="damageReadout" style="white-space:pre-line" hidden></p><p id="labMessage" role="status" hidden></p>
-    <div class="row"><button class="utility" id="clearMarks">Clear skid marks</button><button class="utility" id="repairParked">Repair parked aircraft</button></div>
-    <h2>Engine sound for this plane</h2>
-    <div class="row"><select id="soundSel"></select></div>
-    <h2>Flying help</h2>
-    <p>Choose how quickly the controls respond. Smooth is easiest for new pilots.</p>
-    <div class="chips" id="feelChips"><button data-feel="direct">Direct</button><button data-feel="smooth">Smooth</button><button data-feel="gentle">Gentle (kids)</button></div>
-    <div class="chips"><button id="optFloating" aria-pressed="true">Floating stick</button><button id="optLanding" aria-pressed="true">Landing guide</button><button id="optAssist" aria-pressed="true">Wings level by themselves</button><button id="optInvert" aria-pressed="false">Push stick to climb</button><button id="optShadows" aria-pressed="true">Shadows</button><button id="optLook" aria-pressed="false">Walking: invert look up/down</button><button id="optLivery" aria-pressed="true">Plane paint</button><button id="optWarn" aria-pressed="true">Cockpit warning sounds</button><button id="optAB">Autobrake: OFF</button></div>
-    <h2>Fuel</h2>
-    <p>A full tank lasts about four hours. Park the fuel truck beside a plane and tap REFUEL. Seaplanes: stop on the water and tap REFUEL.</p>
-    <div class="chips"><button id="optFuel" aria-pressed="true">Never run out of fuel</button></div>
-    <h2>Graphics</h2>
-    <div class="chips" id="gfxChips"><button data-gfx="low">Performance · adaptive</button><button data-gfx="medium">Balanced · 30 FPS</button><button data-gfx="high">Smooth · recommended</button><button data-gfx="ultra">Ultra · adaptive</button></div>
-    <h2>Daylight brightness</h2>
-    <div class="row" style="align-items:center;gap:12px"><input aria-label="Daylight brightness" type="range" id="daylightSlider" min="45" max="125" step="5" style="flex:1;height:40px"><b id="daylightLbl" style="min-width:64px">80%</b><button class="utility" id="daylightReset">Reset</button></div>
-    <h2>Traffic</h2>
-    <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy (adaptive)</button></div>
-    <div class="chips"><button id="optAIPlanes" aria-pressed="true">AI planes</button><button id="optBoats" aria-pressed="true">Boats</button></div>
-    <div id="phaseDebug" hidden><h2>Flight debug</h2><div class="row"><label>Speed (kt) <input id="debugSpeed" type="number" min="30" max="600" value="130"></label><label>Height AGL (ft) <input id="debugHeight" type="number" min="30" max="30000" value="2000"></label><button class="utility" id="debugPose">Set flight state</button></div><div class="row"><select id="debugPart"><option value="wingL">Left wing</option><option value="wingR">Right wing</option><option value="engineL">Left engine</option><option value="engineR">Right engine</option><option value="gear">Gear</option><option value="tail">Tail</option></select><button class="utility" id="debugBreak">Break selected part</button></div></div><h2>Scenery test (developer)</h2>
-    <div class="chips" id="scnChips"><button data-scn="ground">Ground</button><button data-scn="low">Low</button><button data-scn="medium">Medium</button><button data-scn="high">High</button><button data-scn="cockpit">Cockpit</button><button data-scn="external">Outside</button><button data-scn="airport">Airport</button><button id="scnStats">Performance monitor</button></div>
-    <h2>Time of day</h2>
-    <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
-    <div class="row" style="align-items:center;gap:12px"><input type="range" id="todSlider" min="0" max="24" step="0.05" style="flex:1;height:40px"><b id="todLbl" style="min-width:64px">10:30</b></div>
-    <h2>Weather</h2>
-    <div class="chips" id="weatherChips"><button data-weather="dry">Fair</button><button data-weather="rain">Tropical rain</button><button data-weather="storm">Thunderstorm</button><button data-weather="snow">Snow (fantasy)</button></div>
-    <p id="weatherNote">Dry roads and runways.</p>
-    <h2>Clouds</h2>
-    <div class="chips" id="cloudChips"><button data-cl="clear">Clear</button><button data-cl="few">A few</button><button data-cl="scattered">Scattered</button><button data-cl="broken">Lots</button></div>
-    <h2>Wind (from the north-east)</h2>
-    <div class="chips" id="windChips"><button data-wind="0">Calm</button><button data-wind="6">Light</button><button data-wind="12">Breezy</button><button data-wind="22">Strong</button></div>
-    <h2>Plane lights</h2>
-    <div class="chips" id="lightChips"><button data-light="nav">Navigation</button><button data-light="beacon">Beacon</button><button data-light="strobe">Strobes</button><button data-light="landing">Landing light</button></div>
-    <h2>How to fly</h2>
-    <p>Push the throttle up, keep straight with the stick, and at take-off speed pull the stick down to lift the nose. Tap GEAR after take-off. Tap AUTO PILOT, then FLY TO: the plane flies there and lands by itself, and FAST FORWARD shortens the trip. To land by hand: FLAPS down, slow down, touch down gently, then hold BRAKE and tap REVERSE. Drag on the screen to look around, pinch to zoom, and tap CAMERA to switch views. Stop the plane and tap GET OUT to walk. In the air, tap AUTOPILOT and the plane flies itself: change its heading, height and speed with the + and &minus; buttons. Moving the stick switches the autopilot off.</p>
-    <h2>Exploring on foot</h2>
-    <p>Walk with the stick and look around by dragging the screen. Go close to a door and tap OPEN. The big planes have stairs. Look at a seat and tap SIT. In a pilot seat, tap FLY to take off in that plane.</p>
+  <nav class="pm-rail">
+    <div class="pm-head"><h1 id="pmTitle">Paused</h1><p id="pmWhere"></p></div>
+    <button id="resume">Continue</button>
+    <button class="pm-play" id="missionsBtn2"><span>Missions</span></button>
+    <button class="pm-play" id="paintBtn"><span>Paint shop</span></button>
+    <button class="pm-play" id="replayBtn"><span>Replay last flight</span></button>
+    <button class="pm-play" id="change"><span>Main menu<small>Change plane or start place</small></span></button>
+    <h2 class="pm-play">Settings</h2>
+    <button data-sec="world" aria-expanded="false">Time and weather</button>
+    <button data-sec="controls" aria-expanded="false">Flying controls</button>
+    <button data-sec="plane" aria-expanded="false">This plane</button>
+    <button data-sec="graphics" aria-expanded="false">Graphics and traffic</button>
+    <button data-sec="help" aria-expanded="false">How to play</button>
+    <button data-sec="game" aria-expanded="false">Updates and more</button>
+  </nav>
+  <div class="pm-page" id="pmPage" hidden>
+    <div class="pm-top"><h1 id="pmName"></h1><button data-back aria-label="Close this page"></button></div>
+    <section class="pm-sec" data-page="world" hidden>
+      <h2>Time of day</h2>
+      <div class="chips" id="todChips"><button data-tod="dawn">Dawn</button><button data-tod="day">Day</button><button data-tod="golden">Golden hour</button><button data-tod="dusk">Dusk</button><button data-tod="night">Night</button></div>
+      <div class="row"><input aria-label="Time of day" type="range" id="todSlider" min="0" max="24" step="0.05"><b id="todLbl">10:30</b></div>
+      <h2>Weather</h2>
+      <div class="chips" id="weatherChips"><button data-weather="dry">Fair</button><button data-weather="rain">Tropical rain</button><button data-weather="storm">Thunderstorm</button><button data-weather="snow">Snow</button></div>
+      <p id="weatherNote">Dry roads and runways.</p>
+      <h2>Clouds</h2>
+      <div class="chips" id="cloudChips"><button data-cl="clear">Clear</button><button data-cl="few">A few</button><button data-cl="scattered">Scattered</button><button data-cl="broken">Lots</button></div>
+      <h2>Wind</h2>
+      <div class="chips" id="windChips"><button data-wind="0">Calm</button><button data-wind="6">Light</button><button data-wind="12">Breezy</button><button data-wind="22">Strong</button></div>
+    </section>
+    <section class="pm-sec" data-page="controls" hidden>
+      <h2>How the plane answers</h2>
+      <div class="chips" id="feelChips"><button data-feel="gentle">Gentle (kids)</button><button data-feel="smooth">Smooth</button><button data-feel="direct">Direct</button></div>
+      <p>Smooth is easiest for new pilots.</p>
+      <div class="sws">
+        <button id="optLanding" aria-pressed="true"><span><b>Landing guide</b><small>A small dial under the map that helps you line up</small></span></button>
+        <button id="optAssist" aria-pressed="true"><span><b>Wings level by themselves</b><small>Let go of the stick and the plane flies straight</small></span></button>
+        <button id="optFloating" aria-pressed="true"><span><b>Floating stick</b><small>The stick appears where your thumb lands</small></span></button>
+        <button id="optInvert" aria-pressed="false"><span><b>Push the stick to climb</b><small>Off: pull to climb, like a real plane</small></span></button>
+        <button id="optLook" aria-pressed="false"><span><b>Flip looking up and down</b><small>When walking</small></span></button>
+      </div>
+      <h2>Autobrake after landing</h2>
+      <div class="chips" id="optAB"><button data-ab="0">Off</button><button data-ab="1">Low</button><button data-ab="2">Medium</button><button data-ab="3">Max</button></div>
+    </section>
+    <section class="pm-sec" data-page="plane" hidden>
+      <h2>Lights</h2>
+      <div class="chips" id="lightChips"><button data-light="nav">Navigation</button><button data-light="beacon">Beacon</button><button data-light="strobe">Strobes</button><button data-light="landing">Landing light</button></div>
+      <h2>Engine sound</h2>
+      <select id="soundSel" aria-label="Engine sound"></select>
+      <div class="sws">
+        <button id="optFuel" aria-pressed="true"><span><b>Never run out of fuel</b><small>Off: a full tank lasts about four hours</small></span></button>
+        <button id="optWarn" aria-pressed="true"><span><b>Cockpit warning sounds</b></span></button>
+        <button id="optLivery" aria-pressed="true"><span><b>Lyzal Air paint</b><small>Off: plain planes</small></span></button>
+      </div>
+      <h2>Condition</h2>
+      <div class="row"><button class="utility" id="damageReport">Inspect damage</button><button class="utility" id="repairParked">Repair</button><button class="utility" id="clearMarks">Clear skid marks</button></div>
+      <p id="damageReadout" style="white-space:pre-line" hidden></p><p id="labMessage" role="status" hidden></p>
+    </section>
+    <section class="pm-sec" data-page="graphics" hidden>
+      <h2>Quality</h2>
+      <div class="chips" id="gfxChips"><button data-gfx="low">Performance</button><button data-gfx="medium">Balanced</button><button data-gfx="high">Smooth</button><button data-gfx="ultra">Ultra</button></div>
+      <p>Smooth is recommended. Choose Performance if the game stutters.</p>
+      <h2>Daylight brightness</h2>
+      <div class="row"><input aria-label="Daylight brightness" type="range" id="daylightSlider" min="45" max="125" step="5"><b id="daylightLbl">80%</b><button class="utility" id="daylightReset">Reset</button></div>
+      <h2>Traffic</h2>
+      <div class="chips" id="trafChips"><button data-traf="0">None</button><button data-traf="1">Some</button><button data-traf="2">Busy</button></div>
+      <div class="sws">
+        <button id="optAIPlanes" aria-pressed="true"><span><b>Other planes</b></span></button>
+        <button id="optBoats" aria-pressed="true"><span><b>Boats</b></span></button>
+        <button id="optShadows" aria-pressed="true"><span><b>Shadows</b></span></button>
+      </div>
+    </section>
+    <section class="pm-sec" data-page="help" hidden>
+      <div class="steps">
+        <div><b>Take off</b><p>Push the throttle up and keep straight. At take-off speed pull the stick to lift the nose, then tap <i>GEAR</i>.</p></div>
+        <div><b>Fly there by itself</b><p>Tap <i>AUTO PILOT</i>, then <i>FLY TO</i>. The plane flies there and lands by itself. <i>FAST FORWARD</i> shortens the trip. Moving the stick switches it off.</p></div>
+        <div><b>Land by hand</b><p><i>FLAPS</i> down and slow down. Follow the dial under the map: keep both lines in the middle. After touching down hold <i>BRAKE</i> and tap <i>REVERSE</i>.</p></div>
+        <div><b>Look around</b><p>Drag the screen to look, pinch to zoom, and tap <i>CAMERA</i> for other views.</p></div>
+        <div><b>On foot</b><p>Stop and tap <i>GET OUT</i>. Go close to a door and tap <i>OPEN</i>, look at a seat and tap <i>SIT</i>, or tap <i>FLY</i> in a pilot seat.</p></div>
+        <div><b>Fuel</b><p>Park the fuel truck beside a plane and tap <i>REFUEL</i>. Seaplanes: stop on the water and tap <i>REFUEL</i>.</p></div>
+      </div>
+    </section>
+    <section class="pm-sec" data-page="game" hidden>
+      <h2>Game version</h2>
+      <div class="row"><button class="utility" data-update>Check for update</button><button class="utility" id="offlineRemove" hidden>Remove offline copy</button></div><p class="update-status" data-update-status role="status"></p>
+      <div id="phaseDebug" hidden><h2>Flight debug</h2><div class="row"><label>Speed (kt) <input id="debugSpeed" type="number" min="30" max="600" value="130"></label><label>Height AGL (ft) <input id="debugHeight" type="number" min="30" max="30000" value="2000"></label><button class="utility" id="debugPose">Set flight state</button></div><div class="row"><select id="debugPart"><option value="wingL">Left wing</option><option value="wingR">Right wing</option><option value="engineL">Left engine</option><option value="engineR">Right engine</option><option value="gear">Gear</option><option value="tail">Tail</option></select><button class="utility" id="debugBreak">Break selected part</button></div></div>
+      <details><summary>Test tools</summary>
+      <div class="chips" id="scnChips"><button data-scn="ground">Ground</button><button data-scn="low">Low</button><button data-scn="medium">Medium</button><button data-scn="high">High</button><button data-scn="cockpit">Cockpit</button><button data-scn="external">Outside</button><button data-scn="airport">Airport</button><button id="scnStats">Performance monitor</button></div></details>
+    </section>
   </div>
 </div>
 <div class="sheet" id="doors" hidden>
@@ -392,7 +438,7 @@ import { createFlightSounds } from './flight-sounds.js?v=10.9.0';
 import { createFuel } from './fuel.js?v=10.4.0';
 import { kanduPaint, vanPaint } from './extra-paint.js?v=10.8.1';
 import { LEAN, slim } from '../lean.js';
-import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=8.1.0';
+import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=10.18.0';
 import { createCrashCard } from './crash-card.js?v=8.1.0';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=10.17.0';
@@ -491,7 +537,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.17.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.18.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1408,8 +1454,8 @@ function updateLandingHelp(){
   const found=runwayAhead(ILS,st.pos.x,-st.pos.z,Math.atan2(st.vel.x,-st.vel.z),ilsDev);
   if(!found||(st.vs>2.5&&found.d.along<1500)){LANDING.hide();if(!found)lastRunway=null;return;}   // climbing away
   const {ils,d,turn}=found;lastRunway=ils;
-  LANDING.below([$('hud'),$('warn')]);
-  LANDING.show(ils.name+'  ·  '+(Math.max(0,d.along)/1000).toFixed(1)+' km',landingAdvice({along:d.along,cross:d.cross,turn,above:st.pos.y-ac.gearH-ils.aimY3-d.gsAlt,agl:st.agl,kt:(st.ias??st.vel.length())*KT,vref:ac.spec.vs0*1.3,gear:st.gear||!!ac.spec.fixedGear,flaps:st.flaps,sink:-st.vel.y}));
+  LANDING.place($('miniMap'),$('mute'),$('right'),$('hud'));
+  LANDING.show(ils.name.replace(' runway','')+' · '+(Math.max(0,d.along)/1000).toFixed(1)+' km',landingAdvice({along:d.along,cross:d.cross,turn,above:st.pos.y-ac.gearH-ils.aimY3-d.gsAlt,agl:st.agl,kt:(st.ias??st.vel.length())*KT,vref:ac.spec.vs0*1.3,gear:st.gear||!!ac.spec.fixedGear,flaps:st.flaps,sink:-st.vel.y}));
 }
 async function retryLanding(L){
   const start=flightStart;await beginMission(ac.id,start||'rwy36');if(!L)return;
@@ -2643,7 +2689,7 @@ function showLaunchPage(plan=false) {
 $('freeFlight').onclick=()=>{renderStart();showLaunchPage(true);};
 $('planBack').onclick=()=>showLaunchPage(false);
 $('resumeHome').onclick=()=>{$('start').hidden=true;};
-$('homeSettings').onclick=async()=>{const b=$('homeSettings');b.disabled=true;b.textContent='Loading…';try{await allReady; $('resume').textContent='Back to main menu';$('menu').hidden=false;renderMenu();}catch(e){window.__lzShow?.('Settings unavailable until the world loads.');}finally{b.disabled=false;b.textContent='Settings';}};
+$('homeSettings').onclick=async()=>{const b=$('homeSettings');b.disabled=true;b.textContent='Loading…';try{await allReady; pausePage('controls');pauseOpen(true);}catch(e){window.__lzShow?.('Settings unavailable until the world loads.');}finally{b.disabled=false;b.textContent='Settings';}};
 function hideSheets() { $('start').hidden = true; $('menuBtn').hidden = false; $('mapBtn').hidden = !MAP; started = true; if(flying())startAudio(); cover=7;LOAD.sky(true,'Getting ready…','Nearly there'); }
 function parkAll() { const restore=!started;flightCabin=null; for (const P of Object.values(planes)) { repairAircraft(P); parkAtStand(P); if(restore)restoreParked(P); P.doors && Object.keys(P.doors).forEach(n => { if (P.doors[n]) toggleDoor(n, P); }); if (P.stairs) P.stairs.visible = true; } ac = null; engineOff(); st.ap = false; }
 $('exploreTerminal').onclick=()=>{const p=$('terminalPick');p.hidden=!p.hidden;$('exploreTerminal').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)p.scrollIntoView({block:'nearest'});};
@@ -2718,7 +2764,7 @@ function showControls(mode) {
   $('act').hidden = !(mode === 'walk' || mode === 'seat' || cabin); actKey = '';
   $('hud').hidden = !(fly || cabin); if (!fly) $('faults').hidden = true; if (!fly) $('ap').hidden = true; $('warn').style.display = 'none';
 }
-$('menuBtn').onclick = () => { window.resetFlightStick?.();input.keys={};input.rud=0;Object.assign(flightInputFiltered,{x:0,y:0,rud:0});st.brake=false;$('resume').textContent='Back to the game'; $('menu').hidden = false; renderMenu(); };
+$('menuBtn').onclick = () => { window.resetFlightStick?.();input.keys={};input.rud=0;Object.assign(flightInputFiltered,{x:0,y:0,rud:0});st.brake=false;pausePage(''); pauseOpen(false); };
 $('resume').onclick = () => {input.keys={};window.resetFlightStick?.();$('menu').hidden=true;};
 $('mapBtn').onclick = () => MAP && MAP.open();
 const openMissions = async () => { if (!MISSIONS) { toast('Still loading the world\u2026', 1500); await allReady; } $('menu').hidden = true; MISSIONS && MISSIONS.open(); };
@@ -2803,6 +2849,19 @@ $('debugPose').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labMe
  const g=groundAt(st.pos.x,st.pos.z);st.pos.y=g.y+h+ac.gearH;st.q.setFromEuler(new THREE.Euler(0,st.yaw,0,'YXZ'));st.vel.set(0,0,speed).applyQuaternion(st.q);st.w.set(0,0,0);st.ground=false;st.ap=false;st.app=null;st.thHold=undefined;st.overspeed=0;setGear(false,true);$('menu').hidden=true;};
 $('debugBreak').onclick=()=>{if(!started||!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first.');damagePart(ac,$('debugPart').value,1,st.vel);$('menu').hidden=true;};
 const debugFire=document.createElement('button');debugFire.textContent='Start left engine smoke';$('phaseDebug').appendChild(debugFire);debugFire.onclick=()=>{if(!ac||!flying()||st.crashed)return labMessage('Start a usable aircraft first');ac.fire??=createFire();Object.assign(ac.fire.engineL,{stage:1,time:0,spent:false});$('menu').hidden=true;};
+// the pause menu: a short list with the flight still in view; one group of settings opens beside it when tapped
+function pausePage(k) {
+  const p = $('pmPage'), was = p.hidden ? '' : p.dataset.on; if (k && k === was && innerWidth > 760) k = '';
+  p.hidden = !k; p.dataset.on = k; $('menu').classList.toggle('open', !!k);
+  document.querySelectorAll('#menu [data-sec]').forEach(b => { const on = b.dataset.sec === k; b.setAttribute('aria-expanded', on); if (on) $('pmName').textContent = b.textContent; });
+  document.querySelectorAll('#menu [data-page]').forEach(e => { e.hidden = e.dataset.page !== k; }); p.scrollTop = 0;
+}
+function pauseOpen(home) {
+  const m = $('menu'); m.classList.toggle('from-home', home); $('pmTitle').textContent = home ? 'Settings' : 'Paused'; $('resume').textContent = home ? 'Back to main menu' : 'Continue';
+  let where = ''; if (!home) { const P = view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : st.pos, n = AIRPORTS().map(a => ({ name: a.name, km: Math.hypot(a.X - P.x, a.Y + P.z) / 1000 })).sort((a, b) => a.km - b.km)[0]; where = [view.mode === 'walk' ? 'On foot' : view.mode === 'drive' ? 'Driving' : ac ? fleetLabel(ac.spec) : '', n.km < 1.5 ? 'at ' + n.name : (n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)) + ' km from ' + n.name].filter(Boolean).join(' · '); }
+  $('pmWhere').textContent = where; m.hidden = false; renderMenu();
+}
+$('menu').addEventListener('click', e => { const b = e.target.closest('[data-sec],[data-back]'); if (b) pausePage(b.dataset.sec || ''); });
 function renderMenu() {
   setupFlightHistory();
   document.querySelectorAll('#weatherChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.weather===weather.mode));
@@ -2818,9 +2877,9 @@ function renderMenu() {
     document.querySelectorAll('#cloudChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cl === e.clouds));
     document.querySelectorAll('#windChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.wind === e.windKt));
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
-  $('optAB').textContent = 'Autobrake: ' + ['OFF', 'LOW', 'MEDIUM', 'MAX'][st.autobrake || 0]; $('optAB').setAttribute('aria-pressed', !!st.autobrake);
+  document.querySelectorAll('#optAB button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ab === (st.autobrake || 0)));
   document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
-  $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optFuel').setAttribute('aria-pressed',FUEL.never);$('optWarn').setAttribute('aria-pressed',AIRSOUND.warnings);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
+  $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optFuel').setAttribute('aria-pressed',FUEL.never);$('optWarn').setAttribute('aria-pressed',AIRSOUND.warnings);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').querySelector('b').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
 $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
@@ -2850,7 +2909,8 @@ function applyGfx(usePresetShadows=false) {
   }
   if (ATOLLS && ATOLLS.range) { ATOLLS.range.detail = g.isl[0]; ATOLLS.range.group = g.isl[1]; }
   const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), TOUCH?(gfxLevel==='low'?2:8):gfxLevel==='ultra'?16:gfxLevel==='high'?8:gfxLevel==='medium'?4:1);
-  scene.traverse(o=>{if(!o.material)return; for(const m of [].concat(o.material)){for(const key of ['map','normalMap','roughnessMap']){const t=m[key];if(t && t.anisotropy!==aniso){t.anisotropy=aniso;t.needsUpdate=true;}}}});
+  scene.traverse(o=>{if(!o.material)return; for(const m of [].concat(o.material)){for(const key of ['map','normalMap','roughnessMap']){const t=m[key],im=t?.image;if(t && t.anisotropy!==aniso && im && (im.data||(im instanceof ImageBitmap||im instanceof HTMLImageElement||im instanceof HTMLCanvasElement)&&im.width>0)){t.anisotropy=aniso;t.needsUpdate=true;}   // a picture that was let go of after its upload stays as it is on the graphics chip
+}}});
   visualBudget();
   updateTrafficBudget();
 }
@@ -2869,7 +2929,7 @@ $('scnChips').onclick = e => { const b = e.target.closest('[data-scn]'); if (b) 
 
 }
 $('lightChips').onclick = e => { const b = e.target.closest('[data-light]'); if (b && fx) { fx.setLight(b.dataset.light, !fx.env.lights[b.dataset.light]); renderMenu(); } };
-$('optAB').onclick = () => { st.autobrake = ((st.autobrake || 0) + 1) % 4; store.set('autobrake', st.autobrake); renderMenu(); };
+$('optAB').onclick = e => { const b = e.target.closest('[data-ab]'); if (!b) return; st.autobrake = +b.dataset.ab; store.set('autobrake', st.autobrake); renderMenu(); };
 $('optLook').onclick = () => { lookInvert = !lookInvert; store.set('lookInvert', lookInvert); renderMenu(); };
 $('optLivery').onclick = () => { liveryOn = !liveryOn; store.set('livery', liveryOn); Object.values(planes).forEach(P => setLivery(P, liveryOn)); renderMenu(); };
 $('feelChips').onclick = e => {

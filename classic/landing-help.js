@@ -30,7 +30,7 @@ export function landingAdvice(f){
  if(f.above>tall)return say('Too high. Nose down, less power');
  if(f.above<-tall)return say('Too low. Add power, nose up a little',f.agl<80?'warn':'go');
  if(f.flaps<3&&f.along<4000)return say('Tap FLAPS until FULL');
- return say(f.agl<40?'Looking good. Hold it there':'On the right path. Keep going','good');
+ return say(f.agl<40?'Looking good. Hold it there':'On path','good');
 }
 
 export function createLandingHelp(root=document.body){
@@ -38,14 +38,20 @@ export function createLandingHelp(root=document.body){
  box.innerHTML='<div class="lhDial" aria-hidden="true"><i class="lhH"></i><i class="lhV"></i><b></b></div><div class="lhText"><small></small><strong></strong></div>';
  root.appendChild(box);
  const h=box.querySelector('.lhH'),v=box.querySelector('.lhV'),small=box.querySelector('small'),strong=box.querySelector('strong');
- let shown='',since=0;
+ let shown='',since=0,spot=0,screen='';
  return {box,
   hide(){box.hidden=true;shown='';},
-  // Always just under the instruments, however many lines they need.
-  below(list){const y=Math.max(0,...list.map(e=>e.getBoundingClientRect().bottom));box.style.top=Math.round(y+8)+'px';},
+  // Out of the way: under the little map, or at the left edge where the buttons come up that far.
+  place(map,corner,buttons,hud){
+   const size=innerWidth+'x'+innerHeight;if(spot++%8&&!box.hidden&&size===screen)return;screen=size;
+   const vis=e=>e&&!e.hidden&&e.getBoundingClientRect().width>0,m=(vis(map)?map:corner).getBoundingClientRect(),top=vis(buttons)?buttons.getBoundingClientRect().top:innerHeight,side=m.bottom+138>top,s=box.style;
+   box.classList.toggle('side',side);
+   if(side){s.top=Math.round((hud&&vis(hud)?hud.getBoundingClientRect().bottom:m.top)+10)+'px';s.right='auto';s.left='max(12px,env(safe-area-inset-left))';}
+   else{s.top=Math.round(m.bottom+10)+'px';s.left='auto';s.right=Math.max(6,Math.round(innerWidth-(m.left+m.right)/2-80))+'px';}
+  },
   show(title,a,now=performance.now()){
    box.hidden=false;if(small.textContent!==title)small.textContent=title;
-   v.style.transform='translateX('+(a.x*30).toFixed(1)+'px)';h.style.transform='translateY('+(-a.y*30).toFixed(1)+'px)';
+   v.style.transform='translateX('+(a.x*22).toFixed(1)+'px)';h.style.transform='translateY('+(-a.y*22).toFixed(1)+'px)';
    // A sentence stays long enough to read, unless something urgent comes up.
    if(a.text!==shown&&(a.level==='warn'||now-since>1300||!shown)){shown=a.text;since=now;strong.textContent=a.text;box.dataset.level=a.level;}
   }};

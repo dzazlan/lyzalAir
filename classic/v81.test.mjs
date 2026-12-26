@@ -10,7 +10,7 @@ assert.equal(runwayAhead([north,south],0,-5000,Math.PI,ilsDev),null); // flying 
 assert.equal(runwayAhead([north,south],9000,-3000,0,ilsDev),null);    // far to the side
 assert.match(landingAdvice(f({cross:400})).text,/left/);assert.match(landingAdvice(f({cross:-400})).text,/right/);
 assert.ok(landingAdvice(f({cross:400})).x<0);                          // needle points to the runway
-assert.match(landingAdvice(f({cross:250,turn:-20*D})).text,/right path|Steer right/); // already turning back
+assert.match(landingAdvice(f({cross:250,turn:-20*D})).text,/On path|Steer right/); // already turning back
 assert.match(landingAdvice(f({above:200})).text,/high/);assert.match(landingAdvice(f({above:-120})).text,/low/);
 assert.equal(landingAdvice(f({gear:false})).level,'warn');assert.match(landingAdvice(f({kt:180})).text,/fast/);assert.match(landingAdvice(f({kt:100})).text,/slow/);
 assert.match(landingAdvice(f({agl:5,along:0})).text,/Throttle to zero/);assert.equal(landingAdvice(f()).level,'good');

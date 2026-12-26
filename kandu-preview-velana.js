@@ -29,15 +29,18 @@ export async function make(ctx){
   const A=V.anchor=ctx.anchor(600,0),O=ctx.anchor(0,0);
   // building and quay, west docks, east docks, south-east docks: each part is left out when it is not in view
   const part=(x,y,z)=>z>26.4&&x<704&&!(x<535)?0:x>700&&z>150?3:x<622?1:2,PC=[[600,80],[530,-60],[720,-60],[770,260]],part6=(x,y,z)=>{const p=part(x,y,z);return p===1&&x<561.8?4:p===2&&x>686?5:p};
-  T.k.split(4,part).forEach((k,i)=>put(A,k.mesh(M.solid),PC[i][0],PC[i][1],i?9000:30000,i?90:220,i?300:700));T.f.split(6,part6).forEach(k=>put(A,k.mesh(M.solid),600,0,600,q>1?20:0,36));
+  // the painted rooms of the seaplane terminal are a part of their own: they make way for the real ones when someone comes near (V.rooms)
+  const deep=(x,y,z)=>x>560.9&&x<640.1&&z>40.9&&z<119.1&&y>2.21&&y<19.75&&!(x>576.1&&x<631.9&&z>110.1);
+  T.k.split(5,(x,y,z)=>part(x,y,z)||(deep(x,y,z)?4:0)).forEach((k,i)=>{const o=put(A,k.mesh(M.solid),PC[i%4][0],PC[i%4][1],i%4?9000:30000,i%4?90:220,i%4?300:700);if(i===4)V.rooms=o});T.f.split(6,part6).forEach(k=>put(A,k.mesh(M.solid),600,0,600,q>1?20:0,36));
   const pane=ctx.std({vhead:'attribute vec4 aC;varying vec3 vT;',vtx:'vT=aC.rgb*aC.rgb;',fhead:'varying vec3 vT;',srf:'s.alb=vT*.5;s.rough=.05;s.spec=.06;alpha=.24+.5*pow(sat(1.-abs(dot(s.N,s.V))),4.);',transparent:true,double:true});
   put(A,T.g.mesh(pane),600,0,700);
   const sign=ctx.tex('assets/velana/sign.webp',{srgb:false,repeat:false}),letter=lift(ctx.std({map:sign,cut:.4,uniforms:{uOn:U.uOn},fhead:'uniform float uOn;',srf:'s.alb=vec3(.82);s.rough=.6;s.emi=vec3(.9)*uOn;',offset:-2}),-2);put(A,T.s.mesh(letter),600,0,1000);
   // ---------- ground, markings, airport buildings
   const gr=ground(data),gm=M.make({offset:-1,pool:true,srf:GROUND}),cm=M.make({offset:-2});put(O,gr.k.mesh(gm),200,-400,16000);put(O,gr.c.mesh(cm),-700,0,9000);put(O,gr.b.mesh(M.make({offset:-.5})),-1500,1300,16000);
   put(O,marks(data).mesh(M.make({offset:-3,srf:'s.alb*=.72+.5*texture(uNoise,vO.xz/23.).r;'})),200,-400,9000);
-  const ap=airport(data,V);{const[rest,hall]=ap.k.split(2,(x,y,z)=>x>-316&&x<-209.4&&z>486&&z<893?1:0);put(O,rest.mesh(M.plain),-240,600,30000,260,160,[-330,60,-120,1300]);V.hall=put(O,hall.mesh(M.plain),-260,690,30000,260,160)}put(O,ap.s.mesh(letter),-214,690,2600);
+  const ap=airport(data,V);{const[rest,hall]=ap.k.split(2,(x,y,z)=>x>-318&&x<-150&&z>484&&z<1024?1:0);put(O,rest.mesh(M.plain),-240,600,30000,260,160,[-330,60,-120,1300]);V.hall=put(O,hall.mesh(M.plain),-260,690,30000,260,160)}put(O,ap.s.mesh(letter),-214,690,2600);
   // ---------- cities, bridge, landmarks, rock
+  V.leave=p=>[[-206.1,393],[-197.3,440],[-278.2,458.9]].some(q=>abs(q[0]-p[0][0])<.2&&abs(q[1]-p[0][1])<.2);   // Terminal 2: the simulator builds it (classic/terminals.js)
   const K=city(ctx,V,bin);for(const c of K.cs){reg(c.m,c.an,c.c.x,c.c.z,42000,c.c.n==='hulh'?120:0,c.c.n==='hulh'||c.c.n.startsWith('male')||c.c.n.startsWith('hml')?700:0)}
   const tank=(()=>{const k=new Kit(0,0);k.mat(L.none,[.1,.1,.1],.5).key(1);k.cyl(0,0,.2,1.85,.64,.60,6,1);return k.mesh()})(),hut=(()=>{const k=new Kit(0,0);k.mat(L.plas,[1,1,1],.85).key(1);k.box(-1,0,-1,1,1,1,'y');return k.mesh()})();
   const im=M.make({inst:true}),cR=q>1?1300:q>0?1000:650,cf=M.make({inst:true,fade:[cR*.8,cR]}),clutter=[];for(const[n,g]of[['tanks',tank],['huts',hut]])for(const reg of['male_0','male_1','male_2','hml_0','hml_1','hml_2','hml_3','hml_4','hml_5']){const l=K.cs.filter(c=>c.c.n.startsWith(reg)).flatMap(c=>c[n]);if(!l.length)continue;const z=[round(l[0][0]),round(l[0][2])],m=copies(ctx,g,cf,l,...z);put(ctx.anchor(...z),m,...z,cR);clutter.push(m)}

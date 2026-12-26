@@ -80,7 +80,7 @@ export async function createKanduRenderer(canvas,LOAD=null){
    ctx.time+=Math.min(.05,Math.max(0,dt||0));ctx.U.uTime.value=ctx.time%3600;
    const stage=(name,fn)=>{try{return fn();}catch(e){throw new Error('Kandu '+name+': '+(e?.message||String(e)),{cause:e});}};
    stage('sky',()=>ctx.m.sky.update(dt));stage('camera',()=>ctx.place());stage('terrain',()=>ctx.chart.update());stage('sea',()=>ctx.m.sea.update(dt));stage('islands',()=>ctx.m.isles.update(dt));stage('airport',()=>ctx.m.velana.update(dt));
-   if(ctx.m.velana.hall)ctx.m.velana.hall.visible=false;
+   if(ctx.m.velana.hall)ctx.m.velana.hall.visible=false;if(ctx.m.velana.roomsOpen&&ctx.m.velana.rooms)ctx.m.velana.rooms.visible=false;   // the real rooms of the seaplane terminal are there
    // Reparent for this draw only; restore classic world matrices before any
    // flight physics, raycasts, input, terminal animation or camera calculations.
    const saved=[];for(const o of hide)if(o){saved.push([o,o.visible]);o.visible=false;}

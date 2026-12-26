@@ -131,3 +131,13 @@ The original Kandu credits remain in `data/credits.json`.
 
 - **Airbus A320**: new outside from the model by drcrazzie (Sketchfab, CC BY 4.0), read by `tools/extract-a320.py` and fitted by `tools/build-a320.py`. Its windows, doors, exits and holds are cut open where the game's cabin has them; cabin, cockpit and holds stay. The wheels, wheel doors and flaps move the way the artist's skeleton moves them; spoilers added. Classic wingtip fences.
 - Measured memory at iPad Air 4 screen size: about 4 MB more than 10.9.0.
+
+## 10.13.0
+
+- All three terminals of Velana can be walked through, laid out after the airport's own map (velana.macl.aero/map) and photographs supplied by the owner. Colours and names are plain; brands are left out.
+  - Terminal 1 (`classic/terminal-one.js`): check-in 1 to 47, passport control, security, shops, food court, gates A01 to A12 and B01 to B06, mezzanine, lounge, arrivals, belts 1 to 5, seaplane check-in. New shell in `classic/terminal.js`.
+  - Seaplane terminal (`classic/terminal-sea.js`): check-in 01 to 32, gates to the docks, open court with moving stairs and lifts, three floors of lounges. The outside is Kandu's; its painted rooms (`V.rooms`) are hidden while the real ones are there.
+  - Terminal 2 (`classic/terminal-dom.js`): arrivals with two belts, desks A to E, food, check-in 01 to 28, security, gates 01 to 06, lounge upstairs. Its shell is in `classic/terminals.js` and stands in place of three of Kandu's buildings.
+- An inside is built only when someone is near and thrown away afterwards (0.7 to 3 MB each). Memory at the gate is the same as in 10.12.0.
+- Kandu's old Terminal 1, its bridges, masts and red lines no longer show through the new one (`kandu-preview-velana.js`, `velana-air.js`).
+- Start menu: "Explore the terminals" offers the three terminals.

@@ -43,7 +43,7 @@ export function marks(data){const k=new Kit(0,0),W=[.62,.62,.60],Y=[.62,.40,.03]
   for(const z of[551,636,724,807,890,974]){r(-172,z-.15,-55,z+.15);r(-172.3,z-4,-171.9,z+4)}for(let z=530;z<1470;z+=42)r(-69,z-4,-65,z+4);for(let z=142;z<480;z+=41)r(-69,z-4,-65,z+4);for(let z=452;z<780;z+=33)r(425,z-4,429,z+4);
   for(const z of[-1315,-565,189,698,1085])for(let i=0;i<4;i++){const x=104+i*.6;if(i<2)r(x,z-17,x+.3,z+17);else for(let q=-17;q<17;q+=1.8)r(x,z+q,x+.3,z+q+.9)}for(let i=0;i<4;i++)r(322+i*.6,756,322.3+i*.6,790);
   // red lines and service road on the apron before Terminal 1
-  k.mat(L.none,[.45,.04,.03],.7);r(-208,500,-207.6,1300);r(-200,500,-199.6,1300);wh();for(let z=500;z<1300;z+=9)r(-204,z,-203.8,z+4.5);
+  k.mat(L.none,[.45,.04,.03],.7);r(-208,1034,-207.6,1300);r(-200,1034,-199.6,1300);wh();for(let z=1036;z<1300;z+=9)r(-204,z,-203.8,z+4.5);
   return k}
 // every small light of the airport and the streets: one cloud of points. [x,y,z, r,g,b, strength, when 0 at night 1 always]
 export function lights(data,V){const o=[],w=[1,.93,.78],a=(x,y,z,c,s=1,al=0)=>o.push([x,y,z,...c,s,al]);const y=G+.25,R=[1,.05,.03],Gr=[.05,1,.35],B=[.10,.22,1],A=[1,.55,.08],SO=[1,.60,.25];
@@ -86,7 +86,7 @@ export function airport(data,V){const k=new Kit(0,0),s=new Kit(0,0),r=rng(21);V.
   // a pavement along the front, level with the road that passes it
   k.mat(L.pave,[.52,.50,.45],.9);for(let i=0;i<3;i++)k.beam(...at(LN[i]+(i?1:0),2.6),...at(LN[i+1],2.6),7.6,G-.1,G+.15,'y');
   // the name, towards the apron and towards the sea
-  const sg=(ax,az,bx,bz,y,h,v0,v1,u1=1)=>s.quad([ax,y,az],[bx,y,bz],[bx,y+h,bz],[ax,y+h,az],0,0,[0,v0,u1,v0,u1,v1,0,v1]);sg(X1+.42,742,X1+.42,694,G+11.6,2.6,.876,1);sg(X1+.42,686,X1+.42,646,G+11.5,3.0,.69,.872);sg(-307.4,677,-307.4,721,G+13.9,2.4,.876,1);k.mat(L.none,[.5,.51,.51],.5);k.box(-307.35,G+13.7,677,-307.15,G+13.9,721);for(let z=680;z<720;z+=9.4)k.box(-307.32,ry(-307.2,z)-.1,z-.06,-307.18,G+13.8,z+.06,'yY');
+  const sg=(ax,az,bx,bz,y,h,v0,v1,u1=1)=>s.quad([ax,y,az],[bx,y,bz],[bx,y+h,bz],[ax,y+h,az],0,0,[0,v0,u1,v0,u1,v1,0,v1]);sg(-180,742,-180,694,G+10.7,2.6,.876,1);sg(-180,686,-180,646,G+10.6,3.0,.69,.872);sg(-288.2,628,-288.2,672,G+11.6,2.4,.876,1);
   // jet bridges: six fixed arms where the map has them; a round head, and tunnels on wheels to the left side of the aircraft parked north of it. V.gates: arm, middle line of the aircraft, big or not
   const tun=(ax,az,bx,bz)=>{const l=hypot(bx-ax,bz-az),P=(t,w)=>[ax+(bx-ax)*t-(bz-az)/l*w,az+(bz-az)*t+(bx-ax)/l*w];
     for(const[t0,t1,w,y0,y1]of[[0,.56,1.45,4.7,7.8],[.46,1,1.25,4.45,7.35]]){const a=P(t0,0),b=P(t1,0);k.mat(L.none,[.66,.67,.67],.5,.1);k.beam(a[0],a[1],b[0],b[1],w*2,G+y0,G+y1,'');k.mat(L.none,[.03,.045,.055],.06);k.beam(...P(t0+.03,0),...P(t1-.04,0),w*2+.05,G+y0+1.1,G+y1-.8,'yab')}
@@ -95,7 +95,7 @@ export function airport(data,V){const k=new Kit(0,0),s=new Kit(0,0),r=rng(21);V.
     tun(hx+1,z-2.4,n+(big?7:6),c+(big?4.9:4));tun(hx+2.4,z-.6,big?n+19:hx+14,big?c+4.9:z-5)}
   // masts with floodlights along the aprons
   const mast=(x,z)=>{k.mat(L.none,[.50,.51,.52],.4,.6);k.cyl(x,z,G,G+24,.28,.14,8,0);k.box(x-.25,G+24,z-1.9,x+.25,G+24.4,z+1.9);k.mat(L.none,C.lamp,.4,0,1);k.box(x-.3,G+23.86,z-1.8,x+.3,G+24,z+1.8,'Y');V.masts.push([x,G+23.9,z])};
-  for(let z=145;z<480;z+=70)mast(-158,z);for(let z=505;z<1300;z+=88)mast(-209,z+20);for(let z=440;z<820;z+=90)mast(561,z);for(const z of[-560,-460,-360])mast(-205,z);
+  for(let z=145;z<480;z+=70)mast(-158,z);for(let z=505;z<1300;z+=88)if(z<540||z>1010)mast(-209,z+20);for(let z=440;z<820;z+=90)mast(561,z);for(const z of[-560,-460,-360])mast(-205,z);
   // storage tanks: white, a stair round them, a rail on top
   for(const l of data.lm)if(l.k==='tank'){const R=sqrt(abs(area(pairs(l.p)))/PI),[x,z]=l.c;if(x<-600&&x>-3300&&z<1100)continue;const h=x<0&&R<16?(R>8?8.2:7.2):R>12?15:R>8?12:8;k.mat(L.plas,[.76,.76,.74],.55);k.cyl(x,z,1.2,G+h,R,R,R>8?32:18,0);k.mat(L.plas,[.62,.62,.60],.6);{const c=k.v(x,G+h+R*.09,z,0,1,0,x,z),n=R>8?32:18;for(let j=0;j<=n;j++){const a=j/n*2*PI;k.v(x+cos(a)*R,G+h,z+sin(a)*R,cos(a)*.1,.99,sin(a)*.1,cos(a)*R,sin(a)*R)}for(let j=1;j<=n;j++)k.t(c,c+j+1,c+j)}
     if(R>8){k.mat(L.none,[.42,.43,.44],.5,.5);const S2=[];for(let j=0;j<=14;j++){const a=j/14*2.2;S2.push([x+cos(a)*(R+.45),G+h*j/14,z+sin(a)*(R+.45)])}for(let j=0;j<14;j++)k.beam(S2[j][0],S2[j][2],S2[j+1][0],S2[j+1][2],.9,S2[j][1],S2[j][1]+.35,'');for(const e of[.55,1.05])k.tube(Array.from({length:25},(_,j)=>[x+cos(j/24*2*PI)*(R-.1),G+h+e,z+sin(j/24*2*PI)*(R-.1)]),.04,4)}}

@@ -3,10 +3,12 @@
 import * as T from './lib/three.module.min.js';
 import {mergeGeometries} from './lib/jsm/utils/BufferGeometryUtils.js';
 import {UPPER_FLOOR,gatePortal,dockTarget,isTerminalGate} from './airport-gates.js';
-export const TERMINAL_BOUNDS=Object.freeze({x0:-499,x1:-392,z0:1178,z1:1629});
+import {createInterior,DOORS,OUTLINE,LEVEL,inside as within} from './terminal-one.js?v=10.13.0';
+export const TERMINAL_BOUNDS=Object.freeze({x0:-499,x1:-392,z0:1178,z1:1626});
 export function terminalVegetationExcluded(x,z){
  return x>=-515&&x<=-368&&z>=1162&&z<=1645;
 }
+export const carryOn=(moves,p,dt)=>{for(const m of moves)if(p.x>m.x0-(m.alongX?.05:0)&&p.x<m.x1+(m.alongX?.05:0)&&p.z>m.z0-(m.alongX?0:.05)&&p.z<m.z1+(m.alongX?0:.05)){const k=m.alongX?'x':'z',t=(p[k]-m.a)/(m.b-m.a),y=m.ya+(m.yb-m.ya)*t;if(Math.abs(p.y-y)<.75){p[k]+=m.v*dt;return true;}}return false;};
 export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,layout=null}){
  const oldShell=[];const legacy=new Set(['Terminal_Glass','Building_Wall','T1_Roof','T1_Arch_White','Jet_Bridge','Jet_Bridge_Dark','Steel']);
  airport?.traverse(o=>{if(o.isMesh&&legacy.has(o.material?.name)){let n=o;while(n){if(n.name.startsWith('Terminal_1')){oldShell.push(o);break;}n=n.parent;}}});
@@ -21,6 +23,8 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,lay
   black:{color:0x232c32,roughness:.85}, plant:{color:0x426c3d,roughness:.92}, leaf:{color:0x719346,roughness:.87}, soil:{color:0x5a4837,roughness:1}, roof:{color:0xb8c5c9,roughness:.46,metalness:.28}, paving:{color:0xc1b9ac,roughness:.88}
  };
  const mats=Object.fromEntries(Object.entries(palette).map(([k,v])=>[k,new T.MeshStandardMaterial({...v,name:'Terminal_V5_'+k})]));
+ mats.ceiling=new T.MeshBasicMaterial({color:0xffffff,name:'T1_ceiling'});mats.band=new T.MeshBasicMaterial({color:0xfffdf4,name:'T1_band'});
+ if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=128;c.height=16;const g=c.getContext('2d');for(let i=0;i<8;i++){g.fillStyle='#6b4a2d';g.fillRect(i*16,0,16,16);g.fillStyle=['#c08d57','#b8854f','#c79660','#bd8a55'][i%4];g.fillRect(i*16+4,0,9,16);g.fillStyle='#d3a673';g.fillRect(i*16+4,0,2,16);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;mats.ceiling.map=t;}
  const batches=new Map();
  function shape(parent,mat,g,collision=false){
   const k=parent.name+':'+mat+':'+collision;if(!batches.has(k))batches.set(k,{parent,mat,collision,geo:[]});
@@ -28,183 +32,49 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,lay
  }
  function box(parent,mat,x,y,z,w,h,d,collision=false){shape(parent,mat,new T.BoxGeometry(w,h,d).translate(x,y,z),collision);}
  function cyl(parent,mat,x,y,z,r,h,rTop=r,collision=false){shape(parent,mat,new T.CylinderGeometry(rTop,r,h,10).translate(x,y,z),collision);}
- // Existing main shell sits at x -499..-392 and z 1178..1629.
- const {x0,x1,z0,z1}=TERMINAL_BOUNDS, floor=.18;
- const W=x1-x0,D=z1-z0,midX=(x0+x1)/2,midZ=(z0+z1)/2;
- const upper=UPPER_FLOOR, stairZ=[1240,1380,1520], gates=(layout?.stands||[]).filter(s=>isTerminalGate(s.id)).map(gatePortal);
- // Level 2 occupies the entire airside concourse, leaving a daylight atrium on the landside.
- box(inside,'floor',-421,upper-.18,midZ,58,.36,D,true);
- box(outside,'dark',x1+.05,upper-.16,midZ,.70,.48,D);
- for(let z=z0+4;z<z1;z+=8)box(inside,'tile',-421,upper+.009,z,58,.015,.04);
- let railingCursor=z0;
- for(const z of stairZ){
-  box(inside,'glass',-450,upper+.62,(railingCursor+z-2)/2,.12,1.24,z-2-railingCursor,true);
-  box(inside,'silver',-450,upper+1.25,(railingCursor+z-2)/2,.16,.08,z-2-railingCursor);
-  railingCursor=z+2;
-  const steps=29,run=.43,rise=(upper-floor)/steps;
-  for(let i=0;i<steps;i++){
-   const x=-450-(steps-i-.5)*run,top=floor+(i+1)*rise;
-   box(inside,'sand',x,top-.09,z,run+.02,.18,3.6,true);
-   box(inside,'dark',x,top-.18,z,run+.02,.09,3.6);
-  }
-  // Sloping rails run continuously alongside the walkable stair treads.
-  for(const side of [-1,1]){
-   const len=Math.hypot(steps*run,upper-floor), ang=Math.atan2(upper-floor,steps*run);
-   shape(inside,'glass',new T.BoxGeometry(len,1.1,.12).rotateZ(ang).translate(-450-steps*run/2,(upper+floor)/2+.56,z+side*1.83),true);
-   shape(inside,'silver',new T.BoxGeometry(len,.08,.14).rotateZ(ang).translate(-450-steps*run/2,(upper+floor)/2+1.12,z+side*1.83));
-  }
- }
- box(inside,'glass',-450,upper+.62,(railingCursor+z1)/2,.12,1.24,z1-railingCursor,true);
- box(inside,'silver',-450,upper+1.25,(railingCursor+z1)/2,.16,.08,z1-railingCursor);
-
- box(inside,'floor',midX,floor-.1,midZ,W,.2,D,true);
- for(let z=z0+4;z<z1;z+=8){box(inside,'tile',midX,floor+.008,z,W,.012,.045);}
- for(let x=x0+4;x<x1;x+=8)box(inside,'tile',x,floor+.009,midZ,.045,.012,D);
- box(inside,'teal',-467,floor+.015,midZ,2,.02,D-8);
- 
- // Inner glass partitions / columns and a large daylight atrium.
- for(let z=z0+5;z<z1-3;z+=12){
-  cyl(inside,'wall',-473,5.1,z,.48,10.1,.42,true);cyl(inside,'wall',-426,5.1,z,.48,10.1,.42,true);
-  box(inside,'light',-453,9.7,z,19,.055,.10);
-  box(inside,'wood',-453,10.1,z,36,.34,.62);
-  box(inside,'wood',-453,10.55,z+4,38,.18,.38);
-  
- }
- for(const x of [-485,-465,-445,-425])box(inside,'light',x,9.85,midZ,.10,.07,D-10);
- // 47 check-in positions, grouped into banks along the hall. Seats and counters
- // are deliberately geometric and collision-enabled, not pictures on planes.
- for(let i=0;i<47;i++){
-  const bank=Math.floor(i/12),slot=i%12,z=1204+slot*4.6+bank*53.5,x=-480;
-  box(inside,'wall',x,0.74,z,1.35,1.1,3.0,true);
-  box(inside,'teal',x+.62,.78,z,.11,.85,2.9);
-  box(inside,'silver',x,1.32,z,1.6,.12,3.2);
-  box(inside,'black',x-.2,1.52,z,.12,.4,.58);
-  box(inside,'screen',x-.12,1.55,z,.026,.33,.50);
-  box(inside,'black',x+2.1,.36,z,2,.35,1.9,true);
-  if(slot%2===0){cyl(inside,'silver',x+5,.64,z,.045,1.20);cyl(inside,'silver',x+8,.64,z,.045,1.20);box(inside,'dark',x+6.5,1.12,z,3,.045,.08);}
- }
- // Waiting zones / six simulated gate lounges along the airside concourse.
- for(const gate of gates){
-  const z=gate.z;
-  box(inside,'teal',-416,upper+1,z-7,2.2,1.7,4.4,true);
-  box(inside,'silver',-416,upper+1.91,z-7,2.5,.13,4.6);
-  for(let row=0;row<4;row++)for(let seat=0;seat<6;seat++){
-   const xx=-431-row*2.2,zz=z-9+seat*1.1;
-   box(inside,'blue',xx,upper+.51,zz,.74,.15,.82,true);
-   box(inside,'blue',xx-.34,upper+.86,zz,.13,.64,.82);
-   box(inside,'silver',xx,upper+.27,zz,.6,.46,.09);
-  }
- }
- // Compact, deliberately contained tropical plants; never random trees indoors.
- function planter(parent,x,z,w,d){
-  box(parent,'sand',x,.38,z,w,.55,d,true);
-  box(parent,'soil',x,.666,z,w-.15,.022,d-.15);
-  for(let a=-w/2+.45;a<w/2-.15;a+=.66)for(let b=-d/2+.4;b<d/2-.1;b+=.65){
-   for(let i=0;i<5;i++){const t=i*2.399+a+b;
-    shape(parent,i%2?'leaf':'plant',new T.SphereGeometry(1,5,4).scale(.14,.39,.09).rotateZ(.65).rotateY(t).translate(x+a+.14*Math.cos(t),.89+.07*Math.sin(t),z+b+.14*Math.sin(t)));
-   }
-  }
- }
- for(let z=1204;z<z1-5;z+=29)planter(inside,-460,z,1.7,2.5);
- // Coastal contemporary architecture: full envelope, tall glazed bays, clerestory,
- // shallow pitched roof and shelter over the two pedestrian portals.
- const portals=[1212,1235],doorW=7;
- function facadeBay(x,zA,zB,lo,hi){
-  if(zB-zA<.02)return;
-  const n=Math.ceil((zB-zA)/7.5);
-  for(let i=0;i<n;i++){
-   const a=zA+(zB-zA)*i/n,b=zA+(zB-zA)*(i+1)/n,z=(a+b)/2,d=b-a;
-   box(outside,'wall',x,lo+.30,z,.38,.60,d,true);
-   box(outside,'glass',x,(lo+hi)/2+.1,z,.22,hi-lo-.8,d,true);
-   box(outside,'wall',x,(lo+hi)/2,a,.49,hi-lo,.20,true);
-   box(outside,'dark',x,hi-.12,z,.45,.24,d);
-  }
- }
- function wallWithOpenings(x,lo,hi,openings,width,openingHeight){
-  let cur=z0;
-  for(const z of openings){
-   facadeBay(x,cur,z-width/2,lo,hi);
-   const above=hi-lo-openingHeight;
-   if(above>.05)box(outside,'glass',x,lo+openingHeight+above/2,z,.22,above,width,true);
-   for(const side of [-1,1])box(outside,'wall',x,lo+openingHeight/2,z+side*width/2,.55,openingHeight,.25,true);
-   cur=z+width/2;
-  }
-  facadeBay(x,cur,z1,lo,hi);
- }
- facadeBay(x0,z0,z1,0,upper);facadeBay(x0,z0,z1,upper,15.8);
- wallWithOpenings(x1,0,upper,portals,doorW,4.25);
- wallWithOpenings(x1,upper,15.8,gates.map(g=>g.z),3.4,3.1);
- for(const z of [z0,z1]){
-  box(outside,'wall',midX,.48,z,W,.85,.42,true);
-  box(outside,'glass',midX,7.95,z,W,14.1,.25,true);
-  for(let x=x0;x<=x1;x+=7.5)box(outside,'wall',x,8,z,.27,16,.5,true);
-  // End parapet matches the roof ridge.
-  const gable=new T.Shape();gable.moveTo(x0,15);gable.lineTo(x0,16);gable.lineTo(midX,20.3);gable.lineTo(x1,16);gable.lineTo(x1,15);gable.closePath();
-  const geometry=new T.ExtrudeGeometry(gable,{depth:.42,bevelEnabled:false}).translate(0,0,z-.21);
-  geometry.computeBoundsTree?.();const m=new T.Mesh(geometry,mats.roof);m.name='Terminal_Gable';outside.add(m);airportWalk.push(m);blockMeshes.push(m);
- }
- for(const side of [-1,1]){
-  shape(outside,'roof',new T.BoxGeometry(W/2+4,.58,D+5).rotateZ(-side*.085).translate(midX+side*W/4,18,midZ),true);
-  box(outside,'wall',midX+side*(W/2+1),15.8,midZ,.54,.85,D+5);
- }
- box(outside,'roof',midX,20.5,midZ,3,.5,D+4);
- // Clear front apron: contrasting pedestrian pavement, short canopy, bollards,
- // paired planter beds and benches, never in the door path.
- for(const z of portals){
-  box(inside,'paving',-385,.10,z,14,.15,12,true);
-  box(outside,'roof',-386,5.3,z,14,.40,13);
-  box(outside,'wood',-386,5.04,z,13,.13,12);
-  for(const q of [-1,1]){
-   cyl(outside,'wall',-380,2.68,z+q*5.7,.24,5.25,.22,true);
-   cyl(outside,'silver',-378,.58,z+q*4.7,.10,1.13,.10,true);
-  }
- }
- for(const z of [1198,1223,1248]){
-  planter(outside,-385,z,3.1,3.8);
-  box(outside,'wood',-380,.58,z,1.2,.16,2.6,true);
-  for(const dz of [-.9,.9])box(outside,'dark',-380,.3,z+dz,.8,.48,.16);
- }
- for(let z=1187;z<1625;z+=10){
-  box(outside,'sand',-499.6,7.7,z,.7,15,.42);
-  box(outside,'wood',-500.1,11.0,z,.18,2.1,3.1);
- }
+ // The shell follows the outline of the airport's map; the roof also covers the drop-off on the land side, as the real one does.
+ const {x0,x1,z0,z1}=TERMINAL_BOUNDS,upper=UPPER_FLOOR,gates=(layout?.stands||[]).filter(s=>isTerminalGate(s.id)).map(gatePortal);
+ const lerp=(a,b,t)=>a+(b-a)*t,west=z=>z<1466?-499:z<1490?lerp(-499,-460,(z-1466)/24):z<1526?lerp(-460,-418,(z-1490)/36):-418;
+ const roofY=(x,z)=>{const w=west(z),t=Math.min(1,Math.max(0,(x-w)/(-388.5-w))),big=Math.min(1,(-388.5-w)/110);return 14.6+Math.sin(Math.PI*Math.pow(t,.85))*(1.6+3.4*big)+.35*Math.sin((z-z0)/451*Math.PI*12)*Math.sin(Math.PI*t);};
+ for(const [mat,dy,flip] of [['roof',.55,false],['ceiling',0,true]]){   // the top, and the wooden ceiling below it
+  const nz=60,nx=14,p=[],ix=[];for(let a=0;a<=nz;a++){const z=lerp(z0-3,z1+1,a/nz),w=west(z);for(let b=0;b<=nx;b++){const x=lerp(w,-388.5,b/nx);p.push(x,roofY(x,z)+dy,z);}}
+  for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const i=a*(nx+1)+b,q=[i,i+nx+1,i+1,i+1,i+nx+1,i+nx+2];ix.push(...(flip?[q[0],q[2],q[1],q[3],q[5],q[4]]:q));}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(p.length/3*2,2));for(let q=0;q<p.length/3;q++)g.attributes.uv.setXY(q,p[q*3+2]/4.8,p[q*3]/4.8);g.setIndex(ix);g.computeVertexNormals();shape(outside,mat,g,!flip);}
+ // curved bands of light below the wooden ceiling
+ for(const [xm,amp,len,ph,za,zb] of [[-444,7,46,0,1181,1280],[-436,6,38,2,1181,1280],[-452,3,60,1,1181,1470],[-402,1.6,70,0,1181,1622],[-437,4,52,1,1300,1486],[-423,5,44,3,1300,1500],[-478,6,70,2,1184,1450]]){const p=[],ix=[];let n=0;for(let z=za;z<=zb;z+=2){const x=xm+amp*Math.sin(z/len*6.283+ph),y=roofY(x,z)-.22;p.push(x-.45,y,z,x+.45,y,z);if(n)ix.push(n-2,n-1,n,n-1,n+1,n);n+=2;}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n*2),2));g.setIndex(ix);g.computeVertexNormals();shape(outside,'band',g);}
+ const edge=(ax,az,bx,bz)=>{const n=Math.max(1,Math.round(Math.hypot(bx-ax,bz-az)/7.5));for(let q=0;q<n;q++){const a=[lerp(ax,bx,q/n),lerp(az,bz,q/n)],b=[lerp(ax,bx,(q+1)/n),lerp(az,bz,(q+1)/n)],l=Math.hypot(b[0]-a[0],b[1]-a[1])+.1,r=-Math.atan2(b[1]-a[1],b[0]-a[0]),g=new T.BoxGeometry(l,1.4,.4),v=g.attributes.position,ya=roofY(a[0],a[1]),yb=roofY(b[0],b[1]);for(let e=0;e<v.count;e++)v.setY(e,v.getY(e)+(v.getX(e)<0?ya:yb));shape(outside,'wall',g.rotateY(r).translate((a[0]+b[0])/2,.05,(a[1]+b[1])/2));}};
+ const rim=[];for(let q=0;q<=40;q++){const z=lerp(z0-3,z1+1,q/40);rim.push([west(z),z]);}for(let q=0;q<40;q++)edge(...rim[q],...rim[q+1]);edge(west(z0-3),z0-3,-388.5,z0-3);edge(west(z1+1),z1+1,-388.5,z1+1);edge(-388.5,z0-3,-388.5,z1+1);
+ // walls: glass bays with white posts; closed panels where the plan has baggage halls behind
+ const wallAt=(ax,az,bx,bz,lo,hi,kind)=>{const l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(l/7.5-.01));for(let q=0;q<n;q++){const a=[lerp(ax,bx,q/n),lerp(az,bz,q/n)],b=[lerp(ax,bx,(q+1)/n),lerp(az,bz,(q+1)/n)],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,r=-Math.atan2(b[1]-a[1],b[0]-a[0]),d=l/n,top=hi??Math.min(roofY(a[0],a[1]),roofY(b[0],b[1]))+.15,put=(m,w,h,t,y,c)=>shape(outside,m,new T.BoxGeometry(w,h,t).rotateY(r).translate(mx,y,mz),c);
+   if(kind==='panel')put('wall',d,top-lo,.3,(top+lo)/2,true);else{put('glass',d,top-lo,.18,(top+lo)/2,true);if(lo<1)put('wall',d,.5,.34,lo+.25,false);}
+   shape(outside,'wall',new T.BoxGeometry(.24,top-lo,.5).rotateY(r).translate(a[0],(top+lo)/2,a[1]));}};
+ const DW=4.4,DH=3.3,G=LEVEL.g;
+ function side(x,za,zb,lo,hi,openings,w,h,kindOf){let c=za;for(const o of openings){const k=kindOf(c,o-w/2);for(const [p,q,kk] of k)wallAt(x,p,x,q,lo,hi,kk);wallAt(x,o-w/2,x,o+w/2,lo+h,hi,'glass');for(const e of [-1,1])box(outside,'wall',x,lo+h/2,o+e*w/2,.55,h,.25,true);c=o+w/2;}for(const [p,q,kk] of kindOf(c,zb))wallAt(x,p,x,q,lo,hi,kk);}
+ const land=DOORS.filter(d=>d.x<-400).map(d=>d.z).sort((a,b)=>a-b),air=DOORS.filter(d=>d.x>-400).map(d=>d.z).sort((a,b)=>a-b);
+ side(-458,1178,1466,0,null,land,DW,DH,(a,b)=>[[a,b,'glass']]);
+ for(const [a,b] of [[[-458,1466],[-451,1490]],[[-451,1490],[-448,1490]],[[-448,1490],[-412,1526]]])wallAt(...a,...b,0,null,'glass');
+ wallAt(-412,1526,-412,1626,0,upper-.3,'panel');wallAt(-412,1526,-412,1626,upper-.3,null,'glass');
+ for(const [z,xa] of [[1178,-458],[1626,-412]]){wallAt(xa,z,-392,z,0,upper-.3,z<1200?'glass':'panel');wallAt(xa,z,-392,z,upper-.3,null,'glass');}
+ side(x1,1178,1626,0,upper-.3,air,DW,DH,(a,b)=>{const r=[];for(const [p,q,k] of [[1178,1459.7,'panel'],[1459.7,1521,'glass'],[1521,1626,'panel']]){const c=Math.max(a,p),d=Math.min(b,q);if(d-c>.05)r.push([c,d,k]);}return r;});
+ side(x1,1178,1626,upper-.3,9.9,gates.map(g=>g.z),3.4,3.2,(a,b)=>[[a,b,'glass']]);wallAt(x1,1178,x1,1626,9.9,null,'glass');
+ box(outside,'dark',x1+.12,upper-.15,1402,.3,.5,448);box(outside,'dark',x1+.12,9.95,1402,.3,.4,448);
+ // the drop-off below the roof: paving, slender columns in lens-shaped planters
+ box(outside,'paving',-462.5,.16,1322,9,.28,288,true);
+ for(let i=0;i<10;i++){const z=1199+i*30.6;for(const x of [-468,-494]){if(x<west(z)+3)continue;cyl(outside,'wall',x,roofY(x,z)/2,z,.42,roofY(x,z),.6,true);if(x>-480){shape(outside,'sand',new T.CylinderGeometry(1,1,.7,14).scale(2.2,1,7).translate(x,.35,z),true);for(let k=-2;k<3;k++)shape(outside,k%2?'plant':'leaf',new T.SphereGeometry(.9,7,5).scale(1.1,.75,1.4).translate(x,.95,z+k*2.2));}}}
+ for(const z of land)box(outside,'roof',-463.5,4.1,z,11,.35,11);
+ for(const z of air)box(outside,'roof',-389.6,3.95,z,4.6,.22,6.4);
  const doors=[];
- function doorMesh(g,mat,w,h,d,y,z,collision=false){
-  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mats[mat]);m.position.set(0,y,z);g.add(m);
-  if(collision){m.geometry.computeBoundsTree?.();airportWalk.push(m);}return m;
- }
- for(const z of portals){
-  const leaves=[];
-  for(const side of [-1,1]){
-   const g=new T.Group();g.name='SlidingDoor';g.position.set(x1+.3,0,z+side*1.75);outside.add(g);
-   doorMesh(g,'glass',.13,3.9,3.54,2.13,0,true);
-   for(const y of [.21,4.12])doorMesh(g,'silver',.2,.10,3.5,y,0);
-   for(const dz of [-1.70,1.70])doorMesh(g,'silver',.2,3.9,.085,2.13,dz);
-   doorMesh(g,'dark',.18,.06,3.46,1.05,0);
-   leaves.push({g,side});
-  }
-  doors.push({z,leaves,open:0});
- }
- // Canvas labels are shared through small atlases; no external textures required.
- const signs=[];
- function sign(text,x,y,z,w,h,rot=0){
-  if(typeof document==='undefined')return;
-  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#0d5664';g.fillRect(0,0,512,128);g.fillStyle='#effafb';g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,64,478);
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rot;inside.add(m);signs.push(m);
- }
- sign('VELANA INTERNATIONAL AIRPORT',-466,5.5,1201,23,4);
- for(const z of portals)sign('TERMINAL  •  ENTRANCE',-391.55,6.4,z,10,1.6,Math.PI/2);
- sign('DEPARTURES  •  CHECK-IN',-467,4.4,1270,16,3,Math.PI/2);
- sign('LEVEL 1  •  CHECK-IN',-452,3.9,1226,13,1.6,Math.PI/2);
- for(const z of stairZ)sign('LEVEL 2  •  BOARDING ↑',-463,3.6,z,7,1.3,Math.PI/2);
- sign('INTERNATIONAL DEPARTURES',-440,upper+3.0,1190,18,1.6);
- for(const g of gates)sign('GATE '+g.id.replace('T1-',''),-395,upper+3.25,g.z,4,1.25,-Math.PI/2);
+ const leaf={};if(true){const part=l=>{const g=mergeGeometries(l);l.forEach(q=>q.dispose());g.computeBoundsTree?.();return g;};leaf.glass=part([new T.BoxGeometry(.08,DH-.1,DW/2)]);leaf.frame=part([[0,.06,.12,DW/2],[0,DH-.14,.12,DW/2]].map(([x,y,h,w])=>new T.BoxGeometry(.14,h,w).translate(0,y-DH/2,0)).concat([-1,1].map(e=>new T.BoxGeometry(.14,DH-.1,.08).translate(0,0,e*(DW/4-.04)))));}
+ for(const d of DOORS){const leaves=[],sx=d.x<-400?-1:1;for(const e of [-1,1]){const g=new T.Group();g.name='SlidingDoor';g.position.set(d.x+sx*.28,G+DH/2,d.z+e*DW/4);const a=new T.Mesh(leaf.glass,mats.glass),b=new T.Mesh(leaf.frame,mats.silver);g.add(a,b);outside.add(g);airportWalk.push(a);leaves.push({g,side:e});}doors.push({...d,leaves,open:0});}
+ const interior=createInterior({group:inside,airportWalk});
  // Walkable jetways: fixed rotunda, adjustable sloping bridge and docking head.
  // All moving elements share unit geometry. Collision lists only contain open paths.
  const bridgeGeometry=new T.BoxGeometry(1,1,1);bridgeGeometry.computeBoundsTree?.();
  function unit(mat,parent){const m=new T.Mesh(bridgeGeometry,mats[mat]);m.receiveShadow=true;parent.add(m);return m;}
  function setBox(m,x,y,z,w,h,d){m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrixWorld(true);}
+ // the arm at rest: folded beside the building until an aircraft stands at the gate
+ const rest=(()=>{const arm=(ax,az,bx,bz,w,y0,y1)=>{const l=Math.hypot(bx-ax,bz-az);return new T.BoxGeometry(l,y1-y0,w).rotateY(-Math.atan2(bz-az,bx-ax)).translate((ax+bx)/2,(y0+y1)/2,(az+bz)/2);},m=l=>{const g=mergeGeometries(l);l.forEach(q=>q.dispose());return g;};
+  return {wall:m([arm(-.6,0,7,-6,3,-.25,2.85),arm(5.6,-4.9,10.6,-8.8,2.6,-.1,2.7),new T.CylinderGeometry(1.8,1.8,2.9,14).translate(10.9,1.3,-9.1),arm(8.2,-7.8,9.2,-6.6,.5,-upper+.9,-.1)]),glassDark:m([arm(.2,-.63,6.4,-5.5,3.05,.95,2.05),arm(7.3,-6.23,10,-8.33,2.65,.95,2.05),arm(8,-8.2,9.4,-6.2,.5,-upper+.05,-upper+1)])};})();
  const bridges=gates.map(g=>{
   const group=new T.Group();group.name='Gate_Bridge_'+g.id;outside.add(group);
   const fixed= new T.Group();fixed.name='Gate_Rotunda_'+g.id;group.add(fixed);
@@ -219,14 +89,15 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,lay
    const floor=unit('floor',gr),roof=unit('roof',gr),left=unit('glass',gr),right=unit('glass',gr),rim=unit('silver',gr);
    return {gr,floor,roof,left,right,rim,all:[floor,roof,left,right]};
   });
+  const idle=new T.Group();idle.position.set(x1+5,upper,g.z);for(const k in rest){const m=new T.Mesh(rest[k],mats[k]);m.castShadow=k==='wall';idle.add(m);}group.add(idle);
   const status=unit('screen',fixed);setBox(status,x1-.08,upper+2.55,g.z,.15,.26,1.1);
   let board=null;
   if(typeof document!=='undefined'){
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-    const display=new T.Mesh(new T.PlaneGeometry(4.6,1.15),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));display.position.set(x1-.32,upper+2.1,g.z-4.2);display.rotation.y=-Math.PI/2;inside.add(display);
+    const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const display=new T.Mesh(new T.PlaneGeometry(4.6,1.15),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));display.position.set(x1-.32,upper+2.1,g.z-4.2);display.rotation.y=-Math.PI/2;outside.add(display);
     board={canvas,texture,last:''};
   }
-  return {...g,group,start,front,barrier,segments,status,board,progress:0,target:null,plane:null,collision:false};
+  return {...g,group,idle,start,front,barrier,segments,status,board,progress:0,target:null,plane:null,collision:false};
  });
  function addWalk(m){if(!airportWalk.includes(m))airportWalk.push(m);}
  function removeWalk(m){const i=airportWalk.indexOf(m);if(i>=0)airportWalk.splice(i,1);}
@@ -254,7 +125,7 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,lay
    b.plane=P; const dock=b.progress===1&&valid;
    const old=b.collision;b.collision=dock;
    if(old!==dock){for(const s of b.segments)for(const m of s.all)(dock?addWalk:removeWalk)(m);if(dock)removeWalk(b.barrier);else addWalk(b.barrier);}
-   b.barrier.visible=!dock;
+   b.barrier.visible=!dock;b.idle.visible=b.progress<=.015;
    if(!b.target){for(const s of b.segments)s.gr.visible=false;continue;}
    const retract=new T.Vector3(b.start.x+3,upper,b.z);
    const t=retract.clone().lerp(b.target,b.progress);
@@ -272,31 +143,33 @@ export function buildTerminal({scene,airportWalk,blockMeshes=[],airport=null,lay
    const flight=arriving?arriving.flightNo+'  •  '+arriving.origin:parked?parked.spec.label:'AVAILABLE';
    const state=arriving?(arriving.mode==='parked'?'AT GATE · '+arriving.c.spec.label:arriving.mode==='arrive'?'ARRIVING':'TAXIING'):parked?'BOARDING':'GATE OPEN';
    const key=flight+'|'+state;if(b.board.last===key)continue;b.board.last=key;
-   const c=b.board.canvas.getContext('2d');c.fillStyle='#102d3b';c.fillRect(0,0,512,128);c.fillStyle='#6de1ce';c.font='bold 26px sans-serif';c.fillText(b.id+'  /  '+state,18,35,475);c.fillStyle='#ffffff';c.font='bold 37px sans-serif';c.fillText(flight,18,92,475);b.board.texture.needsUpdate=true;
+   const c=b.board.canvas.getContext('2d');c.setTransform(.75,0,0,.75,0,0);c.fillStyle='#102d3b';c.fillRect(0,0,512,128);c.fillStyle='#6de1ce';c.font='bold 26px sans-serif';c.fillText(b.id+'  /  '+state,18,35,475);c.fillStyle='#ffffff';c.font='bold 37px sans-serif';c.fillText(flight,18,92,475);b.board.texture.needsUpdate=true;
   }
  }
  function bridgeFor(P){return bridges.find(b=>b.plane===P&&b.collision)||null;}
  for(const b of batches.values()){
   const geometry=mergeGeometries(b.geo);b.geo.forEach(g=>g.dispose());if(!geometry)continue;
-  const mesh=new T.Mesh(geometry,mats[b.mat]);mesh.name=b.parent.name+'_'+b.mat;mesh.receiveShadow=true;mesh.castShadow=b.parent===outside&&!mats[b.mat].transparent; b.parent.add(mesh);
+  const mesh=new T.Mesh(geometry,mats[b.mat]);mesh.name=b.parent.name+'_'+b.mat;mesh.receiveShadow=true;mesh.castShadow=b.parent===outside&&!mats[b.mat].transparent&&!mats[b.mat].isMeshBasicMaterial; b.parent.add(mesh);
   if(b.collision){geometry.computeBoundsTree?.();airportWalk.push(mesh);if(b.parent===outside)blockMeshes.push(mesh);}
  }
  // Remove the old non-walkable jetways and shell, replacing them as one system.
  for(const m of oldShell){m.removeFromParent();for(const list of [airportWalk,blockMeshes]){let i;while((i=list.indexOf(m))!==-1)list.splice(i,1);}}
  root.updateMatrixWorld(true);
- const anchor=new T.Vector3(-490,4,1400);
+ const anchor=new T.Vector3(-440,4,1400);
  function updateDoors(p,dt=1/60){
   for(const d of doors){
-   const target=p&&Math.hypot(p.x-x1,p.z-d.z)<9&&p.y<5?1:0;
-   const step=Math.max(0,Math.min(1,dt*3));
-   d.open+=T.MathUtils.clamp(target-d.open,-step,step);
-   if(Math.abs(target-d.open)<.003)d.open=target;
-   for(const l of d.leaves){l.g.position.z=d.z+l.side*(1.75+3.65*d.open);l.g.updateMatrixWorld(true);}
+   const target=p&&Math.hypot(p.x-d.x,p.z-d.z)<6.5&&p.y<4.5?1:0;if(target===d.open)continue;
+   d.open+=T.MathUtils.clamp(target-d.open,-Math.min(1,dt*3),Math.min(1,dt*3));if(Math.abs(target-d.open)<.003)d.open=target;
+   for(const l of d.leaves){l.g.position.z=d.z+l.side*(DW/4+DW/2*.97*d.open);l.g.updateMatrixWorld(true);}
   }
  }
- return {root,inside,outside,doors,bridges,updateBridges,updateGateBoards,bridgeFor,entry:new T.Vector3(-398,floor+.04,1212),exit:new T.Vector3(-378,.18,1212),
-  contains(p){return p.x>x0&&p.x<x1&&p.z>z0&&p.z<z1;},
+ /** moving stairs and walkways carry whoever stands on them */
+ function carry(p,dt){return carryOn(interior.moves,p,dt);}
+ const near=(cam,x,y)=>cam.x>-499-x&&cam.x<-392+x&&cam.z>z0-x&&cam.z<z1+x&&cam.y<y;
+ return {root,inside,outside,doors,bridges,updateBridges,updateGateBoards,bridgeFor,carry,interior,entry:new T.Vector3(-455.6,G+.04,1229),entryYaw:-Math.PI/2,exit:new T.Vector3(-378,.18,1289),hall:new T.Box3(new T.Vector3(-500,-1,z0-1),new T.Vector3(x1+1,20,z1+1)),
+  load(){interior.load();},get actions(){return interior.actions;},
+  contains(p){return p.x>-459&&p.x<x1&&p.z>z0&&p.z<z1&&within(OUTLINE,p.x,p.z);},
   updateDoors,
-  update(cam){inside.visible=cam.x>-525&&cam.x<-365&&cam.z>1150&&cam.z<1655&&cam.y<55;outside.visible=cam.distanceToSquared(anchor)<6500**2;},
-  stats(){return {meshes:inside.children.length+outside.children.length,signs:signs.length,doors:doors.length,legacyShellRemoved:oldShell.length,checkIn:47,gates:bridges.length,levels:2};}};
+  update(cam){if(near(cam,90,60))interior.tick();else if(!near(cam,420,260))interior.drop();inside.visible=near(cam,120,70);interior.detail(cam.x>-485&&cam.x<-355&&cam.z>z0-35&&cam.z<z1+35&&cam.y<22);outside.visible=cam.distanceToSquared(anchor)<6500**2;},
+  stats(){return {meshes:inside.children.length+outside.children.length,doors:doors.length,legacyShellRemoved:oldShell.length,checkIn:47,gates:bridges.length,levels:4,...interior.stats()};}};
 }

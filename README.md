@@ -118,6 +118,9 @@ The original Kandu credits remain in `data/credits.json`.
 - **Recorded sounds** (`classic/audio`, cut by `tools/cut-sounds.py`, all CC0): a Dash 8 Q400 propeller under every propeller aircraft, tuned to its own blade note; a jet engine; a helicopter rotor for the tiltrotor; tyre skid, splash and thunder. The made sounds stay underneath and take over if a file is missing.
 - Measured memory at iPad Air 4 screen size: 5 to 12 MB more than 10.8.1.
 
+## 10.12.0
+- CALL at Velana: on foot outside, or in a plane that has stopped, tap CALL and choose a fuel truck, pushback tug, catering truck, baggage tractor, cargo loader or crew van. One that is already at the airport comes to you (nothing new is made), and goes back when you leave.
+
 ## 10.11.0
 - The Airbus A400M has a new outside: "Airbus A400M Atlas" by mgg8 (CC0). The walk-in hold, ramp, doors and cockpit were drawn again to fit it.
 - New at Velana: catering trucks (by rwy00, CC BY 4.0) with a box that lifts to the plane's door, and baggage tractors with two carts that follow them (by PromptKettle, CC BY 4.0). All can be driven, also from the start menu.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.15.1</title>
+<title>Lyzal Air Flight Sim · v10.16.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -208,29 +208,30 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <span id="apMode" style="font:700 16px 'Barlow Condensed';color:#7dffb0;letter-spacing:.5px;min-width:120px;text-align:center">Holding</span>
 </div>
 <link rel="stylesheet" href="menu.css?v=9.9.0">
+<link rel="stylesheet" href="start.css?v=10.16.0">
 <div class="sheet" id="start">
+  <img id="startArt" src="start-funadhoo.webp?v=10.16.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.15.1</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.16.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
       <div class="launch-home" id="launchHome">
-        <section class="launch-hero">
-          <div class="airfield-art" aria-hidden="true"><div class="hero-island"></div><img class="hero-plane" src="menu-aircraft.webp?v=4.2.0" alt=""><img class="user-cover" src="menu-cover.webp" alt="" hidden onload="this.hidden=false" onerror="this.remove()"></div>
-          <div class="hero-copy"><h1>Ready for takeoff?</h1><p>Fly over the Maldives, explore islands and land on water.</p></div>
-        </section>
         <section class="launch-actions">
           <h2>Choose an adventure</h2>
-          <button class="go" id="freeFlight">Free flight</button>
-          <button class="go" id="missionsBtn">Missions</button>
-          <button class="go" id="explore">Explore the airport</button>
-          <button class="go" id="inspectFleet">Inspect aircraft</button>
-          <button class="go" id="manageFleet">Manage fleet &amp; liveries</button>
-          <button class="go" id="exploreTerminal" aria-expanded="false" aria-controls="terminalPick">Explore the terminals</button>
-          <div id="terminalPick" class="terminal-pick" hidden><button class="go" data-hall="t1">Terminal 1 · International</button><button class="go" data-hall="dom">Terminal 2 · Domestic</button><button class="go" data-hall="sea">Seaplane terminal</button></div>
           <button class="go" id="resumeHome" hidden>Continue flying</button>
+          <div class="arc"><svg class="arc-line" viewBox="0 0 200 356" fill="none" aria-hidden="true"><path d="M48 66C52 90 56 96 62 104S74 138 84 160 100 196 112 216 132 252 146 272 172 312 186 328 206 346 214 352" stroke="#7be0ea" stroke-opacity=".6" stroke-width="1.5"/><g fill="#a9f4fb"><circle cx="62" cy="104" r="4.500"/><circle cx="84" cy="160" r="4.500"/><circle cx="112" cy="216" r="4.500"/><circle cx="146" cy="272" r="4.500"/><circle cx="186" cy="328" r="4.500"/></g></svg>
+            <button class="go" id="freeFlight" data-sub="Fly freely across the Maldives">Free flight</button>
+            <button class="go" id="missionsBtn" data-sub="25 challenges available">Missions</button>
+            <button class="go" id="explore">Explore the airport</button>
+            <button class="go" id="inspectFleet">Inspect aircraft</button>
+            <button class="go" id="manageFleet">Manage fleet &amp; liveries</button>
+            <button class="go" id="exploreTerminal" aria-expanded="false" aria-controls="terminalPick">Explore the terminals</button>
+          </div>
+          <div id="terminalPick" class="terminal-pick" hidden><button class="go" data-hall="t1">Terminal 1 · International</button><button class="go" data-hall="dom">Terminal 2 · Domestic</button><button class="go" data-hall="sea">Seaplane terminal</button></div>
         </section>
+        <div class="hero-copy"><h1>Ready for takeoff?</h1><p>Fly over the Maldives, explore islands and land on water.</p></div>
       </div>
       <div class="launch-plan" id="launchPlan" hidden>
         <div class="plan-heading"><h1>Plan your flight</h1><button class="utility" id="planBack">← Back</button></div>
@@ -248,6 +249,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     </footer>
   </div>
 </div>
+<script>
+// the picture is only kept while this screen is showing: it is let go of when you start to fly
+(function(){const s=document.getElementById('start'),i=document.getElementById('startArt'),src=i.getAttribute('src');new MutationObserver(()=>{if(s.hidden){i.classList.remove('on');i.removeAttribute('src');}else if(!i.hasAttribute('src'))i.src=src;}).observe(s,{attributes:true,attributeFilter:['hidden']});})();
+</script>
 <div class="sheet" id="menu" hidden>
   <div class="panel">
     <div class="pause-header"><h1>Game settings</h1><button id="resume">Back to the game</button></div>
@@ -486,7 +491,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.15.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.16.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -3423,7 +3428,7 @@ const allReady = (async () => {
       begin: beginMission, setLoad: kg => { st.load = kg; }, openDoors: outsideDoors,
       showCargo: f => { if (ac && ac.pallets) ac.pallets.forEach((o, i) => { o.visible = i < Math.round(f * ac.pallets.length); }); },
       state: () => ({ flying: flying(), ground: st.ground, speed: st.vel.length(), speedKt: st.vel.length() * KT, X: st.pos.x, Y: -st.pos.z, agl: st.agl || 0, water: !!st.surfWater, pos: st.pos }) });
-    window.MISSION_MARKS = () => MISSIONS.marks(); window.__MIS = MISSIONS;
+    window.MISSION_MARKS = () => MISSIONS.marks(); window.__MIS = MISSIONS; $('missionsBtn').dataset.sub = MISSIONS.list.length + ' challenges available';
   } catch (e) { console.error('missions', e); }
   try {
     TRAFFIC = initTraffic({ repairAircraft, damagePart, disassembleAircraft, beginCollisionWreck, stepCollisionWreck, THREE, scene, planes, templates:trafficTemplates, paintAI:decorateTraffic,clearAIPaint:clearTrafficPaint, occupiedStands:()=>[...occupiedFleetStands(false)], FLEET, MIN_RWY, LAYOUT, ILS: () => ILS, AIRPORTS, places: () => (ATOLLS ? ATOLLS.places : []), groundAt, WATER_Y, camera, st, flyingPlane: () => flying() });

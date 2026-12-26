@@ -161,3 +161,7 @@ The original Kandu credits remain in `data/credits.json`.
 ## 10.15.1
 
 - Removed what no page of the game uses: four old preview pages, the old Kandu page with its own planes, flight and menus, and their tests. The game and `lite.html` are unchanged.
+
+## 10.16.0
+
+- New start and loading screen: Funadhoo from the game's own map with the ATR 72-600 (`classic/start-funadhoo.webp`), text and line icons (`classic/start.css`, made by `tools/make-start-css.py`). The picture is let go of while flying. `lite.html` keeps the old screen.

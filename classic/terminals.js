@@ -2,10 +2,10 @@
 // Their insides are built only while someone is near and are thrown away afterwards, like that of Terminal 1.
 import * as T from './lib/three.module.min.js';
 import {mergeGeometries} from './lib/jsm/utils/BufferGeometryUtils.js';
-import {createInterior,inside as within} from './terminal-one.js?v=10.13.0';
-import {carryOn} from './terminal.js?v=10.13.0';
+import {createInterior,inside as within} from './terminal-one.js?v=10.15.0';
+import {carryOn} from './terminal.js?v=10.15.0';
 import {planSea,SEA_OUT} from './terminal-sea.js?v=10.13.0';
-import {planDom,ARRIVALS,DEPARTURES,DOM_DOORS} from './terminal-dom.js?v=10.13.0';
+import {planDom,ARRIVALS,DEPARTURES,DOM_DOORS} from './terminal-dom.js?v=10.15.0';
 export function buildHalls({scene,airportWalk,blockMeshes=[],datum,rooms=()=>{}}){
  const root=new T.Group();root.name='Velana_Halls';root.position.set(-datum.X,0,-datum.Z);scene.add(root);root.updateMatrixWorld(true);
  const shell=new T.Group();shell.name='Terminal_2_Shell';root.add(shell);

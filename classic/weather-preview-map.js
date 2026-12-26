@@ -175,7 +175,7 @@ export function initMap(ctx) {
   // mini map: north up, centred on the plane, about 12 km across
   const mx = mini.getContext('2d');
   function drawMini() {
-    if (mini.hidden) return;
+    if (mini.hidden || !root.hidden) return;
     const p = planePos(), S = 300, sc = S / 14000, T = (X, Y) => [S / 2 + (X - p.X) * sc, S / 2 - (Y - p.Y) * sc];
     mx.save(); mx.clearRect(0, 0, S, S); mx.beginPath(); mx.arc(S / 2, S / 2, S / 2, 0, 7); mx.clip();
     mx.fillStyle = '#0a5aa0'; mx.fillRect(0, 0, S, S);

@@ -1,6 +1,6 @@
 // Terminal 2 (domestic) from the inside: arrivals, the concourse with its desks, check-in, security, gates 01 to 06 and the lounge upstairs,
 // laid out after the airport's own map. Coordinates are those of the map's world (see terminals.js).
-import {C,rect} from './terminal-one.js?v=10.13.0';
+import {C,rect} from './terminal-one.js?v=10.15.0';
 const G=.34,U=5.1,H=4.5;
 export const ARRIVALS=[[-207.4,276],[-173.2,276],[-173.2,392.4],[-207.4,392.4]];
 export const DEPARTURES=[[-302.4,401.6],[-229.8,401.6],[-229.8,393.4],[-197.9,393.4],[-197.9,399.8],[-170.2,399.8],[-170.2,455.6],[-188.6,455.6],[-188.6,441.6],[-302.4,441.6]];
@@ -65,7 +65,7 @@ export function*planDom(k){
  yield;
  // ================================================================ upstairs: the lounge
  const hole=rect(-218.8,-216.2,424,434.6);k.floor(rect(-219,-170.6,422.6,441.4),U,C.oak,.3,[hole]);k.stairs(-218.7,-216.3,434.4,424.2,G,U);k.hang('LOUNGE ↑ LEVEL 1',-215,G+3.2,435.4,2.8,['s','n'],1);k.act('stairs-info','',0,0,0,0,'');
- k.rails([rect(-219,-170.6,422.6,441.4)],U,1.3,(x,z)=>z>441.2);k.rails([hole],U,1.2,(x,z)=>z<424.3);k.patch(RUG,-212,-172,428,439,U);
+ k.rails([rect(-219,-170.6,422.6,441.4)],U,1.3,(x,z)=>z>441.2);k.rails([hole],U,1.2,(x,z)=>z<424.3);k.glass(-188.6,441.3,-170.6,441.3,U,1.3);k.glass(-218.95,424.2,-218.95,434.5,G,U-G+1.2);k.patch(RUG,-212,-172,428,439,U);
  k.sign('MOONIMA LOUNGE',-200,U+2.9,441.4,5,'n',0);k.box(0x6b4630,-206,-198,U,U+1.08,438.6,439.4);k.box(C.white,-206.1,-197.9,U+1.08,U+1.14,438.5,439.5,false);for(let q=0;q<8;q++)k.box([C.orange,C.leaf,C.red,C.yellow][q%4],-205.4+q,-205.1+q,U+1.14,U+1.4,438.9,439.2,false);k.act('moonima','TAKE SOME FRUIT',-202,U,437,3.6,'A plate of papaya and banana!');
  for(let x=-192;x<-173;x+=5)for(const z of [426,434.4]){for(const [d,e] of [[0,1],[2.6,-1]]){k.box(SOFA,x-1,x+1,U+.1,U+.44,z+d-.42,z+d+.42);k.box(SOFA,x-1,x+1,U+.44,U+.88,z+d-e*.42-.1,z+d-e*.42+.1,false);}k.box(C.white,x-.5,x+.5,U,U+.38,z+1,z+1.6);}
  for(const [x,z] of [[-212,427],[-195,438],[-172,430]])k.plant(x,z,U,1);k.people.push([-201,U,440.2,Math.PI],[-187,U-.36,426.1,0]);

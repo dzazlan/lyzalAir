@@ -13,14 +13,20 @@ export async function atlas(ctx){
     const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(A.img,0,0,A.img.width*.02,A.img.height,0,0,4,8);x.drawImage(A.img,A.img.width*.98,0,A.img.width*.02,A.img.height,4,0,4,8);
     const d=x.getImageData(0,0,8,8).data,m=[0,1,2].map(k=>{const v=[];for(let i=k;i<d.length;i+=4)v.push(d[i]);return v.sort((a,b)=>a-b)[v.length>>1]});A.sea=`rgb(${m})`})().catch(e=>console.warn('strip',e));
   await Promise.all([list,pic]);
-  // a tile holds light, not a picture: TONE turns each channel into what the strip looks like
-  A.tile=(l,i,j)=>{const id=LV[l].k+i+'_'+j;let t=A.tiles.get(id);if(t){t.used=performance.now();return t}if(!A.have[LV[l].k].has(i+'_'+j))return null;
-    t={cv:null,used:performance.now(),born:0};A.tiles.set(id,t);
-    (async()=>{const b=await createImageBitmap(await ctx.blob(`data/${LV[l].k}/${i}_${j}.webp`),0,0,1024,1024,{colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close?.();const d=x.getImageData(0,0,1024,1024),p=d.data,[r,g,u]=TONE;for(let k=0;k<p.length;k+=4){p[k]=r[p[k]];p[k+1]=g[p[k+1]];p[k+2]=u[p[k+2]]}x.putImageData(d,0,0);x.drawImage(c,0,1021,1024,1,0,1022,1024,2);   // the lowest rows carry a tint of the picture packed below
-      t.cv=c;t.born=performance.now();
-      const old=[...A.tiles.entries()].filter(e=>e[1].cv).sort((a,b)=>b[1].used-a[1].used).slice(LEAN.coarse&&!A.wide?4:12);for(const[k,o]of old){o.cv.width=0;A.tiles.delete(k)}for(const f of A.on)f()})().catch(()=>{t.bad=true});return t};
+  // a tile holds light, not a picture: TONE turns each channel into what the strip looks like. It is made as large as it is shown (z dots), two at a time.
+  // Everything in view fits the budget by itself: earlier, more tiles could be in view than were kept, and the map made the same ones over and over until the tablet gave up.
+  const wait=[];let busy=0;const room=()=>(LEAN.coarse?A.wide?26e6:5e6:60e6);
+  const next=()=>{while(busy<2&&wait.length){const t=wait.pop();if(!A.tiles.has(t.id)||t.seen<A.turn-1&&!t.cv){A.tiles.delete(t.id);continue}busy++;make(t).catch(()=>{t.bad=true;t.making=false}).finally(()=>{busy--;next()})}};
+  const make=async t=>{const z=t.want,q={colorSpaceConversion:'none'};if(z<1024)Object.assign(q,{resizeWidth:z,resizeHeight:z,resizeQuality:'medium'});
+    const b=await createImageBitmap(await ctx.blob(`data/${t.k}/${t.i}_${t.j}.webp`),0,0,1024,z<1024?1021:1024,q),c=document.createElement('canvas');c.width=c.height=z;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close?.();const d=x.getImageData(0,0,z,z),p=d.data,[r,g,u]=TONE;for(let k=0;k<p.length;k+=4){p[k]=r[p[k]];p[k+1]=g[p[k+1]];p[k+2]=u[p[k+2]]}x.putImageData(d,0,0);if(z===1024)x.drawImage(c,0,1021,1024,1,0,1022,1024,2);   // the lowest rows carry a tint of the picture packed below
+    t.making=false;if(!A.tiles.has(t.id)){c.width=0;return}if(t.cv)t.cv.width=0;else t.born=performance.now();t.cv=c;t.z=z;tidy();for(const f of A.on)f()};
+  // the ones not in view go first, the longest unused before the others
+  const tidy=()=>{let sum=0;for(const t of A.tiles.values())if(t.cv)sum+=t.z*t.z*4;if(sum<=room())return;for(const t of [...A.tiles.values()].filter(t=>t.cv&&t.seen<A.turn).sort((a,b)=>a.used-b.used)){sum-=t.z*t.z*4;t.cv.width=0;A.tiles.delete(t.id);if(sum<=room())return}};
+  A.turn=0;
+  A.tile=(l,i,j,z=1024)=>{const k=LV[l].k,id=k+i+'_'+j;let t=A.tiles.get(id);if(!t){if(!A.have[k].has(i+'_'+j))return null;t={id,k,i,j,cv:null,z:0,want:z,used:0,born:0,seen:0,making:false,bad:false};A.tiles.set(id,t)}
+    t.used=performance.now();t.seen=A.turn;if(!t.bad&&!t.making&&t.z<z){t.making=true;t.want=z;wait.push(t);next()}return t};
   // gives the memory back (up to 50 MB) when the map is put away
-  A.release=()=>{A.wide=false;for(const[k,t]of A.tiles){if(t.cv){t.cv.width=0;A.tiles.delete(k)}}};
+  A.release=()=>{A.wide=false;wait.length=0;for(const t of A.tiles.values())if(t.cv)t.cv.width=0;A.tiles.clear()};
   // draws the country: X0,Z0 is the world at the upper left corner, s css px per metre, k device px per css px
   A.draw=(x,W,H,X0,Z0,s,k)=>{x.setTransform(k,0,0,k,0,0);x.fillStyle=A.sea;x.fillRect(0,0,W,H);const I=A.info;let more=false;
     if(A.img){const dx=(I.X0-X0)*s,dz=(I.Z0-Z0)*s,w=I.w*I.mpp*s,h=I.h*I.mpp*s;x.imageSmoothingQuality='high';x.imageSmoothingEnabled=true;
@@ -28,8 +34,11 @@ export async function atlas(ctx){
       const a=Math.max(0,-dx/w),b=Math.min(1,(W-dx)/w),c=Math.max(0,-dz/h),d=Math.min(1,(H-dz)/h),iw=A.img.width,ih=A.img.height;if(b>a&&d>c)x.drawImage(A.img,a*iw,c*ih,(b-a)*iw,(d-c)*ih,dx+a*w,dz+c*h,(b-a)*w,(d-c)*h);
       // its left and right edges melt into the open sea
       for(const[e,q]of[[dx,1],[dx+w,-1]]){const f=Math.min(26,w*.07);if(e+f<0||e-f>W)continue;const g=x.createLinearGradient(e,0,e+q*f,0);g.addColorStop(0,A.sea);g.addColorStop(1,A.sea.replace('rgb','rgba').replace(')',',0)'));x.fillStyle=g;x.fillRect(Math.min(e,e+q*f),dz,f,h)}}
+    A.turn++;
     for(let l=1;l>=0;l--){const L=LV[l],S=L.mpp*1024;if(s*k<(l?1/100:1/30))continue;
-      for(let j=Math.floor(Z0/S);j<=Math.floor((Z0+H/s)/S);j++)for(let i=Math.floor(X0/S);i<=Math.floor((X0+W/s)/S);i++){const t=A.tile(l,i,j);if(!t?.cv)continue;const a=clamp((performance.now()-t.born)/260,0,1);if(a<1)more=true;x.globalAlpha=a;const p=Math.floor((i*S-X0)*s*k)/k,q=Math.floor((j*S-Z0)*s*k)/k,r=Math.floor(((i+1)*S-X0)*s*k)/k,u=Math.floor(((j+1)*S-Z0)*s*k)/k;x.drawImage(t.cv,p,q,r-p,u-q)}
+      let n=0;for(let j=Math.floor(Z0/S);j<=Math.floor((Z0+H/s)/S);j++)for(let i=Math.floor(X0/S);i<=Math.floor((X0+W/s)/S);i++)if(A.have[L.k].has(i+'_'+j))n++;
+      const dots=S*s*k;let z=dots<=380?256:dots<=760?512:1024;while(z>128&&n*z*z*4>room()*(l?.4:.6))z>>=1;
+      for(let j=Math.floor(Z0/S);j<=Math.floor((Z0+H/s)/S);j++)for(let i=Math.floor(X0/S);i<=Math.floor((X0+W/s)/S);i++){const t=A.tile(l,i,j,z);if(!t?.cv)continue;const a=clamp((performance.now()-t.born)/260,0,1);if(a<1)more=true;x.globalAlpha=a;const p=Math.floor((i*S-X0)*s*k)/k,q=Math.floor((j*S-Z0)*s*k)/k,r=Math.floor(((i+1)*S-X0)*s*k)/k,u=Math.floor(((j+1)*S-Z0)*s*k)/k;x.drawImage(t.cv,p,q,r-p,u-q)}
       x.globalAlpha=1}
     return more};
   return A}

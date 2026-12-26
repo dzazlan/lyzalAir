@@ -3,7 +3,7 @@
 import * as T from './lib/three.module.min.js';
 import {mergeGeometries} from './lib/jsm/utils/BufferGeometryUtils.js';
 import {UPPER_FLOOR,gatePortal,dockTarget,isTerminalGate} from './airport-gates.js';
-import {createInterior,DOORS,OUTLINE,LEVEL,inside as within} from './terminal-one.js?v=10.13.0';
+import {createInterior,DOORS,OUTLINE,LEVEL,inside as within} from './terminal-one.js?v=10.15.0';
 export const TERMINAL_BOUNDS=Object.freeze({x0:-499,x1:-392,z0:1178,z1:1626});
 export function terminalVegetationExcluded(x,z){
  return x>=-515&&x<=-368&&z>=1162&&z<=1645;

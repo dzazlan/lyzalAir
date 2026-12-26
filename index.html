@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.14.0</title>
+<title>Lyzal Air Flight Sim · v10.15.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -211,7 +211,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.14.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.15.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -348,14 +348,14 @@ import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,fleetSpec,fleetLabel } from './fleet-custom.js?v=6.2.0';
 import { buildAtolls } from './islands.js?v=9.1.1';
 import { WEATHER,createWeather,stepWeather,weatherGrip,fleetTracker,makeSnow,makeRainAudio } from './weather-preview-state.js?v=10.1.0';
-import { initMap } from './weather-preview-map.js?v=10.2.1';
+import { initMap } from './weather-preview-map.js?v=10.15.0';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
 import { createDriver } from './drive-world.js?v=9.9.0';
 import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
 import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=9.9.0';
-import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.13.0';
+import { createKanduRenderer } from './kandu-weather-preview-render.js?v=10.15.0';
 import { initMissions } from './kandu-missions.js?v=10.14.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.5.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
@@ -363,7 +363,7 @@ import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=9.1.1';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
 import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.1';
-import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=10.14.0';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=10.15.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
@@ -391,10 +391,10 @@ import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js
 import { createCrashCard } from './crash-card.js?v=8.1.0';
 window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=10.14.0';
-import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=10.13.0';
-import { buildHalls } from './terminals.js?v=10.13.0';
-import { dockSeaplanes } from './dock-seaplanes.js?v=10.14.0';
-import { inside as inPoly } from './terminal-one.js?v=10.13.0';
+import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=10.15.0';
+import { buildHalls } from './terminals.js?v=10.15.0';
+import { dockSeaplanes } from './dock-seaplanes.js?v=10.15.0';
+import { inside as inPoly } from './terminal-one.js?v=10.15.0';
 import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=8.0.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
 import { obstacleIndex, tabletLimits } from './stability.js?v=5.5.0';
@@ -451,7 +451,7 @@ const EXTRA_FLEET_LIMIT=TOUCH?4:8;
 performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window.__LOAD=LOAD;
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register(new URL('../sw.js',document.baseURI)).catch(()=>{});
 // the planes travel while the world is being built, so they need not be waited for one after the other
-if(!/claude/.test(location.hostname))for(const f of ['models/Velana.glb','models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb','models/RampCars.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
+if(!/claude/.test(location.hostname))for(const f of ['models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb','models/RampCars.glb',...Object.keys(FLEET).filter(id=>id!=='Kandu').flatMap(id=>['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])])])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
 let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
 const renderer=kandu.renderer;
 const DAYLIGHT_DEFAULT=80;
@@ -486,7 +486,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.14.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.15.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -817,146 +817,28 @@ function buildAirportIsland(F) {
 async function loadAirport(onp) {
   LAYOUT = await (await fetch('velana_layout.json')).json();
   LAYOUT.runways[0].thr18=[0,1260];LAYOUT.runways[0].thr36=[0,-1336];
-  const g = await loadGLB(modelUrl('Velana'), onp);
-  airport = g.scene; scene.add(airport);
-  const shore = await fetch('shore.json').then(r => r.json()).catch(() => null);
-  const map = shore ? seaMap(shore) : null;
-  if (map) { map.overlay = true; }   // the open ocean is drawn underneath; this only adds Velana's beaches, lagoon and reef
-  // old one-object-per-palm trees are swapped for batched low-poly palms
-  airport.updateMatrixWorld(true);
-  const palms = []; airport.traverse(o => { if (/^Palm_\d+/.test(o.name) && !/^Palm_\d+/.test(o.parent?.name || '')) palms.push(o); });
-  const palmSpots = palms.map(o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); palms.forEach(o => o.parent.remove(o));
-  
-  airport.traverse(o => {
-    if (!o.isMesh || o.parent?.name === 'Palms_LowPoly') return;
-    const n = o.name || o.parent?.name || '';
-    const top = (s) => n.startsWith(s) || o.parent?.name?.startsWith(s);
-    if (top('Water')) {
-      if (map) { o.material = seaMaterial(o.material, map); o.renderOrder = -7; }
-      else { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.normalMap = WATER_N; m.normalScale = new THREE.Vector2(0.35, 0.35); m.roughness = 0.12; }); }
-      o.receiveShadow = true; return;
-    }
-    o.receiveShadow = true;
-    if (top('Buildings') || top('Terminal_1') || top('Control_Tower') || top('Palm')) o.castShadow = true;
-    if (top('Pavement') || top('Island') || top('Causeway') || top('Docks')) { o.geometry.computeBoundsTree(); groundMeshes.push(o); airportWalk.push(o); }
-    if (top('Buildings') || top('Terminal_1') || top('Control_Tower')) { o.geometry.computeBoundsTree(); airportWalk.push(o); blockMeshes.push(o); }
-  });
-}
-// ---- Velana landscaping: the airport's palms, plus palms, trees and hedges on the landside grass (never near runways, taxiways or aprons)
-function surfaceAt(x, z) { ray.set(new THREE.Vector3(x, 400, z), DOWN); ray.far = 450; const h = ray.intersectObjects(GROUND_INDEX.at(x,z), false)[0]; return h ? (h.object.material && h.object.material.name) || '' : 'water'; }
-function landscapeVelana(spots) {
-  const V = getVEG(); if (!V) return;
-  let seed = 4242; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const out = [];
-  const buildingRay = new THREE.Raycaster();buildingRay.firstHitOnly=true;
-  const origin = new THREE.Vector3();
-  function underBuilding(x,z){
-    for(const [dx,dz] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]]){
-      buildingRay.set(origin.set(x+dx,85,z+dz),DOWN);buildingRay.far=84;
-      if(buildingRay.intersectObjects(blockMeshes,false).length)return true;
-    }return false;
-  }
-  for (const p of spots) if(!terminalVegetationExcluded(p.x,p.z)&&!underBuilding(p.x,p.z)) out.push(Math.floor(R() * 5), p.x, p.y - 0.05, -p.z, R() * 6.28, 0.85 + R() * 0.35, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
-  const grass = []; airport.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Grass') grass.push(o); });
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const m of grass) {
-    const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count;
-    for (let t = 0; t < n; t += 3) {
-      const ia = I ? I.getX(t) : t, ib = I ? I.getX(t + 1) : t + 1, ic = I ? I.getX(t + 2) : t + 2;
-      a.fromBufferAttribute(P, ia).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, ib).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ic).applyMatrix4(m.matrixWorld);
-      const area = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).length() / 2;
-      let k = Math.floor(area / 180 + R());
-      while (k-- > 0) {
-        let u = R(), v = R(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
-        const x = a.x + (b.x - a.x) * u + (c.x - a.x) * v, z = a.z + (b.z - a.z) * u + (c.z - a.z) * v, X = x, Y = -z;
-        if (X > -268 && X < 215) continue;                                   // runway and taxiway strip stays clear
-        if (Math.abs(Y) > 1600 && Math.abs(X) < 420) continue;               // and the approach paths
-        let ok = true; for (const [dx, dz] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) if (surfaceAt(x + dx, z + dz) !== 'Grass') { ok = false; break; }
-        if (!ok || terminalVegetationExcluded(x,z) || underBuilding(x,z)) continue;
-        const r = R(), kind = r < 0.45 ? Math.floor(R() * 5) : r < 0.78 ? 11 : 8 + Math.floor(R() * 3);
-        out.push(kind, X, groundAt(x, z).y - 0.06, Y, R() * 6.28, kind === 11 ? 0.8 + R() * 0.5 : 0.85 + R() * 0.3, 0.9 + R() * 0.15, 0.92 + R() * 0.12, 0.88 + R() * 0.15);
-      }
-    }
-  }
-  V.addPoints('velana', out, 0, 0, 2600);
-  plantAirportVerges(V);
-  roofUnits(); perimeterFence();
-}
-// Short, non-colliding verge tufts only on existing grass surfaces. Generation
-// runs in small slices and the vegetation renderer only draws them close up.
-function plantAirportVerges(V){
-  let seed=17831,n=0;const pts=[];const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-  function slice(){
-    const limit=Math.min(3200,n+90);
-    for(;n<limit;n++){
-      const x=(rand()<.5?-1:1)*(35+rand()*150),z=-1590+rand()*3180;
-      if(terminalVegetationExcluded(x,z)||surfaceAt(x,z)!=='Grass')continue;
-      const y=groundAt(x,z).y;pts.push(13,x,y-.015,-z,rand()*6.28,.20+rand()*.17,.81+rand()*.13,.87+rand()*.12,.83+rand()*.13);
-    }
-    if(n<3200)setTimeout(slice,55);else V.addPoints('velana-verges',pts,0,0,2600);
-  }setTimeout(slice,300);
-}
-function perimeterFence() {   // chain-link fence with posts along the airside edge of the island (east shore), 2.4 m high
-  const pts = [];
-  for (let y = -1640; y <= 1640; y += 6) {
-    let edge = null; for (let x = 700; x > 60; x -= 3) { const sf = surfaceAt(x, -y); if (sf === 'Grass' || sf === 'Sand') { edge = x; break; } }
-    if (edge === null) { if (pts.length && pts[pts.length - 1]) pts.push(null); continue; }
-    const fx = edge - 9, sf = surfaceAt(fx, -y); pts.push(sf === 'Grass' || sf === 'Sand' ? [fx, y] : null);
-  }
-  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g = cv.getContext('2d'); g.strokeStyle = 'rgba(190,198,205,0.95)'; g.lineWidth = 2;
-  for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); }
-  g.fillStyle = 'rgba(200,205,210,1)'; g.fillRect(0, 0, 64, 3);
-  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const fm = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide, metalness: 0.5, roughness: 0.5 });
-  const pos = [], uv = [], posts = [];
-  for (let i = 1; i < pts.length; i++) { const A = pts[i - 1], B = pts[i]; if (!A || !B) continue;
-    const ya = groundAt(A[0], -A[1]).y, yb = groundAt(B[0], -B[1]).y, L = Math.hypot(B[0] - A[0], B[1] - A[1]);
-    pos.push(A[0], ya, -A[1], B[0], yb, -B[1], B[0], yb + 2.4, -B[1], A[0], ya, -A[1], B[0], yb + 2.4, -B[1], A[0], ya + 2.4, -A[1]);
-    uv.push(0, 0, L / 1.2, 0, L / 1.2, 2, 0, 0, L / 1.2, 2, 0, 2); if (i % 1 === 0) posts.push([A[0], ya, A[1]]); }
-  if (!pos.length) return;
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, fm); mesh.receiveShadow = true; scene.add(mesh);
-  const pg = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6); pg.translate(0, 1.3, 0);
-  const pim = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: '#9aa2a8', metalness: 0.7, roughness: 0.4 }), posts.length); const m4 = new THREE.Matrix4();
-  posts.forEach(([x, y, z], i) => pim.setMatrixAt(i, m4.makeTranslation(x, y, -z))); pim.computeBoundingSphere(); scene.add(pim);
-}
-function roofUnits() {   // air-conditioning units and vents on the flat roofs
-  const spots = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nrm = new THREE.Vector3();
-  let seed = 99; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  airport.traverse(o => {
-    if (!o.isMesh || !o.material || !/^(Roof_White|Roof_Grey|T1_Roof)$/.test(o.material.name)) return;
-    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
-    for (let t = 0; t < n; t += 3) {
-      a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
-      nrm.subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)); const area = nrm.length() / 2; nrm.normalize();
-      if (Math.abs(nrm.y) < 0.97 || area < 60) continue;
-      let k = Math.min(8, Math.floor(area / 260 + R()));
-      while (k-- > 0) { let u = 0.15 + R() * 0.7, v = R() * (0.85 - u); spots.push(new THREE.Vector3(a.x + (b.x - a.x) * u + (c.x - a.x) * v, Math.max(a.y, b.y, c.y), a.z + (b.z - a.z) * u + (c.z - a.z) * v)); }
-    }
-  });
-  if (!spots.length) return;
-  const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0);
-  const fan = new THREE.CylinderGeometry(0.5, 0.5, 0.25, 12); fan.translate(0, 0.12, 0);
-  const um = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: '#c3c8cc', roughness: 0.5, metalness: 0.4 }), spots.length);
-  const fm = new THREE.InstancedMesh(fan, new THREE.MeshStandardMaterial({ color: '#4a5056', roughness: 0.4, metalness: 0.6 }), spots.length * 2);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  spots.forEach((p, i) => { const w = 2 + R() * 2.5, d = 1.6 + R() * 1.5, h = 1 + R() * 0.8, yaw = Math.round(R() * 2) * Math.PI / 2; q.setFromAxisAngle(Y, yaw);
-    um.setMatrixAt(i, m4.compose(p, q, new THREE.Vector3(w, h, d)));
-    for (const k of [0, 1]) { const off = new THREE.Vector3((k ? 0.25 : -0.25) * w, h, 0).applyQuaternion(q).add(p); fm.setMatrixAt(i * 2 + k, m4.compose(off, q, new THREE.Vector3(d * 0.75, 1, d * 0.75))); } });
-  for (const im of [um, fm]) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); }
+  airport = new THREE.Group(); onp?.(1);   // the drawn world is the airport: its floors are what one stands on (velanaGround)
 }
 const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
 const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
-// Velana is drawn 24 cm above the simulator's old, hidden ground: wheels, stairs and vehicles have to stand on what is seen.
-const DECK = .24;
-function groundAt(x, z, fromY = 400) { const g = groundAt0(x, z, fromY); if (g && !g.water && g.y < DECK && g.y > -1.5 && kandu.world?.own(x, z)) g.y = DECK; return g; }
+// Velana: the ground is what is drawn. Level pavement is remembered in squares of 4 m, so that wheels cost nothing; slopes, quays and beaches are looked up each time.
+const DECK = .24, FLATS = new Map();
+function velanaGround(x, z, fromY) {
+  const W = kandu.world, top = Math.min(fromY, 1.1), i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 65536 + j;
+  let f = FLATS.get(k);
+  if (f === undefined) { f = null; let a = null, ok = true;
+    for (const [u, v] of [[.02, .02], [3.98, .02], [.02, 3.98], [3.98, 3.98], [2, 2]]) { const s = W.surface(i * 4 + u, j * 4 + v, 1.1, .6); if (s.water || s.surface !== 'Paved' || a !== null && Math.abs(s.y - a) > .02) { ok = false; break; } a ??= s.y; }
+    if (ok) f = a; if (FLATS.size > 60000) FLATS.clear(); FLATS.set(k, f); }
+  if (f !== null) return { y: f, water: false, surface: 'Asphalt_Paved' };
+  const s = W.surface(x, z, top, .6); if (s.surface === 'Paved') s.surface = 'Asphalt_Paved'; return s;
+}
+function groundAt(x, z, fromY = 400) { if (kandu.world?.own(x, z) && !(highland && Math.abs(x - HIGHLAND.x) <= HIGHLAND.radius && Math.abs(z - HIGHLAND.z) <= HIGHLAND.radius)) return velanaGround(x, z, fromY); return groundAt0(x, z, fromY); }
 function groundAt0(x, z, fromY = 400) {
   if(highland&&Math.abs(x-HIGHLAND.x)<=HIGHLAND.radius&&Math.abs(z-HIGHLAND.z)<=HIGHLAND.radius)fromY=Math.max(fromY,1100);
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = fromY + 50;
   const h = ray.intersectObjects(GROUND_INDEX.at(x,z), false)[0];
   if (!h || h.point.y < WATER_Y + 0.05) return kandu.ground(x,z)||{ y: WATER_Y, water: true };
   if(/^Island/.test(h.object.name)||/^Island/.test(h.object.parent?.name||'')){const terrain=kandu.ground(x,z);if(terrain)return terrain;}
-  if(h.point.y<.6&&kandu.ctx.m.velana?.basin?.(x+kandu.datum.X,z+kandu.datum.Z)){const sea=kandu.ground(x,z);if(sea?.water)return sea;}   // the old airport's concrete lies over the seaplane lagoon
   return { y: h.point.y, water: false, surface: h.object.material?.name || h.object.name };
 }
 
@@ -2390,7 +2272,21 @@ function guideGroundCabin(near,d,sp,dt){
   if(!cabinMove(CABIN,groundCabin,{x:v.x,y:v.z},0,dt,CABIN_STEP,Math.min(sp,2.4)))return false;
   const f=groundCabin.feet;walker.pos.copy(P.root.localToWorld(groundCabinPos.set(f.x,f.y,f.z)));walker.vy=0;walker.onGround=true;walker.cabin=P;return true;
 }
-function walkStep(dt, inp) {
+// Nobody stays stuck: the last places one stood on are remembered. Pushing without moving, or falling out of the world, leads back to one of them.
+const SAFE = { list: [], t: 0, push: 0, at: new THREE.Vector3(), from: null };
+function unstick(dt, mag) {
+  const p = walker.pos; if (view.mode !== 'walk') return;
+  if (!isFinite(p.y) || !isFinite(p.x)) { const s = SAFE.list[0]; if (s) p.copy(s); walker.vy = 0; return; }
+  if (SAFE.list[0] && SAFE.list[0].distanceTo(p) > 60) SAFE.list.length = 0;   // carried somewhere else
+  if (mag < .5) { SAFE.push = 0; SAFE.at.copy(p); }
+  else { if (SAFE.at.distanceTo(p) > .5) { SAFE.at.copy(p); SAFE.push = 0; } else SAFE.push += dt; }
+  if ((SAFE.t += dt) > .7 && walker.onGround && !walker.swim && !walker.cabin && SAFE.push < .2 && mag > .5) { SAFE.t = 0; if (!SAFE.list[0] || SAFE.list[0].distanceTo(p) > 1.5) { SAFE.list.unshift(p.clone()); SAFE.list.length = Math.min(SAFE.list.length, 6); } }
+  const lost = p.y < WATER_Y - 3.6;
+  if ((lost || SAFE.push > 3 && boxedIn()) && SAFE.list.length) { let s = SAFE.list.find(q => q.distanceTo(p) > 1.2) || SAFE.list[0]; p.copy(s); p.y += .05; walker.vy = 0; walker.swim = false; walker.cabin = null; SAFE.push = 0; SAFE.at.copy(p); SAFE.list.splice(0, SAFE.list.indexOf(s)); refreshWalkMeshes(p); toast('Back on safe ground', 1500); }
+}
+function boxedIn() { const p = walker.pos; for (let k = 0; k < 12; k++) { const d = new THREE.Vector3(Math.sin(k * Math.PI / 6), 0, Math.cos(k * Math.PI / 6)); if (!blocked(p, d, .6, walkMeshes) && !(solidAt(p.x + d.x * .5, p.z + d.z * .5, p.y + .9))) return false; } return true; }
+function walkStep(dt, inp) { walkStep0(dt, inp); unstick(dt, Math.hypot(inp.x, inp.y)); }
+function walkStep0(dt, inp) {
   const mag = Math.hypot(inp.x, inp.y), sp = (input.keys.ShiftLeft || input.keys.ShiftRight) && mag > 0.05 ? 7.5 : walkSpeed(mag);
   walker.speed = sp; if (swimStep(dt, inp, mag)) return;
   if (CABIN) {   // inside an aircraft: along the free floor only

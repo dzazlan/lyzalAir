@@ -34,7 +34,7 @@ export async function make(ctx){
   T.k.split(5,(x,y,z)=>part(x,y,z)||(deep(x,y,z)?4:0)).forEach((k,i)=>{const o=put(A,k.mesh(M.solid),PC[i%4][0],PC[i%4][1],i%4?9000:30000,i%4?90:220,i%4?300:700);if(i===4)V.rooms=o});T.f.split(6,part6).forEach(k=>put(A,k.mesh(M.solid),600,0,600,q>1?20:0,36));
   const pane=ctx.std({vhead:'attribute vec4 aC;varying vec3 vT;',vtx:'vT=aC.rgb*aC.rgb;',fhead:'varying vec3 vT;',srf:'s.alb=vT*.5;s.rough=.05;s.spec=.06;alpha=.24+.5*pow(sat(1.-abs(dot(s.N,s.V))),4.);',transparent:true,double:true});
   put(A,T.g.mesh(pane),600,0,700);
-  const sign=ctx.tex('assets/velana/sign.webp',{srgb:false,repeat:false}),letter=lift(ctx.std({map:sign,cut:.4,uniforms:{uOn:U.uOn},fhead:'uniform float uOn;',srf:'s.alb=vec3(.82);s.rough=.6;s.emi=vec3(.9)*uOn;',offset:-2}),-2);put(A,T.s.mesh(letter),600,0,1000);
+  const sign=ctx.tex('assets/velana/sign.webp',{srgb:false,repeat:false}),letter=lift(ctx.std({map:sign,cut:.4,uniforms:{uOn:U.uOn},fhead:'uniform float uOn;',srf:'s.alb=vec3(.82);s.rough=.6;s.emi=vec3(.9)*uOn;',offset:-2}),-2);put(A,T.s.mesh(letter),600,0,1000);T.k=T.f=T.g=T.s=null;   // the building kits are done: 6 MB
   // ---------- ground, markings, airport buildings
   const gr=ground(data),gm=M.make({offset:-1,pool:true,srf:GROUND}),cm=M.make({offset:-2});put(O,gr.k.mesh(gm),200,-400,16000);put(O,gr.c.mesh(cm),-700,0,9000);put(O,gr.b.mesh(M.make({offset:-.5})),-1500,1300,16000);
   put(O,marks(data).mesh(M.make({offset:-3,srf:'s.alb*=.72+.5*texture(uNoise,vO.xz/23.).r;'})),200,-400,9000);

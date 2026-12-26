@@ -1,6 +1,6 @@
 // The seaplane terminal (Noovilu) from the inside: four floors round an open court, laid out after the airport's own map.
 // Coordinates are those of the map's world (see terminals.js); the outside of the building is drawn there already.
-import {C,rect} from './terminal-one.js?v=10.13.0';
+import {C,rect} from './terminal-one.js?v=10.15.0';
 export const SEA_LEVEL=[.46,5.52,9.82,14.12];
 const [G,A,B,D]=SEA_LEVEL,COURT=rect(587.3,613.6,67.5,94),SW=rect(577,579.7,105.6,112.7),SE=rect(621.3,624,105.6,112.7);
 export const SEA_OUT=[[558.1,38.1],[642.9,38.1],[642.9,121.9],[629.1,121.9],[629.1,113.1],[578.9,113.1],[578.9,121.9],[558.1,121.9]];

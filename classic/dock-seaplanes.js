@@ -1,6 +1,6 @@
 // The seaplanes tied up at the docks of the seaplane terminal: Kandu's own Twin Otter (by apo), drawn as instances of its two coarse shapes.
 // One picture set at half size for all of them, nothing is loaded before somebody comes near, and far away nothing is drawn.
-import {packedTexture,rawPicture,seaplaneFiles,decodePart,alongside,KANDU_PAINT} from './kandu-visuals.js?v=10.14.0';
+import {packedTexture,rawPicture,seaplaneFiles,decodePart,alongside,KANDU_PAINT} from './kandu-visuals.js?v=10.15.0';
 const NEAR=190,FAR=3600,REST=2.55;
 // white, band, stripe (linear colours). Most of them wear the paint of the flying one
 const OWN=[[.80,.805,.79],[.004,.079,.128],[.80,.145,.045]],hue=l=>l.map(h=>[16,8,0].map(s=>(((h>>s&255)/255+.055)/1.055)**2.4)),PAINT=[OWN,OWN,hue([0xe9e6da,0x12858a,0xf0b429]),hue([0xeceae6,0x7d1a2c,0xd9a441])];
@@ -18,7 +18,7 @@ export function dockSeaplanes({THREE:T,scene,berths,datum,blockMeshes,airportWal
  async function build(){
   const [meta,blob,a,b,liv]=await Promise.all([...seaplaneFiles(),
    packedTexture(T,'assets/plane/a_col1.webp',{max:512}),packedTexture(T,'assets/plane/b_col1.webp',{max:512}),rawPicture(T,'assets/plane/livery1.webp')]);
-  const buf=await blob.arrayBuffer();
+  let buf=await blob.arrayBuffer();
   const whole=(lod,mat)=>{const m=meta.mesh.find(m=>m.lod===lod&&m.mat===mat),P=[],N=[],U=[],I=[];
    meta.bones.forEach((n,k)=>{const q=decodePart(T,meta,buf,m,k);if(!q)return;const o=meta.piv?.[n]?.[0]||[0,0,0],s=P.length/3,A=q.attributes;for(let i=0;i<A.position.count;i++)P.push(A.position.getX(i)-o[0],A.position.getY(i)+o[1],A.position.getZ(i)-o[2]);N.push(...A.normal.array);U.push(...A.uv.array);for(const i of q.index.array)I.push(i+s);q.dispose();});
    const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(P,3));r.setAttribute('normal',new T.Float32BufferAttribute(N,3));r.setAttribute('uv',new T.Float32BufferAttribute(U,2));r.setIndex(I);return r;};
@@ -29,7 +29,7 @@ export function dockSeaplanes({THREE:T,scene,berths,datum,blockMeshes,airportWal
    diffuseColor.rgb*=kanduPaintAt(texture2D(kanduLivery,vMapUv),vAz,vA,vB,vC);`);};skin.customProgramCacheKey=()=>'dock-seaplane-1';
   parts=[2,3].map(l=>['skA','skB'].map(k=>{const q=whole(l,k);if(k==='skA')alongside(T,q);if(k==='skA')for(const n of ['pA','pB','pC'])q.setAttribute(n,new T.InstancedBufferAttribute(new Float32Array(list.length*3),3));
    const m=new T.InstancedMesh(q,k==='skA'?skin:floats,list.length);m.count=0;m.frustumCulled=false;m.castShadow=l===2;m.receiveShadow=true;g.add(m);return m;}));
-  state=2;
+  buf=null;state=2;
  }
  const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),v=new T.Vector3(),one=new T.Vector3(1,1,1);
  function update(cam,time,wave=.2){

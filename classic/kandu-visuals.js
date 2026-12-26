@@ -3,11 +3,13 @@
 import {file} from '../pack.js';
 import {slim} from '../lean.js';
 const BASE=new URL('../',import.meta.url).href, textures=new Map();
+// the seaplane's three pictures lie beside its shape; the pack they came in holds a whole other plane (4.7 MB)
+const asset=path=>{const m=/^assets\/plane\/(\w+)\.webp$/.exec(path);return m?fetch(new URL('classic/models/seaplane-'+m[1]+'.webp',BASE)).then(r=>{if(!r.ok)throw Error('Picture '+m[1]);return r.blob();}):file(path,BASE);};
 export function packedTexture(T,path,{repeat=false,color=true,max=512}={}){
  const key=path+':'+repeat+':'+color+':'+max;
  if(textures.has(key))return textures.get(key);
  const result=(async()=>{
-  const blob=await file(path,BASE);if(!blob)throw Error('Missing packed visual asset: '+path);
+  const blob=await asset(path);if(!blob)throw Error('Missing packed visual asset: '+path);
   const url=URL.createObjectURL(blob);
   try{
     const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url;});
@@ -23,7 +25,7 @@ export function packedTexture(T,path,{repeat=false,color=true,max=512}={}){
 /** a picture whose alpha holds data: it goes to the graphics card as it is. By way of a canvas, colours under a clear alpha would be lost */
 export function rawPicture(T,path){
  if(textures.has(path))return textures.get(path);
- const result=(async()=>{const blob=await file(path,BASE);if(!blob)throw Error('Missing packed visual asset: '+path);const url=URL.createObjectURL(blob);
+ const result=(async()=>{const blob=await asset(path);if(!blob)throw Error('Missing packed visual asset: '+path);const url=URL.createObjectURL(blob);
   try{const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url;});const t=new T.Texture(img);t.anisotropy=2;t.needsUpdate=true;return slim(t);}finally{URL.revokeObjectURL(url);}})();
  textures.set(path,result);result.catch(()=>textures.delete(path));return result;
 }

@@ -148,3 +148,13 @@ The original Kandu credits remain in `data/credits.json`.
 - The Kandu seaplane is the only seaplane: it flies the water mission, and 30 more of them are tied up at the docks (`classic/dock-seaplanes.js`: instances of its two coarse shapes, solid, loaded when somebody comes near).
 - Both have the shape of the real DHC-6, measured against recordings of one (`tools/kandu_airframe.py`): a body 1.96 m wide, a higher and blunter nose, a low and broad windscreen (90% of the body's width) with slim posts, a swept fin, two small fins on the tailplane, slab floats and upright struts. `tools/build-seaplane.py` writes the seaplane to `classic/models/seaplane.bin`.
 - The Kandu seaplane wears its real paint again. Its paint picture keeps data under a clear alpha, which a canvas throws away: `rawPicture` in `classic/kandu-visuals.js` hands it to the graphics card untouched.
+
+## 10.15.0
+
+- The map screen no longer makes the same tiles over and over (`ui-map.js`): tiles are made as large as they are shown, two at a time, within a budget. Memory while zooming fell from about 365 to 197 MB.
+- The old airport model and its hidden floors are gone. At Velana the ground is what is drawn (`velanaGround` in `index.html`); it was wrong in about a tenth of the places on land.
+- The gangways between the quay and the docks can be seen and walked on (they were drawn from below only), and three of them reach a dock now (`velana-dock.js`).
+- Railings where one could walk off a floor: over the check-in hall of Terminal 1 and at the lounge of Terminal 2.
+- Nobody stays stuck: after 3 seconds of pushing without a way out, or after falling out of the world, one is back on the last safe place (`unstick`).
+- 39 MB less while playing, 5 MB less to load: the seaplane's pictures no longer come with a whole second plane, building kits are let go.
+- The offline copy leaves out old previews and the old Kandu page.

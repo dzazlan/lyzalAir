@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v10.18.0</title>
+<title>Lyzal Air Flight Sim · v10.19.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <img id="startArt" src="start-funadhoo.webp?v=10.16.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="launch-shell">
     <header class="launch-top">
-      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.18.0</span></span></span></div>
+      <div class="launch-brand"><span class="brand-mark" aria-hidden="true">✈</span><span>Lyzal Air<span class="brand-sub">MALDIVES FLIGHT SIM <span id="buildVersion" style="display:inline-block;margin-left:.4em;color:#25555c;font-size:12px;font-weight:800">v10.19.0</span></span></span></div>
       <div class="launch-tools"><button class="utility" id="homeSettings">Settings</button><button class="utility" id="offlineBtn">Download for offline</button><button class="utility" data-update>Check for update</button><a href="../lite.html" style="font:600 12px system-ui;color:#25555c">Lighter version</a></div>
     </header>
     <div class="launch-scroll">
@@ -323,6 +323,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <div class="sws">
         <button id="optAIPlanes" aria-pressed="true"><span><b>Other planes</b></span></button>
         <button id="optBoats" aria-pressed="true"><span><b>Boats</b></span></button>
+        <button id="optSea" aria-pressed="true"><span><b>Sea animals</b><small>A few rays and sharks in the lagoons</small></span></button>
         <button id="optShadows" aria-pressed="true"><span><b>Shadows</b></span></button>
       </div>
     </section>
@@ -537,7 +538,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v10.18.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v10.19.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2869,7 +2870,7 @@ function renderMenu() {
   const sel = $('soundSel'), id = ac ? ac.id : chosen; sel.innerHTML = Object.entries(ENGINE_PRESETS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   sel.value = soundFor(id);
   document.querySelectorAll('#gfxChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.gfx === gfxLevel));
-  $('optAIPlanes').setAttribute('aria-pressed', aiPlanes); $('optBoats').setAttribute('aria-pressed', aiBoats);
+  $('optAIPlanes').setAttribute('aria-pressed', aiPlanes); $('optBoats').setAttribute('aria-pressed', aiBoats); $('optSea').setAttribute('aria-pressed', window.LZ_SEALIFE);
   document.querySelectorAll('#trafChips button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.traf === trafLevel));
   if (fx) { const e = fx.env, hh = Math.floor(e.hour), mm = Math.round((e.hour - hh) * 60) % 60;
     $('todSlider').value = e.hour; $('todLbl').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
@@ -2917,6 +2918,7 @@ function applyGfx(usePresetShadows=false) {
 $('gfxChips').onclick = e => { const b = e.target.closest('[data-gfx]'); if (!b) return; gfxLevel = b.dataset.gfx; AR.reset(); reducedEffects=false; store.set('gfx', gfxLevel); store.set('shadows', TOUCH?true:GFX[gfxLevel].shadows); applyGfx(true); renderMenu(); toast('Graphics: ' + b.textContent, 1000); };
 $('trafChips').onclick = e => { const b = e.target.closest('[data-traf]'); if (!b) return; trafLevel = +b.dataset.traf; store.set('traffic', trafLevel); applyGfx(); renderMenu(); };
 $('optAIPlanes').onclick = () => { aiPlanes = !aiPlanes; store.set('aiPlanes', aiPlanes); applyGfx(); renderMenu(); toast(aiPlanes ? 'AI planes on' : 'AI planes off', 1000); };
+window.LZ_SEALIFE = store.get('seaLife', true); $('optSea').onclick = () => { window.LZ_SEALIFE = !window.LZ_SEALIFE; store.set('seaLife', window.LZ_SEALIFE); renderMenu(); };
 $('optBoats').onclick = () => { aiBoats = !aiBoats; store.set('aiBoats', aiBoats); applyGfx(); renderMenu(); toast(aiBoats ? 'Boats on' : 'Boats off', 1000); };
 $('scnChips').onclick = e => { const b = e.target.closest('[data-scn]'); if (b) { $('menu').hidden = true; sceneryView(b.dataset.scn); toast('Scenery test: ' + b.textContent, 1200); } };
 { // live numbers: frames per second, draw calls, triangles, plants on screen

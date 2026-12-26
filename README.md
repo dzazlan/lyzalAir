@@ -172,6 +172,12 @@ The original Kandu credits remain in `data/credits.json`.
 - Walking: the walker has a width (`BODY`, `keepOff`, `moveBody` in `index.html`) and no step crosses a wall from either side; STEP BACK button and quicker way out when stuck.
 - The jet bridge at rest stands beside the nose instead of across it.
 
+## 10.19.0
+
+- **Sea animals.** Up to three eagle rays (1.2 to 3 m wide) and four blacktip sharks (1.1 to 2.3 m long) swim in the shallow lagoons near you, each a different size. They turn away from beaches and deep water and flee when you swim close.
+- They cost about 3 MB of memory, load only when a lagoon is near, and can be switched off: Settings, Graphics and traffic, Sea animals.
+- The shark model is licensed for non-commercial use only. Take it out before the game is ever sold.
+
 ## 10.18.0
 
 - Landing guide: a small dial under the little map with one short line (`classic/landing-help.js`, `classic/flight-v81.css`); at the left edge where the buttons leave no room.

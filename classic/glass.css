@@ -217,3 +217,25 @@ body.glass #ap .gFold{font-size:max(12px,calc(15*var(--u)));width:auto;height:ma
 /* the two hands changed over: the stick with its trim left, power with rudder, brakes, wheels and flaps right. Each group keeps its own order */
 body.glass.stick-left{--pl:calc(100vw - var(--sr) - 284*var(--u) - var(--lx));--kr:calc(100vw - var(--sl) - 284*var(--u))}
 /* the stick at the outer edge, the trim just inside it */body.glass.stick-left[data-play-mode=fly] #rudder:not([hidden]) ~ #stick{right:calc(var(--kr) + 72*var(--u))}body.glass.stick-left #gTrim{right:var(--kr)}body.glass.stick-left #flightStickZone{right:auto;left:0}body.glass.stick-left #gParts,body.glass.stick-left #gDrawer{left:calc(50% - var(--lx)*.6)}
+/* ---------- flying, compact: small round buttons close together at the outer edges, so that the middle stays free. The box around each stays big enough for a thumb */
+body.glass{--cx:0px}body.glass.stick-left{--cx:calc(50*var(--u));--kr:calc(100vw - var(--sl) - 262*var(--u))}
+body.glass[data-play-mode=fly] #btns button{width:calc(66*var(--u));height:calc(74*var(--u));padding:calc(57*var(--u)) 0 0;font-size:max(10.5px,calc(12.500*var(--u)))}
+body.glass[data-play-mode=fly] #btns button::before,body.glass[data-play-mode=fly] #btns button::after{width:calc(54*var(--u));height:calc(54*var(--u));margin-left:calc(-27*var(--u))}
+body.glass[data-play-mode=fly] #btns :is(#bBrake,#bRev,#gPark){left:calc(var(--pl) + var(--cx) - 6*var(--u))}
+body.glass[data-play-mode=fly] #btns #bRev{bottom:calc(var(--rb) + 77*var(--u))}body.glass[data-play-mode=fly] #btns #gPark{bottom:calc(var(--rb) + 154*var(--u))}
+body.glass[data-play-mode=fly] #thr{left:calc(var(--pl) + var(--cx) + 72*var(--u));height:calc(250*var(--u))}
+#gLevers>div{left:calc(var(--pl) + var(--cx) + 67*var(--u) + var(--k)*41*var(--u));height:calc(250*var(--u))}#gLevers[data-n="4"]>div{left:calc(var(--pl) + var(--cx) + 66*var(--u) + var(--k)*33*var(--u))}
+body.glass[data-play-mode=fly] #btns :is(#bGear,#bTilt,#bWinch){left:calc(var(--pl) + var(--cx) + 163*var(--u) + var(--lx))}
+body.glass[data-play-mode=fly] #btns #bGear{bottom:calc(var(--rb) + 164*var(--u))}body.glass[data-play-mode=fly] #btns #bTilt{bottom:calc(var(--rb) + 77*var(--u))}
+#gFlaps{left:calc(var(--pl) + var(--cx) + 175*var(--u) + var(--lx));width:calc(42*var(--u));height:calc(132*var(--u));border-radius:calc(21*var(--u))}
+#gFlaps span{font-size:calc(16*var(--u));line-height:calc(30*var(--u))}#gFlaps span:nth-child(2){top:calc(33.500*var(--u))}#gFlaps span:nth-child(3){top:calc(67*var(--u))}#gFlaps span:nth-child(4){top:calc(100.500*var(--u))}
+#gFlaps u{left:calc(-5*var(--u));right:calc(-5*var(--u));height:calc(30*var(--u));font-size:calc(17*var(--u));line-height:calc(30*var(--u));top:calc(var(--v,0)*(100% - 30*var(--u)))}
+#gFlaps b,#gTrim b{font-size:max(10.5px,calc(12.500*var(--u)));bottom:calc(-18*var(--u))}
+#gTrim{right:calc(var(--kr) + 226*var(--u));width:calc(34*var(--u));height:calc(134*var(--u));border-radius:calc(17*var(--u))}#gTrim u{left:calc(-4*var(--u));right:calc(-4*var(--u));height:calc(22*var(--u));top:calc(var(--v,.5)*(100% - 22*var(--u)))}#gTrim i{font-size:calc(11*var(--u))}#gTrim i:first-child{top:calc(8*var(--u))}#gTrim i:nth-child(2){bottom:calc(8*var(--u))}
+#gFlaps::before,#gTrim::before{content:"";position:absolute;inset:calc(-6*var(--u)) calc(-9*var(--u))}
+#gHide{right:calc(var(--kr) + 220*var(--u));bottom:calc(var(--sb) + 172*var(--u));min-height:max(24px,calc(26*var(--u)));padding:0 calc(9*var(--u));font-size:max(10px,calc(11.500*var(--u)));white-space:nowrap}#gHide::before{content:"";position:absolute;inset:-9px}
+body.glass[data-play-mode=fly] #btns :is(#bAP,#bCam,#bWalk,#bFuel){bottom:calc(var(--sb) + 246*var(--u))}
+body.glass[data-play-mode=fly] #btns #bAP{right:calc(var(--kr) - 6*var(--u))}body.glass[data-play-mode=fly] #btns #bCam{right:calc(var(--kr) + 62*var(--u))}body.glass[data-play-mode=fly] #btns #bWalk{right:calc(var(--kr) + 130*var(--u))}body.glass[data-play-mode=fly] #btns #bFuel{right:calc(var(--kr) + 198*var(--u))}
+body.glass.stick-left[data-play-mode=fly] #rudder:not([hidden]) ~ #stick{right:calc(var(--kr) + 50*var(--u))}body.glass.stick-left #gTrim{right:calc(var(--kr) + 2*var(--u))}body.glass.stick-left #gHide{right:calc(var(--kr) - 6*var(--u))}
+body.glass.stick-left[data-play-mode=fly] #btns #bWalk{right:calc(var(--kr) + 202*var(--u))}body.glass.stick-left[data-play-mode=fly] #btns #bCam{right:calc(var(--kr) + 134*var(--u))}body.glass.stick-left[data-play-mode=fly] #btns #bAP{right:calc(var(--kr) + 66*var(--u))}body.glass.stick-left[data-play-mode=fly] #btns #bFuel{right:calc(var(--kr) - 2*var(--u))}
+body.glass.easy[data-play-mode=fly] #btns #bBrake{bottom:calc(var(--rb) + 77*var(--u))}

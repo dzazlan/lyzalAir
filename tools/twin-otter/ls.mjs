@@ -1,4 +1,0 @@
-import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import draco from 'draco3dgltf';import {getBounds} from '@gltf-transform/functions';
-export const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'draco3d.decoder':await draco.createDecoderModule(),'draco3d.encoder':await draco.createEncoderModule()});
-if(process.argv[2]){const d=await io.read(process.argv[2]);const r=d.getRoot();for(const n of r.listNodes()){const b=getBounds(n),f=a=>a.map(x=>+x.toFixed(2)).join(',');console.log(n.getName().padEnd(24),n.getParentNode()?.getName()||'-',f(n.getTranslation()),'|',f(b.min),f(b.max),n.getMesh()?.listPrimitives().map(p=>p.getMaterial()?.getName()+':'+(p.getIndices()?.getCount()/3|0)).join(' ')||'')}
-for(const a of r.listAnimations())console.log(a.getName(),a.listChannels().map(c=>c.getTargetNode()?.getName()+'.'+c.getTargetPath()).join())}

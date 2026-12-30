@@ -59,7 +59,7 @@ const ENGINE_TRIM = { 'a320': 0.501, 'a330': 0.447, 'atr': 0.302, 'dash8': 0.305
 const AIRCRAFT_SOUND={
  'A320':'a320-cfm56','A321':'a320-cfm56','Legacy650':'legacy-ae3007','B737-10':'b737-leap1b','A330-200':'a330-trent700','A350-1000':'a350-trentxwb','ATR42-600':'atr42-pw127','ATR72-600':'atr72-pw127',
  'Dash8-200':'dash200-pw123','Dash8-300':'dash300-pw123','Dash8-Amb':'dashamb-pw123',
- 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','Floatplane':'twinotter-pt6','A400M':'a400m-tp400','Tiltrotor':'tilt-ae1107','Do228-MPA':'do228-tpe331'
+ 'KingAir350':'king350-pt6','TwinOtter':'twinotter-pt6','A400M':'a400m-tp400','Tiltrotor':'tilt-ae1107','Do228-MPA':'do228-tpe331'
 };
 const REAL_ENGINE_SPECS={
  'a320-cfm56':{base:'a320',name:'A320 · CFM56-5B',engines:2,blades:36,rpm:[1100,5000],fan:true,roll:1.75,scale:1},

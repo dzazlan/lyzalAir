@@ -160,12 +160,6 @@ export function initFX(ctx) {
       const c = cells.get(key) || { s: v3(), n: 0 }; c.s.add(tmp); c.n++; cells.set(key, c); }
     for (const c of cells.values()) airportLights.push({ p: c.s.divideScalar(c.n).setY(c.s.y + 0.15), c: col, s: /Approach/.test(nm) ? 1.6 : 1.1 });
   });
-  // Velana's long runway: edge, middle line, both ends and the approach, as at the islands but closer together
-  if (airportLights.length < 60) { const [ax, ay] = LAYOUT.runways[0].thr36, [bx, by] = LAYOUT.runways[0].thr18, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, put = (s, o, c, size) => airportLights.push({ p: B2T(ax + ux * s + uy * o, ay + uy * s - ux * o, 0.6), c, s: size });
-    for (let s = -270; s <= L + 90; s += 60) for (const o of [-31, 31]) put(s, o, WHITE, 1.2);
-    for (let s = 30; s < L; s += 30) put(s, 0, WHITE, 0.55);
-    for (let o = -28; o <= 28; o += 4) { put(-3, o, GREEN, 1.2); put(L + 3, o, GREEN, 1.2); }
-    for (let k = 1; k <= 7; k++) for (const o of [-2, 0, 2]) { put(-k * 30, o, WHITE, 1.4); put(L + k * 30, o, WHITE, 1.4); } }
   // island airports: edge, threshold, end and apron lights generated from each runway
   const FL = (Array.isArray(ctx.FND) ? ctx.FND : [ctx.FND]).filter(Boolean);
   const aptWorld = (F, x, y, z = 0.25) => B2T(F.origin_X + x, F.origin_Y + y, z);

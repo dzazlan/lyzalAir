@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from './lib/three.module.min.js';
 import {computeBoundsTree,acceleratedRaycast} from './lib/bvh/index.module.js';
 import {AIRFRAME_REFERENCES,addAirframeDetail} from './airframe-detail.js';
-import {prepareAirframe,meshComponent,breakAway} from './aircraft-preview-damage.js';
+import {prepareAirframe,meshComponent,breakAway} from './damage.js';
 import {buildTerminal} from './terminal.js';
 import {createWreck,stepWreck,impulseAt} from './wreck.js';
 T.BufferGeometry.prototype.computeBoundsTree=computeBoundsTree;T.Mesh.prototype.raycast=acceleratedRaycast;

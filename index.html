@@ -4,80 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v11.0.0</title>
+<title>Lyzal Air Flight Sim · v11.1.0</title>
 <base href="./classic/">
-<!-- Lyzal Air main release; aircraft, weather, fleet, cabin and world share one runtime. -->
+<!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
 <!-- modules, written by tools/stamp-cache.mjs -->
 <link rel="modulepreload" href="../lib/three.module.js">
 <link rel="modulepreload" href="../lib/three.core.js">
 <link rel="modulepreload" href="aircraft-preview-flight-upgrade.js?v=10.0.1-preview">
-<link rel="modulepreload" href="aircraft-preview-fx.js?v=11.0.0">
+<link rel="modulepreload" href="aircraft-preview-fx.js?v=10.0.1-preview">
 <link rel="modulepreload" href="plane-lights.js">
-<link rel="modulepreload" href="visuals.js?v=11.0.0">
+<link rel="modulepreload" href="visuals.js?v=10.29.0">
 <link rel="modulepreload" href="TextureFactory.js?v=5.1.0">
 <link rel="modulepreload" href="../lean.js">
-<link rel="modulepreload" href="scenery-v51.js?v=11.0.0">
-<link rel="modulepreload" href="paint.js?v=11.0.0">
-<link rel="modulepreload" href="traffic.js?v=11.0.0">
+<link rel="modulepreload" href="scenery-v51.js?v=10.29.0">
+<link rel="modulepreload" href="kandu-visuals.js?v=10.29.0">
+<link rel="modulepreload" href="../pack.js">
+<link rel="modulepreload" href="paint.js?v=11.1.0">
+<link rel="modulepreload" href="traffic.js?v=10.5.0">
 <link rel="modulepreload" href="airport-gates.js">
 <link rel="modulepreload" href="photo-livery.js?v=6.1.0">
 <link rel="modulepreload" href="livery-geometry.js?v=6.2.0">
 <link rel="modulepreload" href="fleet-custom.js?v=10.25.0">
 <link rel="modulepreload" href="livery-copy.js?v=10.24.0">
+<link rel="modulepreload" href="islands.js?v=10.29.0">
+<link rel="modulepreload" href="lib/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="weather-preview-state.js?v=10.1.0">
-<link rel="modulepreload" href="weather-preview-map.js?v=11.0.0">
+<link rel="modulepreload" href="weather-preview-map.js?v=10.21.0">
 <link rel="modulepreload" href="steady.js?v=9.9.0">
 <link rel="modulepreload" href="loading.js?v=9.9.0">
-<link rel="modulepreload" href="drive-world.js?v=11.0.0">
+<link rel="modulepreload" href="drive-world.js?v=10.20.0">
 <link rel="modulepreload" href="aircraft-preview-steering.js?v=10.0.3">
 <link rel="modulepreload" href="aircraft-preview-cabin.js?v=10.0.3">
 <link rel="modulepreload" href="cabin-walk.js?v=10.25.0">
-<link rel="modulepreload" href="own-render.js?v=11.0.0">
-<link rel="modulepreload" href="../own/world.js">
-<link rel="modulepreload" href="../own/reef.js">
-<link rel="modulepreload" href="../own/shaders.js">
-<link rel="modulepreload" href="../own/sky.js">
-<link rel="modulepreload" href="../own/trees.js">
-<link rel="modulepreload" href="../own/rocks.js">
-<link rel="modulepreload" href="../own/solids.js">
-<link rel="modulepreload" href="../own/boats.js">
-<link rel="modulepreload" href="../own/chop.js">
-<link rel="modulepreload" href="../own/clouds.js">
-<link rel="modulepreload" href="../own/breaker.js">
-<link rel="modulepreload" href="../own/town.js">
-<link rel="modulepreload" href="../own/cells.js">
-<link rel="modulepreload" href="../own/places.js">
-<link rel="modulepreload" href="../own/looks.js">
-<link rel="modulepreload" href="../own/lamps.js">
-<link rel="modulepreload" href="../own/city.js">
-<link rel="modulepreload" href="../own/bridges.js">
-<link rel="modulepreload" href="../own/wind.js">
-<link rel="modulepreload" href="../own/grass.js">
-<link rel="modulepreload" href="../own/rain.js">
-<link rel="modulepreload" href="../own/stage.js">
-<link rel="modulepreload" href="../kitesurfers.js">
-<link rel="modulepreload" href="geography.js?v=11.0.0">
-<link rel="modulepreload" href="island-missions.js?v=11.0.0">
-<link rel="modulepreload" href="aircraft-preview-traffic.js?v=11.0.0">
+<link rel="modulepreload" href="kandu-weather-preview-render.js?v=11.1.0">
+<link rel="modulepreload" href="../weather-preview-puddles.js?v=10.1.1">
+<link rel="modulepreload" href="../kandu-weather-preview-core.js?v=11.1.0">
+<link rel="modulepreload" href="../glsl/common.js">
+<link rel="modulepreload" href="../glsl/chart.js">
+<link rel="modulepreload" href="../glsl/sky.js">
+<link rel="modulepreload" href="../glsl/light.js">
+<link rel="modulepreload" href="../chart.js">
+<link rel="modulepreload" href="../kandu-colour-preview-post.js?v=11.1.0">
+<link rel="modulepreload" href="kandu-geography.js?v=9.9.0">
+<link rel="modulepreload" href="../ui-map.js">
+<link rel="modulepreload" href="../ui-tone.js">
+<link rel="modulepreload" href="kandu-light.js?v=9.9.0">
+<link rel="modulepreload" href="kandu-missions.js?v=10.30.0">
+<link rel="modulepreload" href="aircraft-preview-traffic.js?v=10.5.0">
 <link rel="modulepreload" href="international-jets.js?v=6.4.0">
-<link rel="modulepreload" href="lib/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vegetation.js?v=5.4.0">
 <link rel="modulepreload" href="belly.js?v=5.3.0">
-<link rel="modulepreload" href="ocean-v52.js?v=11.0.0">
+<link rel="modulepreload" href="ocean-v52.js?v=9.1.1">
 <link rel="modulepreload" href="highland.js?v=6.4.0">
 <link rel="modulepreload" href="impact-trails.js?v=6.3.0">
 <link rel="modulepreload" href="flight-replay.js?v=6.3.0">
 <link rel="modulepreload" href="shore-surf.js?v=8.0.0">
-<link rel="modulepreload" href="ground-roll.js?v=11.0.0">
+<link rel="modulepreload" href="ground-roll.js?v=10.24.0">
 <link rel="modulepreload" href="water.js">
-<link rel="modulepreload" href="hangar.js?v=11.0.0">
-<link rel="modulepreload" href="fleet.js?v=11.0.0">
+<link rel="modulepreload" href="hangar.js?v=10.21.0">
+<link rel="modulepreload" href="fleet.js?v=10.27.0">
 <link rel="modulepreload" href="airframe-shape.js?v=10.17.0">
 <link rel="modulepreload" href="aircraft-preview-damage.js?v=10.0.1-preview">
-<link rel="modulepreload" href="handling.js?v=11.0.0">
+<link rel="modulepreload" href="handling.js?v=11.1.0">
 <link rel="modulepreload" href="flight.js">
 <link rel="modulepreload" href="autoland.js">
 <link rel="modulepreload" href="boats.js">
+<link rel="modulepreload" href="../isles-geo.js">
+<link rel="modulepreload" href="../isles-data.js">
 <link rel="modulepreload" href="vehicle-audio.js?v=10.28.0">
 <link rel="modulepreload" href="vehicle-samples.js?v=10.28.0">
 <link rel="modulepreload" href="call-crew.js?v=10.24.0">
@@ -89,7 +83,7 @@
 <link rel="modulepreload" href="winch.js?v=10.8.0">
 <link rel="modulepreload" href="flight-sounds.js?v=10.9.0">
 <link rel="modulepreload" href="fuel.js?v=10.4.0">
-<link rel="modulepreload" href="extra-paint.js?v=11.0.0">
+<link rel="modulepreload" href="extra-paint.js?v=11.1.0">
 <link rel="modulepreload" href="landing-help.js?v=10.18.0">
 <link rel="modulepreload" href="crash-card.js?v=8.1.0">
 <link rel="modulepreload" href="airframe-detail.js?v=10.17.0">
@@ -98,7 +92,7 @@
 <link rel="modulepreload" href="terminals.js?v=10.24.0">
 <link rel="modulepreload" href="terminal-sea.js?v=10.13.0">
 <link rel="modulepreload" href="terminal-dom.js?v=10.15.0">
-<link rel="modulepreload" href="dock-seaplanes.js?v=11.0.0">
+<link rel="modulepreload" href="dock-seaplanes.js?v=10.15.0">
 <link rel="modulepreload" href="wreck.js?v=8.0.0">
 <link rel="modulepreload" href="cinematic.js?v=6.2.0">
 <link rel="modulepreload" href="stability.js?v=5.5.0">
@@ -106,7 +100,38 @@
 <link rel="modulepreload" href="lib/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="lib/jsm/loaders/DRACOLoader.js">
 <link rel="modulepreload" href="lib/bvh/index.module.js">
+<link rel="modulepreload" href="../sky.js">
+<link rel="modulepreload" href="../assets/sky/clouds.glsl.js">
+<link rel="modulepreload" href="../glsl/puffs.js">
+<link rel="modulepreload" href="../assets/sky/weather.js">
+<link rel="modulepreload" href="../sea.js">
+<link rel="modulepreload" href="../sea-glsl.js">
+<link rel="modulepreload" href="../sea-wake.js">
+<link rel="modulepreload" href="../isles.js">
+<link rel="modulepreload" href="../isles-plants.js">
+<link rel="modulepreload" href="../isles-build.js">
+<link rel="modulepreload" href="../isles-boats.js">
+<link rel="modulepreload" href="../isles-villa.js">
+<link rel="modulepreload" href="../isles-folk.js">
+<link rel="modulepreload" href="../folk.js">
+<link rel="modulepreload" href="../isles-dock.js">
+<link rel="modulepreload" href="../isles-life.js">
+<link rel="modulepreload" href="../sea-creatures.js">
+<link rel="modulepreload" href="../kitesurfers.js">
+<link rel="modulepreload" href="../kandu-preview-velana.js">
+<link rel="modulepreload" href="../velana-kit.js">
+<link rel="modulepreload" href="../velana-dock.js">
+<link rel="modulepreload" href="../velana-air.js">
+<link rel="modulepreload" href="../velana-city.js">
+<link rel="modulepreload" href="../velana-marks.js">
+<link rel="modulepreload" href="../velana-canal.js">
+<link rel="modulepreload" href="../velana-male.js">
+<link rel="modulepreload" href="../velana-life.js">
+<link rel="modulepreload" href="../fly-obst.js">
 <!-- /modules -->
+<script>/* the scenery of the first picture is asked for as soon as the scripts are in, before they have run. pack.js takes these answers, and does not wait if it comes first */
+window.__early=(()=>{const m=new Map();let go,n=0;const on=new Promise(r=>go=r);m.go=go;const links=document.querySelectorAll('link[rel=modulepreload]');for(const l of links)l.onload=l.onerror=()=>{if(++n===links.length)go();};
+for(const f of ['packs.json','assets/sky/blue.bin','assets/folk.bin','data/velana.bin','p/base.png','p/velana.png',...['m','r'].flatMap(k=>['-1_-1','-1_0','0_-1','0_0'].map(q=>'p/'+k+q+'.png'))]){const u=new URL('../'+f,document.baseURI).href;m.set(u,on.then(()=>fetch(u)).then(r=>r.ok?r:null).catch(()=>null));}return m;})();</script>
 <link rel="apple-touch-icon" href="../lyzal/icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lyzal Air">
@@ -295,9 +320,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <span id="apMode">Holding</span>
 </div>
 <div class="sheet" id="start">
-  <img id="startArt" src="menu-picture.webp?v=11.0.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
+  <img id="startArt" src="menu-picture.webp?v=11.1.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="hm" id="launchHome">
-    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v11.0.0</span></p></div>
+    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v11.1.0</span></p></div>
     <div class="hm-tools"><button id="offlineBtn">Download for offline</button><button id="wallHome">Menu picture</button><button id="homeSettings">Settings</button></div>
     <div class="hm-main">
       <button id="resumeHome" hidden>Continue flying</button>
@@ -443,10 +468,8 @@ document.addEventListener('DOMContentLoaded',function(){
     </section>
     <section class="pm-sec" data-page="game" hidden>
       <h2>Game version</h2>
-      <div class="row"><button class="utility" data-update>Check for update</button><button class="utility" id="offlineRemove" hidden>Remove offline copy</button><button class="utility" id="wallPick">Menu picture: choose your own</button><button class="utility" id="wallBack" hidden>Use the game's picture</button><input type="file" id="wallFile" accept="image/*" hidden><button class="utility" id="lightMode">Lighter graphics for old tablets</button></div><p class="update-status" data-update-status role="status"></p>
+      <div class="row"><button class="utility" data-update>Check for update</button><button class="utility" id="offlineRemove" hidden>Remove offline copy</button><button class="utility" id="wallPick">Menu picture: choose your own</button><button class="utility" id="wallBack" hidden>Use the game's picture</button><input type="file" id="wallFile" accept="image/*" hidden><a class="utility" href="../lite.html">Lighter version for old tablets</a></div><p class="update-status" data-update-status role="status"></p>
       <div id="phaseDebug" hidden><h2>Flight debug</h2><div class="row"><label>Speed (kt) <input id="debugSpeed" type="number" min="30" max="600" value="130"></label><label>Height AGL (ft) <input id="debugHeight" type="number" min="30" max="30000" value="2000"></label><button class="utility" id="debugPose">Set flight state</button></div><div class="row"><select id="debugPart"><option value="wingL">Left wing</option><option value="wingR">Right wing</option><option value="engineL">Left engine</option><option value="engineR">Right engine</option><option value="gear">Gear</option><option value="tail">Tail</option></select><button class="utility" id="debugBreak">Break selected part</button></div></div>
-      <p>Map data © OpenStreetMap contributors. Contains modified Copernicus Sentinel data.</p>
-      <details id="credits"><summary>Credits: who made what</summary><div></div></details>
       <details><summary>Test tools</summary>
       <div class="chips" id="scnChips"><button data-scn="ground">Ground</button><button data-scn="low">Low</button><button data-scn="medium">Medium</button><button data-scn="high">High</button><button data-scn="cockpit">Cockpit</button><button data-scn="external">Outside</button><button data-scn="airport">Airport</button><button id="scnStats">Performance monitor</button></div></details>
     </section>
@@ -468,7 +491,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script src="offline.js?v=9.9.0"></script>
 <script src="menu-update.js?v=9.9.0"></script>
 <script src="engine-samples.js?v=10.30.0"></script>
-<script src="engine_audio.js?v=11.0.0"></script>
+<script src="engine_audio.js?v=10.27.0"></script>
 <script>
 // Shows start-up problems on screen instead of a frozen start menu (helps on older iPads).
 (function () {
@@ -488,44 +511,47 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 </style>
 <link rel="stylesheet" href="menus.css?v=10.30.0">
 <link rel="stylesheet" href="glass.css?v=10.30.0">
-<link rel="stylesheet" href="menus-glass.css?v=11.0.0">
+<link rel="stylesheet" href="menus-glass.css?v=11.1.0">
 <div id="replayPanel" hidden><div id="replayControls"><div class="row"><strong class="ttl">Flight replay</strong><span id="replayTime">0:00</span><button id="replayExit">Back to the game</button></div>
 <input type="range" id="replaySeek" min="0" max="1" step=".05" value="0" aria-label="Replay timeline">
 <div class="row"><button class="go" id="replayPlay">Pause</button><select id="replaySpeed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCam" aria-label="Replay camera"><option value="chase">From behind</option><option value="side">From the side</option><option value="tower">From the ground</option></select></div></div></div>
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
 import { UPGRADE,createFire,stepFire,extinguish,igniteCrash,enginePower,fireLiftLoss,impactCategory,makeAirframeLOD,applyAirframeLOD } from './aircraft-preview-flight-upgrade.js?v=10.0.1-preview';
-import { initFX } from './aircraft-preview-fx.js?v=11.0.0';
-import { applySurfaces } from './visuals.js?v=11.0.0';
-import { initPaint } from './paint.js?v=11.0.0';
+import { initFX } from './aircraft-preview-fx.js?v=10.0.1-preview';
+import { applySurfaces } from './visuals.js?v=10.29.0';
+import { initPaint } from './paint.js?v=11.1.0';
 import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,standFits,fleetSpec,fleetLabel } from './fleet-custom.js?v=10.25.0';
+import { buildAtolls } from './islands.js?v=10.29.0';
 import { WEATHER,createWeather,stepWeather,weatherGrip,fleetTracker,makeSnow,makeRainAudio } from './weather-preview-state.js?v=10.1.0';
-import { initMap } from './weather-preview-map.js?v=11.0.0';
+import { initMap } from './weather-preview-map.js?v=10.21.0';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
-import { createDriver } from './drive-world.js?v=11.0.0';
+import { createDriver } from './drive-world.js?v=10.20.0';
 import { steerInput, steerLock } from './aircraft-preview-steering.js?v=10.0.3';
 import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?v=10.0.3';
 import { createCabinWalk } from './cabin-walk.js?v=10.25.0';
-import { createRealm } from './own-render.js?v=11.0.0';
-import { initMissions } from './island-missions.js?v=11.0.0';
-import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=11.0.0';
+import { createKanduRenderer } from './kandu-weather-preview-render.js?v=11.1.0';
+import { initMissions } from './kandu-missions.js?v=10.30.0';
+import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.5.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
-import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=11.0.0';
+import { initVegetation } from './vegetation.js?v=5.4.0';
+import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=10.29.0';
 import { contactProfile, skidStep, propStrikes } from './belly.js?v=5.3.0';
-import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=11.0.0';
+import { createOceanFactory,oceanGrid } from './ocean-v52.js?v=9.1.1';
+import {loadKanduSeaplane,loadSurfaceTextures} from './kandu-visuals.js?v=10.29.0';
 import {HIGHLAND,buildHighland} from './highland.js?v=6.4.0';
 import {createImpactTrails} from './impact-trails.js?v=6.3.0';
 import {FlightRecorder,sampleFlight} from './flight-replay.js?v=6.3.0';
 import { surfFactory } from './shore-surf.js?v=8.0.0';
-import { surfaceGrip,tireStep } from './ground-roll.js?v=11.0.0';
+import { surfaceGrip,tireStep } from './ground-roll.js?v=10.24.0';
 import { waterHeight, floatStep, createWake, onFloats } from './water.js';
-import { openHangar } from './hangar.js?v=11.0.0';
-import { refit } from './fleet.js?v=11.0.0';
+import { openHangar } from './hangar.js?v=10.21.0';
+import { refit } from './fleet.js?v=10.27.0';
 import { correctAirframe } from './airframe-shape.js?v=10.17.0';
 import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidParts, meshComponent, impactDamage, landingLoads, touchdownResult } from './aircraft-preview-damage.js?v=10.0.1-preview';
-import { STEP_HZ, PHYS, profile, stepFlight, stepBack, filterControls, frameEase, speedState } from './handling.js?v=11.0.0';
+import { STEP_HZ, PHYS, profile, stepFlight, stepBack, filterControls, frameEase, speedState } from './handling.js?v=11.1.0';
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
 import { createBoats } from './boats.js';
@@ -539,7 +565,7 @@ import { createGlass } from './glass-ui.js?v=10.30.0';
 import { createWinch } from './winch.js?v=10.8.0';
 import { createFlightSounds } from './flight-sounds.js?v=10.9.0';
 import { createFuel } from './fuel.js?v=10.4.0';
-import { vanPaint } from './extra-paint.js?v=11.0.0';
+import { kanduPaint, vanPaint } from './extra-paint.js?v=11.1.0';
 import { LEAN, slim } from '../lean.js';
 import { runwayAhead, landingAdvice, createLandingHelp } from './landing-help.js?v=10.18.0';
 import { createCrashCard } from './crash-card.js?v=8.1.0';
@@ -547,7 +573,7 @@ window.__lzBoot = true;
 import { addAirframeDetail } from './airframe-detail.js?v=10.17.0';
 import { buildTerminal, terminalVegetationExcluded } from './terminal.js?v=10.23.0';
 import { buildHalls } from './terminals.js?v=10.24.0';
-import { dockSeaplanes } from './dock-seaplanes.js?v=11.0.0';
+import { dockSeaplanes } from './dock-seaplanes.js?v=10.15.0';
 import { inside as inPoly } from './terminal-one.js?v=10.15.0';
 import { createWreck, stepWreck, createRigidDebris, stepRigidDebris, impulseAt } from './wreck.js?v=8.0.0';
 import { initContactShadows } from './cinematic.js?v=6.2.0';
@@ -568,8 +594,8 @@ try {
     if(localStorage.getItem(dst)===null&&src!==null){try{JSON.parse(src);localStorage.setItem(dst,src);}catch{}}
   }
 } catch {}
-// the seaplane had another name in earlier versions: what was saved for it moves along
-try { for (const k of ['plane', 'ownedFleet', 'fleetPosition101']) { const v = localStorage.getItem('lzsim_' + k), w = v?.replace(/"K[a-z]{4}"/g, '"Floatplane"'); if (v && w !== v) localStorage.setItem('lzsim_' + k, w); } } catch {}
+// the seaplane was called Floatplane for a while: what was saved for it then moves along
+try { for (const k of ['plane', 'ownedFleet', 'fleetPosition101']) { const v = localStorage.getItem('lzsim_' + k); if (v?.includes('"Floatplane"')) localStorage.setItem('lzsim_' + k, v.replaceAll('"Floatplane"', '"Kandu"')); } } catch {}
 const store = { get(k, d) { try { const v = localStorage.getItem('lzsim_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem('lzsim_' + k, JSON.stringify(v)); } catch (e) {} } };
 const weather=createWeather(store.get("weatherMode","dry")), snowDraw=makeSnow(), rainAudio=makeRainAudio();
@@ -598,8 +624,8 @@ const FLEET = {
   'Do228-MPA': { label: 'Dornier 228 Coast Guard', note: 'Sea patrol with a belly radar', livery: 'coastguard', m: 5600, S: 32, span: 16.97, P: 2 * 579e3, vs1: 74, vs0: 62, vr: 76, cd0: 0.04, eye: [0.32, 0.52, 3.22], stand: 'E-3', sound: 'do228', spin: 'PropSpin', roll: 58, cam: 22 },
 };
 const FLEET_MODELS = {...FLEET,...BOEING};
-FLEET.Floatplane={...FLEET.TwinOtter,label:'DHC-6 Twin Otter seaplane',note:'On floats: takes off and lands on water only',stand:'T2-6',stairs:null,eye:[.4,.64,2.2],fixedGear:false,fixedFloat:true,sea:true,sound:'twinotter',spin:'PropSpin'};
-FLEET_MODELS.Floatplane=FLEET.Floatplane;
+FLEET.Kandu={...FLEET.TwinOtter,label:'Kandu twin turboprop floatplane',note:'Water-only seaplane · Kandu by apo',stand:'T2-6',stairs:null,eye:[.43,.6,3.0],fixedGear:false,fixedFloat:true,sea:true,sound:'twinotter',spin:'PropSpin'};
+FLEET_MODELS.Kandu=FLEET.Kandu;
 let ownedRecords=fleetRecordList(store.get('ownedFleet',[]),FLEET_MODELS);
 const SPAWNS = [['gate', 'Parked at the gate'], ['rwy36', 'Runway 36, ready to go'], ['rwy18', 'Runway 18, ready to go'], ['approach', 'In the air, landing on 36'], ['dock', 'Seaplane dock'], ['water', 'Water runway']];
 
@@ -611,16 +637,16 @@ performance.setResourceTimingBufferSize?.(800);const LOAD=createLoading();window
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register(new URL('../sw.js',document.baseURI)).catch(()=>{});
 // the cars and the first planes travel while the world is being built, so they need not be waited for one after the other. The other planes are put aside by sw.js once the game is ready
 const FIRST = LEAN.step > 1 ? ['TwinOtter'] : LEAN.step ? ['TwinOtter', 'Dash8-200'] : ['TwinOtter', 'Dash8-200', 'A320'], ROOM = 3;   // planes a tablet holds at once
-const planeFiles=id=>!FLEET[id]?[]:['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])];
+const planeFiles=id=>id==='Kandu'||!FLEET[id]?[]:['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])];
 if(!/claude/.test(location.hostname))for(const f of ['models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb','models/RampCars.glb',...new Set((LEAN.coarse?[...FIRST,store.get('plane','TwinOtter')]:Object.keys(FLEET)).flatMap(planeFiles))])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
-let realm;try{realm=await createRealm(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — close other apps and tabs if this persists.');throw error;}
-const renderer=realm.renderer;
+let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
+const renderer=kandu.renderer;
 const DAYLIGHT_DEFAULT=80;
 let daylightPct=Number(store.get('daylightPct',DAYLIGHT_DEFAULT));
 if(!Number.isFinite(daylightPct))daylightPct=DAYLIGHT_DEFAULT;
 function setDaylight(value,save=false){
  daylightPct=Math.max(45,Math.min(125,Math.round(value/5)*5));
- realm.ctx.P.daylight=daylightPct/100;
+ kandu.ctx.P.daylight=daylightPct/100;
  $('daylightSlider').value=daylightPct;$('daylightLbl').textContent=daylightPct+'%';
  if(save)store.set('daylightPct',daylightPct);
 }
@@ -628,7 +654,7 @@ setDaylight(daylightPct);
 $('daylightSlider').oninput=e=>setDaylight(+e.target.value);
 $('daylightSlider').onchange=e=>setDaylight(+e.target.value,true);
 $('daylightReset').onclick=()=>setDaylight(DAYLIGHT_DEFAULT,true);
-window.__REALM=realm;   // iPads: a little softer, much lighter on memory
+window.__KANDU_GRAPHICS=kandu;   // iPads: a little softer, much lighter on memory
 // Tablets: 'run' is only marked while the game is in front, so finding it at the start means the browser closed the page (memory).
 const Safe=(()=>{const touch=matchMedia('(pointer:coarse)').matches,mark=on=>{if(touch)store.set('run',on?Date.now():0);};
  const step=()=>{const s=store.get('light2',null);return s&&Date.now()-s[1]<6048e5?s[0]:0;},lighter=()=>store.set('light2',[Math.min(2,step()+1),Date.now()]);
@@ -644,14 +670,12 @@ recoveryReload.onclick=()=>location.reload();recoveryCard.append(recoveryText,re
 function showRecovery(message){recoveryText.textContent=message;recovery.style.display='flex';}
 const recoveryDetails=document.createElement('pre');
 recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height:28vh;overflow:auto;white-space:pre-wrap;text-align:left;font:13px ui-monospace,monospace;color:#d4e9f2;user-select:text;-webkit-user-select:text';
-const goLight=on=>{store.set('light2',on?[2,Date.now()]:null);location.reload();},isLight=LEAN.step>1,recoveryStable=document.createElement('button');recoveryStable.textContent='Start with lighter graphics';recoveryStable.onclick=()=>goLight(true);
-{const b=document.getElementById('lightMode');if(!LEAN.coarse)b.hidden=true;else{b.textContent=isLight?'Back to full graphics':'Lighter graphics for old tablets';b.onclick=()=>goLight(!isLight);}}
-recoveryStable.style.cssText='border:0;background:none;margin-inline:auto;display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
+const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v11.0.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v11.1.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
- showRecovery('The game stopped. You can reload or start with lighter graphics.');
+ showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
 }
 function hideRecovery(){recoveryDetails.style.display='none';recovery.style.display='none';}
@@ -661,14 +685,14 @@ canvas.addEventListener('webglcontextlost', e => {
   try{actx?.suspend().catch(()=>{});}catch{}
   // The streamed map lives on the graphics card and cannot be put back piece by piece: start again by itself, one step lighter.
   const n=Safe.lost();
-  showRecovery(n<3?'The iPad needed its memory back. Starting again with lighter graphics…':'The iPad keeps running out of memory. Close other apps and tabs, or start with lighter graphics.');
+  showRecovery(n<3?'The iPad needed its memory back. Starting again with lighter graphics…':'The iPad keeps running out of memory. Close other apps and tabs, or open the lighter version.');
   if(n<3)setTimeout(()=>location.reload(),1800);
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = !TOUCH && store.get('shadows', true); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 window.__camRef = null; const camera = window.__camRef = new THREE.PerspectiveCamera(60, 1, 0.1, 30000);
-function resize() { const w = innerWidth, h = innerHeight; realm.ctx.resize(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; kandu.ctx.resize(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 // Filmic output with a subtle contrast lift and restrained exposure works across bright
 // Maldivian water, white aircraft and darker cockpits without clipping the whites.
@@ -842,7 +866,7 @@ const AR = TOUCH ? new SteadyBudget() : new RenderBudget();
 let reducedEffects=false;
 function renderResolution() {
   const g=GFX[gfxLevel] || GFX.medium;
-  realm.quality(Math.min(AR.scale,Safe.cap), TOUCH?0:gfxLevel==='ultra'?2:gfxLevel==='high'?1:0);return;
+  kandu.quality(Math.min(AR.scale,Safe.cap), TOUCH?0:gfxLevel==='ultra'?2:gfxLevel==='high'?1:0);return;
   const normalRatio=pixelRatio(g,innerWidth,innerHeight,devicePixelRatio,AR.scale,TOUCH);
   const ratio=TOUCH&&restoredCount>0?Math.min(normalRatio,Math.sqrt(1350000/Math.max(1,innerWidth*innerHeight))):normalRatio;
   if(Math.abs(ratio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(ratio);
@@ -871,15 +895,15 @@ function adaptRes(ts,target) {
   }
   if(elapsed<300)AR.observeCadence(elapsed,target,TOUCH);
 }
-function getVEG(){return null;} // the world supplies streamed vegetation.
+function getVEG(){return null;} // Kandu alone supplies streamed vegetation.
 let FND = null, APTS = [], WORLD = null, ATOLLS = null, MAP = null, MISSIONS = null, TRAFFIC = null, VEG = null;
 // shortest runway each plane can use (m)
 const MIN_RWY = { 'A330-200': 2400, 'A350-1000': 2400, 'A320': 1700, 'A321': 2000, 'Legacy650': 1500, 'B737-10': 2000, 'ATR72-600': 1150, 'ATR42-600': 1050, 'Dash8-300': 1050, 'Dash8-200': 950, 'Dash8-Amb': 950, 'KingAir350': 850, 'TwinOtter': 450, 'A400M': 1000, 'Tiltrotor': 100, 'Do228-MPA': 650 };
 async function loadWorld() {
-  WORLD={airports:realm.airports,atolls:[],sites:realm.places};
+  WORLD={airports:kandu.airports,atolls:[],sites:kandu.places};
   for(const F of WORLD.airports){APTS.push(F);buildAirportIsland(F);F.detail.forEach(o=>o.visible=false);F.group.visible=false;await new Promise(r=>setTimeout(r,0));}
   FND=APTS.find(F=>F.icao==='VRCF');
-  ATOLLS={atolls:[],places:realm.places,update(){}};
+  ATOLLS={atolls:[],places:kandu.places,update(){}};
 }
 // drawn when the island is first in view, and kept on the graphics card only
 function runwayLater(mesh, R) { let t = null; mesh.onBeforeRender = () => { if (t) return; t = runwayTexture(R); mesh.material.map.dispose(); slim(t); mesh.material.map = t; mesh.onBeforeRender = () => {}; }; }
@@ -939,7 +963,6 @@ function buildAirportIsland(F) {
   const surface=mat('#eadfbd',.96,'Airport_Ground_V51');
   surface.userData.landMask=airportMask(THREE,F);
   // In this preview the satellite chart supplies the island, not the old polygon.
-  if (F.icao === 'VRCF') { F.detail = []; F.taxi ??= []; G.updateMatrixWorld(true); return; }   // Funadhoo's runway, terminal and houses belong to the world itself
   // runway, taxiway, apron
   const h = F.runway.heading * D2R;
   const rw = new THREE.PlaneGeometry(F.runway.width, F.runway.length); rw.rotateX(-Math.PI / 2); rw.rotateY(-h); rw.translate(0, 0.25, 0);
@@ -988,7 +1011,7 @@ const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
 // Velana: the ground is what is drawn. Level pavement is remembered in squares of 4 m, so that wheels cost nothing; slopes, quays and beaches are looked up each time.
 const DECK = .24, FLATS = new Map();
 function velanaGround(x, z, fromY) {
-  const W = realm.world, top = Math.min(fromY, 1.1), i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 65536 + j;
+  const W = kandu.world, top = Math.min(fromY, 1.1), i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 65536 + j;
   let f = FLATS.get(k);
   if (f === undefined) { f = null; let a = null, ok = true;
     for (const [u, v] of [[.02, .02], [3.98, .02], [.02, 3.98], [3.98, 3.98], [2, 2]]) { const s = W.surface(i * 4 + u, j * 4 + v, 1.1, .6); if (s.water || s.surface !== 'Paved' || a !== null && Math.abs(s.y - a) > .02) { ok = false; break; } a ??= s.y; }
@@ -996,13 +1019,13 @@ function velanaGround(x, z, fromY) {
   if (f !== null) return { y: f, water: false, surface: 'Asphalt_Paved' };
   const s = W.surface(x, z, top, .6); if (s.surface === 'Paved') s.surface = 'Asphalt_Paved'; return s;
 }
-function groundAt(x, z, fromY = 400) { if (realm.world?.own(x, z) && !(highland && Math.abs(x - HIGHLAND.x) <= HIGHLAND.radius && Math.abs(z - HIGHLAND.z) <= HIGHLAND.radius)) return velanaGround(x, z, fromY); return groundAt0(x, z, fromY); }
+function groundAt(x, z, fromY = 400) { if (kandu.world?.own(x, z) && !(highland && Math.abs(x - HIGHLAND.x) <= HIGHLAND.radius && Math.abs(z - HIGHLAND.z) <= HIGHLAND.radius)) return velanaGround(x, z, fromY); return groundAt0(x, z, fromY); }
 function groundAt0(x, z, fromY = 400) {
   if(highland&&Math.abs(x-HIGHLAND.x)<=HIGHLAND.radius&&Math.abs(z-HIGHLAND.z)<=HIGHLAND.radius)fromY=Math.max(fromY,1100);
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = fromY + 50;
   const h = ray.intersectObjects(GROUND_INDEX.at(x,z), false)[0];
-  if (!h || h.point.y < WATER_Y + 0.05) return realm.ground(x,z)||{ y: WATER_Y, water: true };
-  if(/^Island/.test(h.object.name)||/^Island/.test(h.object.parent?.name||'')){const terrain=realm.ground(x,z);if(terrain)return terrain;}
+  if (!h || h.point.y < WATER_Y + 0.05) return kandu.ground(x,z)||{ y: WATER_Y, water: true };
+  if(/^Island/.test(h.object.name)||/^Island/.test(h.object.parent?.name||'')){const terrain=kandu.ground(x,z);if(terrain)return terrain;}
   return { y: h.point.y, water: false, surface: h.object.material?.name || h.object.name };
 }
 
@@ -1017,11 +1040,12 @@ const INTERIOR = /^(Cabin_|Cockpit_|Lavatory|Galley)/;
 async function loadPlane(id, onp, override=null, template=false) {
   const spec = override||FLEET[id];
   const mid = spec.model || id, procedural=!!BOEING[mid];
-  const gl = procedural ? buildBoeing(mid) : await loadGLB(modelUrl(mid), onp);
+  const kandu=mid==='Kandu';
+  const gl = kandu ? await loadKanduSeaplane(THREE,onp) : procedural ? buildBoeing(mid) : await loadGLB(modelUrl(mid), onp);
   const lbox=gl.livBox||LIVBOX[spec.livBox||mid];
   const texP = !lbox ? Promise.resolve(null) : procedural||spec.livery ? Promise.resolve(new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 }))) : new THREE.TextureLoader().loadAsync('livery/' + mid + '.png').catch(() => null);
   const root = gl.scene; const data = root.children[0]?.userData || {};
-  correctAirframe(root,mid);
+  if(!kandu)correctAirframe(root,mid);
   prepareAirframe(root,spec.span);
   const meshes = [], interior = [];
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundsTree) o.geometry.computeBoundsTree(); meshes.push(o);
@@ -1051,9 +1075,9 @@ async function loadPlane(id, onp, override=null, template=false) {
   const spin = actions[spec.spin]; if (spin) { spin.setLoop(THREE.LoopRepeat); spin.play(); spin.timeScale = 0; }
   const gr = actions.GearRetract; if (gr) { gr.setLoop(THREE.LoopOnce); gr.clampWhenFinished = true; gr.play(); gr.paused = true; gr.time = 0; }
   if (spec.stairs && P.doorInfo[spec.stairs]) { P.stairs = buildStairs(P, P.doorInfo[spec.stairs]); root.add(P.stairs); meshes.push(P.stairs); }
-  const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox);
-  try { P.detailGroup=addAirframeDetail({...P,id:mid}); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
-  if(!procedural){const actualId=P.id;P.id=mid;try{refit(P);}finally{P.id=actualId;}}
+  const livTex = await texP; if (livTex) applyLivery(P, livTex, lbox); if (kandu) kanduPaint(THREE, P, noPaint(), pictureOf);
+  if(!kandu)try { P.detailGroup=addAirframeDetail({...P,id:mid}); if(P.detailGroup)P.meshes.push(...P.detailGroup.children); } catch(e){ console.warn('Airframe details',id,e); }
+  if(!procedural&&!kandu){const actualId=P.id;P.id=mid;try{refit(P);}finally{P.id=actualId;}}
   P.fire=createFire();if(!template)P.lod=makeAirframeLOD(THREE,P,box);
   scene.add(root); mixer.update(0);
   spec.handling=profile(spec,mid);
@@ -1084,13 +1108,13 @@ const livShader = u => sh => {
 function applyLivery(P, tex, box) {
   P.livU = { value: tex }; P.livTexOrig = tex; P.livBaseImg = !P.spec.livery && tex.image && tex.image.width > 8 ? tex.image : null;
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
-  const maskX = P.modelId === 'KingAir350' ? 0.86 : /^(TwinOtter|Floatplane)$/.test(P.modelId) ? 1.2 : 1e9;
+  const maskX = P.modelId === 'KingAir350' ? 0.86 : P.modelId === 'TwinOtter' ? 1.03 : 1e9;
   P.root.updateMatrixWorld(true); P.livMeshes = []; P.livBox = box;
   P.root.traverse(o => {
     if (!o.isMesh || !LIV_MATS.has(o.material.name)) return;
     let n = o, ok = false, nac = false;
     while (n && n !== P.root) { if (LIV_NODES.test(n.name) && !/Cockpit|Lav|Inner|Galley/.test(n.name)) ok = true; if (/^Nacelle/.test(n.name)) nac = true; n = n.parent; }
-    if (nac && /^(TwinOtter|Floatplane)$/.test(P.modelId)) {   // the Twin Otter's engine cowls are painted blue
+    if (nac && P.modelId === 'TwinOtter') {   // the Twin Otter's engine cowls are painted blue
       const m = o.material.clone(); m.color.set('#0a4aa3'); o.userData.livMat = m; o.userData.plainMat = o.material; P.livMeshes.push(o); return;
     }
     if (!ok) return;
@@ -1224,11 +1248,11 @@ async function restoreOwnedFleet(){
 }
 function standOf(P) { return LAYOUT.stands.find(s => s.id === P.spec.stand) || LAYOUT.stands[0]; }
 function noseBack(P, x, y, h) { const yaw = (180 - h) * D2R; return B2T(x, y).sub(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(P.noseZ)); }
-// a second seaplane ties up on free water near the dock
+// a second Kandu ties up on free water near the dock
 function mooring(P) {
-  const d = B2T(realm.waterDock.x, realm.waterDock.y), wet = (x, z) => realm.ground(x, z)?.water && !!realm.ctx.m.velana?.basin?.(x + realm.datum.X, z + realm.datum.Z);
+  const d = B2T(kandu.waterDock.x, kandu.waterDock.y), wet = (x, z) => kandu.ground(x, z)?.water && !!kandu.ctx.m.velana?.basin?.(x + kandu.datum.X, z + kandu.datum.Z);
   const free = (x, z) => !Object.values(planes).some(q => q !== P && Math.hypot(q.root.position.x - x, q.root.position.z - z) < 25) && [[0, 0], [12, 0], [-12, 0], [0, 9], [0, -9], [12, 9], [-12, 9], [12, -9], [-12, -9]].every(([a, b]) => wet(x + a, z + b));
-  if (P.id === 'Floatplane') return d;
+  if (P.id === 'Kandu') return d;
   for (let r = 1; r < 9; r++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = d.x + a * r * 26, z = d.z + b * r * 24; if (free(x, z)) return d.set(x, 0, z); }
   return d;
 }
@@ -1249,7 +1273,7 @@ function restoreParked(P){
 }
 // A plane may have been parked before the ground near it was drawn in full: it is put on its wheels again when the ground is there
 function settleParked(){
-  if(realm.arriving)return;
+  if(kandu?.arriving)return;
   for(const P of Object.values(planes)){
     if(P===ac&&flying()||P.water||P.wrecked||P.bellySlide||P.spec.fixedFloat||damageState(P).gear>0)continue;
     const p=P.root.position;if(Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>3500)continue;
@@ -1266,7 +1290,7 @@ function refreshFleet(dt=0){
   fleetMarks=specs.map(({id,spec})=>{
     const P=planes[id];if(P)fleetSnapshot(P);
     const m=fleetTrack.get(id);const stand=LAYOUT?.stands?.find(t=>t.id===spec.stand);
-    const fallback=spec.fixedFloat?realm.waterDock:stand;
+    const fallback=spec.fixedFloat?kandu.waterDock:stand;
     if(!m&&!fallback)return null;
     const loc=m||{X:fallback.x,Y:fallback.y,hdg:fallback.heading_deg||0,status:'home'};
     return {...loc,id,label:spec.label+(spec.registration?' · '+spec.registration:''),loaded:!!P,active:P===ac&&flying()};
@@ -1313,7 +1337,7 @@ function giveWay(Q) {
   const others = Object.values(planes).filter(P => P !== Q && !P.carried).map(P => [P, P === ac ? st.pos : P.root.position]), free = () => !others.some(([P, p]) => overlaps(Q, Q.root.position, P, p, P === ac ? .85 : .6));
   const truck = STAIRS?.at(Q); if (truck) STAIRS.leave(truck); if (Q.wrecked) repairAircraft(Q);
   parkAtStand(Q); if (Q.stairs) Q.stairs.visible = true; if (free()) return true;
-  if (Q.spec.fixedFloat) { Q.root.position.copy(B2T(realm.waterStart.x + 95, realm.waterStart.y)); Q.root.position.y = WATER_Y + Q.waterH; Q.root.updateMatrixWorld(true); return free(); }
+  if (Q.spec.fixedFloat) { Q.root.position.copy(B2T(kandu.waterStart.x + 95, kandu.waterStart.y)); Q.root.position.y = WATER_Y + Q.waterH; Q.root.updateMatrixWorld(true); return free(); }
   const home = Q.spec.stand;
   try { for (const t of [...LAYOUT.stands.filter(t => standFits(Q.spec, t)), ...LAYOUT.stands]) { Q.spec.stand = t.id; parkAtStand(Q); if (free()) return true; } } finally { Q.spec.stand = home; }
   return false;
@@ -1331,7 +1355,7 @@ function spawnAt(where) {
   const sp = ac.spec; let hdg = 0, p;
   if(where.startsWith('sea:')){   // a seaplane place anywhere in the country
     const s=sp.fixedFloat&&seaPlace(where),what=where.split(':')[2];if(!s?.lane)where='water';else{
-      const D=realm.datum,dock=what==='dock'&&s.dock,L=dock||s.lane,h=L.hdg||0,back=dock?0:what==='app'?-(L.len*.4+2600):-L.len*.4,x=L.X-D.X+Math.sin(h)*back,y=D.Z-L.Z+Math.cos(h)*back;hdg=(h/D2R+360)%360;
+      const D=kandu.datum,dock=what==='dock'&&s.dock,L=dock||s.lane,h=L.hdg||0,back=dock?0:what==='app'?-(L.len*.4+2600):-L.len*.4,x=L.X-D.X+Math.sin(h)*back,y=D.Z-L.Z+Math.cos(h)*back;hdg=(h/D2R+360)%360;
       p=dock?noseBack(ac,x,y,hdg):B2T(x,y);
       if(what==='app'){p.y=WATER_Y+ac.waterH+(2600+L.len*.1)*Math.tan(3*D2R);setPose(p,hdg,false);st.water=ac.water=false;st.surfWater=false;const v=sp.vs0*1.3/KT;fwd.set(Math.sin((180-hdg)*D2R),0,Math.cos((180-hdg)*D2R));st.vel.copy(fwd).multiplyScalar(v);st.vel.y=-v*Math.tan(3*D2R);st.ap=false;st.flaps=3;st.thr=.2;st.eng={n:.2,rev:0};st.vsHold=st.vel.y;st.thHold=undefined;setGear(false,true);return;}
       p.y=WATER_Y+ac.waterH;setPose(p,hdg);st.water=ac.water=true;st.thr=0;st.ap=false;setGear(false,true);return;}
@@ -1342,10 +1366,10 @@ function spawnAt(where) {
     p=new THREE.Vector3(HIGHLAND.x,1100,HIGHLAND.z+3700);setPose(p,0,false);st.water=ac.water=false;st.surfWater=false;st.ap=false;st.flaps=0;st.thr=.62;st.eng={n:.62,rev:0};st.vel.set(0,0,-Math.max(48,sp.vs0*1.55/KT));setGear(false,true);return;
   }
   if (where === 'dock' || where === 'water') {
-    if (where === 'dock') { hdg = 0; p = noseBack(ac,realm.waterDock.x,realm.waterDock.y,hdg); }
-    else { hdg = 0; p = B2T(realm.waterStart.x,realm.waterStart.y); }
-    { const K = planes.Floatplane;   // the parked seaplane gives way: out of the dock, and out of the lane in front of it
-      if (K && K !== ac && (where === 'dock' || K.root.position.distanceTo(p) < 45)) { const o = where === 'dock' ? { x: realm.waterStart.x + 95, y: realm.waterStart.y } : realm.waterDock; K.root.position.copy(B2T(o.x, o.y)); K.root.position.y = WATER_Y + K.waterH; K.root.updateMatrixWorld(true); } }
+    if (where === 'dock') { hdg = 0; p = noseBack(ac,kandu.waterDock.x,kandu.waterDock.y,hdg); }
+    else { hdg = 0; p = B2T(kandu.waterStart.x,kandu.waterStart.y); }
+    { const K = planes.Kandu;   // the parked Kandu seaplane gives way: out of the dock, and out of the lane in front of it
+      if (K && K !== ac && (where === 'dock' || K.root.position.distanceTo(p) < 45)) { const o = where === 'dock' ? { x: kandu.waterStart.x + 95, y: kandu.waterStart.y } : kandu.waterDock; K.root.position.copy(B2T(o.x, o.y)); K.root.position.y = WATER_Y + K.waterH; K.root.updateMatrixWorld(true); } }
     p.y = WATER_Y + ac.waterH; setPose(p, hdg); st.water = ac.water = true; st.thr = 0; st.ap = false; setGear(false, true); return;
   }
   st.water = ac.water = false; st.ap = false;
@@ -1637,7 +1661,7 @@ let ILS = [];
 const landVref = () => { const hp = ac.spec.handling; return Math.max(ac.spec.vs0 * 1.3 / KT, hp.stall * 1.2); };
 function landEnds(name) {   // where this plane can touch down at that airport: runway ends, or lanes on the water for the floatplane
   const a = DESTS().find(a => a.name === name); if (!a) return [];
-  if (a.sea) return a.lanes.flatMap(l => [0, 180].map(t => { const h0 = (l.hdg || 0) + t * D2R, hdg = (h0 / D2R + 360) % 360, h = hdg * D2R, b = l.len * .5 - 180; return { name: a.name + ' water', hdg, aimX: l.X - realm.datum.X - Math.sin(h) * b, aimY: realm.datum.Z - l.Z - Math.cos(h) * b, aimY3: WATER_Y, water: true }; }));
+  if (a.sea) return a.lanes.flatMap(l => [0, 180].map(t => { const h0 = (l.hdg || 0) + t * D2R, hdg = (h0 / D2R + 360) % 360, h = hdg * D2R, b = l.len * .5 - 180; return { name: a.name + ' water', hdg, aimX: l.X - kandu.datum.X - Math.sin(h) * b, aimY: kandu.datum.Z - l.Z - Math.cos(h) * b, aimY3: WATER_Y, water: true }; }));
   const need = ac.spec.minRunway || MIN_RWY[ac.spec.model || ac.id] || 0;
   return a.len >= need ? ILS.filter(l => l.name.startsWith(name + ' runway')) : [];
 }
@@ -1871,7 +1895,7 @@ function setTilt(goal,say){
   toast(say||(goal?'Slowing down, rotors up':'Rotors forward, speeding up'),1800);
 }
 const winchThings=new WeakMap();
-const WINCH=createWinch({THREE,scene,shade:o=>realm.shade(o),toast:(...x)=>toast(...x),under:(x,z,y)=>groundAt(x,z,Math.max(y,2)),
+const WINCH=createWinch({THREE,scene,shade:o=>kandu.shade(o),toast:(...x)=>toast(...x),under:(x,z,y)=>groundAt(x,z,Math.max(y,2)),
   things(){const out=[],me=st.pos;
     for(const c of cars){if(c===car&&view.mode==='drive'||c.boat||c.tow||c.dock||FUEL.pump?.c===c||!c.proxy||c.g.position.distanceToSquared(me)>8100)continue;let o=winchThings.get(c);
       if(!o){const h=c.proxy.position.y*2+.15;o={kind:'car',id:c,name:(c.label.charAt(0).toUpperCase()+c.label.slice(1)).replace(/^Suv/,'SUV'),pos:c.g.position,h,base:0,r:c.len/2,mass:c.len*c.wid*h*130,pts:[[c.wid*.42,h*.85,c.len*.32],[-c.wid*.42,h*.85,c.len*.32],[-c.wid*.42,h*.85,-c.len*.32],[c.wid*.42,h*.85,-c.len*.32]],
@@ -2225,7 +2249,7 @@ function makeVehicle(o, name, x, y, hdg) {
       n.material = k; if (mt.name === 'windows') n.castShadow = false;
     }
   });
-  realm.shade(g);
+  kandu.shade(g);
   const bb = new THREE.Box3().setFromObject(m); addProxy(c, Math.min(3.2, (bb.max.y - bb.min.y) * 0.85));
   cars.push(c); return c;
 }
@@ -2242,7 +2266,7 @@ function loadVehicles() {
     const src = Object.fromEntries([...gl.scene.children, ...(more?.scene.children || [])].map(o => [o.name, o])); for (const o of gl.scene.children) o.traverse(n => { if (n.isMesh && n.material.name === 'Ground_Beacon') GROUND.beacon = n.material; }); more?.scene.traverse(n => { if (n.isMesh && n.material.name === 'Ground_Beacon') n.material = GROUND.beacon; });
     const put = (n, x, z, h) => { const c = GROUND.crew.fit(makeVehicle(src[n], n, x, -z, h), src[n].userData), g = under(x, z, 1.2); c.ground = true; c.auto = true; c.g.position.y = g.water ? .24 : g.y; return c; };
     for (const [n, x, z, h] of SPOTS) { if (!src[n]) continue; const c = put(n, x, z, h); if (n === 'VEH_Fuel_Truck') { for (const o of cars) o.tour = false; c.tour = true; } }
-    put('VEH_Fuel_Truck', 556 - realm.datum.X, 133 - realm.datum.Z, 90).stays = true;   // for the seaplanes
+    put('VEH_Fuel_Truck', 556 - kandu.datum.X, 133 - kandu.datum.Z, 90).stays = true;   // for the seaplanes
     for (const [n, w] of ROUNDS) { if (!src[n]) continue; const c = put(n, w[0][0], w[0][1], 0); c.ai = { way: w, k: 1, wait: 0, cd: 0 }; c.yaw = Math.atan2(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.g.rotation.y = c.yaw; }
     GROUND.beacon = vehMats.get(GROUND.beacon) || GROUND.beacon;
     if (src.VEH_Catering_Truck) { const o = stairTruck(THREE, src.VEH_Catering_Truck), one = (x, z, h) => { const c = STAIRS.fit(makeVehicle(o, 'VEH_Stair_Truck', x, -z, h)), g = under(x, z, 1.2); c.ground = true; c.auto = true; c.g.position.y = g.water ? .24 : g.y; return c; };
@@ -2268,7 +2292,7 @@ function stairStep(dt) {
     const atGate = TERMINAL?.bridges.some(b => Math.hypot(b.front.x + 45 - P.root.position.x, b.front.z - P.root.position.z) < 32); if ((P.stairWait = (P.stairWait || 0) + .4) < (atGate ? 9 : .5)) continue; P.stairWait = -4;
     if (STAIRS.at(P) || STAIRS.send(P)) P.stairs.visible = false; }
 }
-const FUEL = createFuel({ THREE, scene, planes, store, toast: (...a) => toast(...a), shade: g => realm.shade(g) });
+const FUEL = createFuel({ THREE, scene, planes, store, toast: (...a) => toast(...a), shade: g => kandu.shade(g) });
 let fuelT = 0;
 function fuelStep(dt, gone) {
   if (ac && flying() && !st.crashed && !st.engOff && !(st.engStart > 0)) {
@@ -2370,7 +2394,7 @@ async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale'
   view.mode = 'walk'; parkAll(); beginFlying(planes[chosen]); spawn(F ? `apt:${F.icao}:apron` : 'gate'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); ac.root.updateMatrixWorld(true); engineOff(); st.thr = 0;
   const job = !F && WORK[town]; carsTo(F); const c = job && (cars.find(c => job.test(c.label) && !c.ai) || cars.find(c => job.test(c.label))) || cars.find(c => c.crew && !c.ai) || cars.find(c => /pickup/.test(c.label)) || cars[0]; c.home ??= { p: c.g.position.clone(), yaw: c.yaw }; c.auto = true;
   if (job) { c.ai = null; GROUND.crew.release(c); if (town === 'tug' && !ac.spec.fixedFloat) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ac.root.quaternion); c.g.position.copy(ac.root.position).addScaledVector(f, ac.noseZ + 6); c.yaw = Math.atan2(-f.x, -f.z); const g = under(c.g.position.x, c.g.position.z, ac.root.position.y - ac.gearH + .5); if (!g.water) c.g.position.y = g.y; } }
-  else if (!F) { const s = town ? realm.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
+  else if (!F) { const s = town ? kandu.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
   c.g.rotation.set(0, c.yaw, 0, 'YXZ'); car = c; car.camAt = null; view.mode = 'drive'; view.yaw = 0; view.pitch = .1; seated = null; showControls('drive'); hideSheets();
   toast(job ? { tug: 'Drive up to the nose wheel and tap HOOK UP', fuel: 'Stop beside a plane and tap REFUEL', loader: 'Hold DECK UP to lift the cargo', catering: 'Park at a plane\'s door and hold DECK UP', baggage: 'The two baggage carts follow you', stairs: 'Drive towards a jet\'s door and tap DOCK' }[town] : F ? 'Explore ' + F.name + ' by car' : town ? 'Drive carefully in the city' : 'Drive around the airport', 2200);
 }
@@ -2477,7 +2501,7 @@ function keepOff(M = both(walkMeshes)) {   // pushed away from walls that are to
 function floorBelow(p, maxUp = 0.5) {
   ray.set(new THREE.Vector3(p.x, p.y + maxUp + 0.05, p.z), DOWN); ray.far = maxUp + 30;
   const h = ray.intersectObjects(walkMeshes, false)[0];
-  const g=realm.world?realm.world.surface(p.x,p.z,p.y,maxUp):realm.ground(p.x,p.z),y=g&&!g.water&&g.y<=p.y+maxUp?g.y:null;if(h&&h.point.y<.6&&g?.water&&!h.object.userData.car&&realm.ctx.m.velana?.basin?.(p.x+realm.datum.X,p.z+realm.datum.Z)&&realm.ground(p.x,p.z)?.water)return y;if(h)return y===null?h.point.y:Math.max(y,h.point.y);return y;
+  const g=kandu.world?kandu.world.surface(p.x,p.z,p.y,maxUp):kandu.ground(p.x,p.z),y=g&&!g.water&&g.y<=p.y+maxUp?g.y:null;if(h&&h.point.y<.6&&g?.water&&!h.object.userData.car&&kandu.ctx.m.velana?.basin?.(p.x+kandu.datum.X,p.z+kandu.datum.Z)&&kandu.ground(p.x,p.z)?.water)return y;if(h)return y===null?h.point.y:Math.max(y,h.point.y);return y;
 }
 // the closed inside door right in front of the walker, if any
 function closedDoor(P, from, dir) {
@@ -2499,14 +2523,14 @@ function edgeFloor(x, z) {
   x = Math.round(x * 14) / 14; z = Math.round(z * 14) / 14; const k = x + ' ' + z + ' ' + Math.round(y * 5); let f = edgeSeen.get(k); if (f === undefined) edgeSeen.set(k, f = edgeFloor0(x, z, y)); return f;
 }
 function edgeFloor0(x, z, y) {
-  const g = realm.world.surface(x, z, y, .5), low = g.water || g.y > y + .5 ? null : g.y, basin = g.water && realm.ctx.m.velana?.basin?.(x + realm.datum.X, z + realm.datum.Z);
+  const g = kandu.world.surface(x, z, y, .5), low = g.water || g.y > y + .5 ? null : g.y, basin = g.water && kandu.ctx.m.velana?.basin?.(x + kandu.datum.X, z + kandu.datum.Z);
   if (low !== null && low > y - .6) return low;
   bodyRay.set(edgeP.set(x, y + .55, z), DOWN); bodyRay.far = 4; const q = bodyRay.intersectObjects(EDGE.near ??= both(walkMeshes), false)[0];
   const f = q && !(basin && !q.object.userData.car && q.point.y < .6) ? Math.max(q.point.y, low ?? -99) : low; return f === null || f < WATER_Y + (y > WATER_Y + .7 ? .25 : .02) ? null : f;   // from a quay the wet stones at its foot are no floor either
 }
 const wetAt = (x, z) => edgeFloor(x, z) === null;
 function edgeAhead(d, dist, first) {   // true: not that way
-  const p = walker.pos; if (EDGE.ok || !realm.world) return false; realm.ctx.chart.at(p.x + realm.datum.X, p.z + realm.datum.Z, edgeC);
+  const p = walker.pos; if (EDGE.ok || !kandu.world) return false; kandu.ctx.chart.at(p.x + kandu.datum.X, p.z + kandu.datum.Z, edgeC);
   if (edgeC.sd > 8 || edgeC.sd > 0 && p.y < WATER_Y + .7 && walker.onGround) return false;   // far from the water, or down on the beach
   const r = dist + .26; if (!wetAt(p.x + d.x * r, p.z + d.z * r)) return false;
   if (wetAt(p.x, p.z) && !wetAt(p.x + d.x * .6, p.z + d.z * .6)) return false;   // back to the deck: always
@@ -2520,10 +2544,10 @@ function edgeNet() {   // above the water without having asked for it
 }
 function edgeSwim() { const p = walker.pos, d = EDGE.dir; EDGE.ok = true; for (const q of [.8, 1.1, 1.5]) if (wetAt(p.x + d.x * q, p.z + d.z * q)) { p.x += d.x * q; p.z += d.z * q; break; } p.y += .05; walker.vy = 1.6; walker.onGround = false; EDGE.at = null; }
 function swimStep(dt, inp, mag) {
-  const p = walker.pos, W = realm.world; if (!W || !boats()) return false; if (walker.swim && p.y > WATER_Y + 1.2) walker.swim = false;
+  const p = walker.pos, W = kandu.world; if (!W || !boats()) return false; if (walker.swim && p.y > WATER_Y + 1.2) walker.swim = false;
   if (!walker.swim) {   // is this water under the feet?
     if (p.y > WATER_Y + .15) return false; const g = W.surface(p.x, p.z, p.y, .5); if (!g.water) return false;
-    if (walkMeshes.length) { ray.set(tv.set(p.x, p.y + .5, p.z), DOWN); ray.far = 1.2; const h = ray.intersectObjects(walkMeshes, false)[0]; if (h && h.point.y > WATER_Y - .3 && !realm.ctx.m.velana?.basin?.(p.x + realm.datum.X, p.z + realm.datum.Z)) return false; }
+    if (walkMeshes.length) { ray.set(tv.set(p.x, p.y + .5, p.z), DOWN); ray.far = 1.2; const h = ray.intersectObjects(walkMeshes, false)[0]; if (h && h.point.y > WATER_Y - .3 && !kandu.ctx.m.velana?.basin?.(p.x + kandu.datum.X, p.z + kandu.datum.Z)) return false; }
     if (edgeNet()) return false; EDGE.ok = false; EDGE.at = EDGE.last = null; walker.swim = true; if (walker.vy < -2) { splash(p, .7); } }
   const wave = seaY(p.x, p.z), depth = BOATS.depth(p.x, p.z), wade = depth < SWIM.deep, sp = wade ? Math.min(walkSpeed(mag), 3) * .6 : mag < .05 ? 0 : 1.1 + mag * 1.9;
   walker.speed = sp; SWIM.out = null;
@@ -2533,12 +2557,12 @@ function swimStep(dt, inp, mag) {
   if (sp > .05) { SWIM.push = SWIM.out && !low ? SWIM.push + dt : 0;
     if (low) { p.x += dx * sp * dt; p.z += dz * sp * dt; const g = W.surface(p.x, p.z, WATER_Y, .7); if (!g.water) { p.y = g.y; walker.swim = false; walker.vy = 0; walker.onGround = true; SWIM.push = 0; return true; } }
     else if (!SWIM.out) for (const [x, z] of [[dx, dz], [dx, 0], [0, dz]]) { if (Math.hypot(x, z) < .1) continue; const nx = p.x + x * sp * dt, nz = p.z + z * sp * dt; if (W.solid(nx + x * .4, nz + z * .4, WATER_Y + .7) || BOATS.hits(nx + x * .3, nz + z * .3) && !BOATS.hits(p.x, p.z) || !W.surface(nx, nz, WATER_Y, 1.1).water) continue; p.x = nx; p.z = nz; break; }
-    if (!wade) { const [X, Z] = [p.x + realm.datum.X, p.z + realm.datum.Z]; realm.ctx.m.sea?.wake?.({ X, Z, hdg: Math.atan2(dx, -dz), spd: sp * .8, width: .5, id: 'swimmer' }); if ((SWIM.t -= dt) < 0) { SWIM.t = .55; splash(p, .12); } }
+    if (!wade) { const [X, Z] = [p.x + kandu.datum.X, p.z + kandu.datum.Z]; kandu.ctx.m.sea?.wake?.({ X, Z, hdg: Math.atan2(dx, -dz), spd: sp * .8, width: .5, id: 'swimmer' }); if ((SWIM.t -= dt) < 0) { SWIM.t = .55; splash(p, .12); } }
   } else SWIM.push = 0;
   const y = wade ? Math.max(WATER_Y - depth, wave - SWIM.deep) : wave - 1.32 + Math.sin(performance.now() / 700) * .03; p.y += (y - p.y) * Math.min(1, dt * 5); walker.vy = 0; walker.onGround = false;
   if (SWIM.push > .6) climbOut(); return true;
 }
-function splash(p, s) { realm.ctx.m.sea?.splash?.(p.x + realm.datum.X, p.z + realm.datum.Z, s); }
+function splash(p, s) { kandu.ctx.m.sea?.splash?.(p.x + kandu.datum.X, p.z + kandu.datum.Z, s); }
 function climbOut() { const o = SWIM.out; if (!o) return false; walker.pos.set(o.x, o.y + .02, o.z); walker.swim = false; walker.vy = 0; walker.onGround = true; SWIM.push = 0; refreshWalkMeshes(walker.pos); return true; }
 let groundCabin=null;
 const groundCabinPos=new THREE.Vector3(),groundCabinDir=new THREE.Vector3(),groundCabinInv=new THREE.Quaternion();
@@ -2593,7 +2617,7 @@ function walkStep0(dt, inp) {
     if (EDGE.hit) { EDGE.dir.copy(dir); SAFE.push = 0; }
   }
   const f = floorBelow(walker.pos, 0.36);   // steps and stairs yes, seat cushions no
-  if (walker.vy <= 0 && f !== null && f >= walker.pos.y - 0.05) { walker.pos.y = f; walker.vy = 0; walker.onGround = true; EDGE.ok = false; if (realm.world) { const q = walker.pos; realm.ctx.chart.at(q.x + realm.datum.X, q.z + realm.datum.Z, edgeC); if (edgeC.sd > 0 && f < WATER_Y + .7) EDGE.last = null; else if (f > WATER_Y + .3) (EDGE.last ??= new THREE.Vector3()).copy(q); } }
+  if (walker.vy <= 0 && f !== null && f >= walker.pos.y - 0.05) { walker.pos.y = f; walker.vy = 0; walker.onGround = true; EDGE.ok = false; if (kandu.world) { const q = walker.pos; kandu.ctx.chart.at(q.x + kandu.datum.X, q.z + kandu.datum.Z, edgeC); if (edgeC.sd > 0 && f < WATER_Y + .7) EDGE.last = null; else if (f > WATER_Y + .3) (EDGE.last ??= new THREE.Vector3()).copy(q); } }
   else { walker.onGround = false; walker.vy -= G * dt; walker.pos.y += walker.vy * dt;
     if (walker.vy > 0) { ray.set(tv.set(walker.pos.x, walker.pos.y + 1.0, walker.pos.z), UP); ray.far = 0.8; if (ray.intersectObjects(walkMeshes, false)[0]) walker.vy = 0; }   // bump your head
     if (f !== null && walker.pos.y < f && walker.vy <= 0) { walker.pos.y = f; walker.vy = 0; } }
@@ -2601,7 +2625,7 @@ function walkStep0(dt, inp) {
 }
 function jump() { if (view.mode === 'walk' && walker.swim) { if (!climbOut()) toast('Swim up to a pier, a boat or a beach', 1200); return; } if (view.mode === 'walk' && walker.onGround) { walker.vy = 3.6; walker.onGround = false; walker.pos.y += 0.02; } }
 // ---- boats
-let BOATS = null; const boats = () => BOATS ??= realm.ctx ? createBoats({ realm, THREE, scene }) : null;
+let BOATS = null; const boats = () => BOATS ??= kandu.ctx?.m.isles?.B ? createBoats({ kandu, THREE, scene }) : null;
 const seaY = (x, z) => boats()?.sea(x, z) ?? WATER_Y;
 function boatStep(dt, inp) {
   const c = car, gb = c.gb; if (inp.brake) c.thr = 0;
@@ -2630,7 +2654,7 @@ function board(b) {   // a boat of the world becomes one's own; the oldest one t
 function stepOff(p, yaw, wid, len) {
   const s = Math.sin(yaw), k = Math.cos(yaw);
   for (const out of [.7, 1.6, 2.8, 4.2, 6]) for (const a of [0, .2, -.2, .4, -.4, .55, -.55]) for (const b of [1, -1]) {
-    const x = p.x + s * len * a + k * (wid / 2 + out) * b, z = p.z + k * len * a - s * (wid / 2 + out) * b, g = realm.world?.surface(x, z, WATER_Y, 2.6);
+    const x = p.x + s * len * a + k * (wid / 2 + out) * b, z = p.z + k * len * a - s * (wid / 2 + out) * b, g = kandu.world?.surface(x, z, WATER_Y, 2.6);
     if (g && !g.water && !solidAt(x, z, g.y + .9)) { walker.pos.set(x, g.y + .02, z); return true; } }
   walker.pos.set(p.x + k * (wid / 2 + .9), seaY(p.x, p.z) - 1.3, p.z - s * (wid / 2 + .9)); return false;
 }
@@ -2684,10 +2708,10 @@ function driveStep(dt, inp) {
   if (r.water) c.thr = 0; if (r.water && (c.wetT = (c.wetT || 0) - dt) <= 0) { c.wetT = 4; toast('That is the water. Turn round', 1200); }
 }
 // the ground for wheels and feet: the drawn world, and on the islands also the simulator's own runway, taxiway and apron
-const under = (x, z, y, step = .6) => { if (!realm.world) return groundAt(x, z, y + 3); const g = realm.world.surface(x, z, y, step); if (!realm.world.own(x, z)) { const m = groundAt(x, z, y + step); if (m && !m.water && (g.water || m.y > g.y)) return m; } return g; };
+const under = (x, z, y, step = .6) => { if (!kandu.world) return groundAt(x, z, y + 3); const g = kandu.world.surface(x, z, y, step); if (!kandu.world.own(x, z)) { const m = groundAt(x, z, y + step); if (m && !m.water && (g.water || m.y > g.y)) return m; } return g; };
 // walls of the drawn world; inside our own terminal only its own walls count
-const hallBox = new THREE.Box3(); function solidAt(x, z, y) { if (!realm.world) return false; if (HALLS && view.mode === 'walk' && HALLS.clear(x, z)) return false; if (TERMINAL) { if (hallBox.isEmpty()) hallBox.copy(TERMINAL.hall); if (x > hallBox.min.x - 6 && x < hallBox.max.x + 6 && z > hallBox.min.z - 6 && z < hallBox.max.z + 6) return false; } return realm.world.solid(x, z, y); }
-const driver = (() => { const go = createDriver({ THREE, world: { surface: under, solid: solidAt, trunk: (x, z, r) => realm.world?.trunk(x, z, r) },
+const hallBox = new THREE.Box3(); function solidAt(x, z, y) { if (!kandu.world) return false; if (HALLS && view.mode === 'walk' && HALLS.clear(x, z)) return false; if (TERMINAL) { if (hallBox.isEmpty()) hallBox.copy(TERMINAL.hall); if (x > hallBox.min.x - 6 && x < hallBox.max.x + 6 && z > hallBox.min.z - 6 && z < hallBox.max.z + 6) return false; } return kandu.world.solid(x, z, y); }
+const driver = (() => { const go = createDriver({ THREE, world: { surface: under, solid: solidAt, trunk: (x, z, r) => kandu.world?.trunk(x, z, r) },
   blocked: (p, a, b, L) => { const m = driver.walls; if (!m?.length) return false; const l = Math.hypot(a, b); return blocked(p, new THREE.Vector3(a / l, 0, b / l), l + L * .5 + .1, m); } });
   return (c, turn, dt, walls) => { driver.walls = walls; return go(c, turn, dt); }; })();
 
@@ -2753,7 +2777,7 @@ function updateCamera0(dt) {
   if (view.mode === 'drive') {
     const c = car.g.position, d = new THREE.Vector3(-Math.sin(car.yaw + view.yaw), 0, -Math.cos(car.yaw + view.yaw));
     const far = car.tow ? 7 + car.tow.P.noseZ * .55 : (car.lift?.h || 0) * 1.5; camPos.copy(c).addScaledVector(d, Math.max(9, car.len * 1.25) + far).add(new THREE.Vector3(0, 3.5 + car.len * 0.12 + (car.lift?.h || 0) * .6 + far * .45 + view.pitch * 4, 0));     // never behind a wall or under the ground: closer and higher, the first place with a free view of the car
-    { const w = realm.world, ex = c.x, ey = c.y + 2.2, ez = c.z, bx = camPos.x - ex, by = camPos.y - ey, bz = camPos.z - ez;
+    { const w = kandu.world, ex = c.x, ey = c.y + 2.2, ez = c.z, bx = camPos.x - ex, by = camPos.y - ey, bz = camPos.z - ez;
       const free = (dx, dy, dz) => { if (!w) return true; const len = Math.hypot(dx, dy, dz), sx = -dz / len * .5, sz = dx / len * .5; for (let q = 1.6; q < len + .5; q += .7) { const t = q / len, X = ex + dx * t, Y = ey + dy * t, Z = ez + dz * t; if (w.solid(X, Z, Y) || w.solid(X + sx, Z + sz, Y) || w.solid(X - sx, Z - sz, Y)) return false; } return true; };
       let to = null; for (const [f, h] of [[1, 0], [.72, 1.6], [.5, 3.2], [.3, 5], [.12, 7]]) if (free(bx * f, by + h, bz * f)) { to = [bx * f, by + h, bz * f]; break; }
       to ??= [bx * .03, 9, bz * .03]; camPos.set(ex + to[0], ey + to[1], ez + to[2]); if (car.camAt !== c || camera.position.distanceTo(c) > 60) { camera.position.copy(camPos); car.camAt = c; }
@@ -2846,7 +2870,7 @@ function startAudio() {
 const AIRSOUND = createFlightSounds({ audio: () => ({ ctx: actx, out: master }), store }); let thunderOn = false;
 const soundInside = () => inCabin() || view.mode === 'cockpit' || view.mode === 'seat';
 function airSounds(dt, show) {
-  if (!thunderOn && realm.ctx?.on) { thunderOn = true; realm.ctx.on('thunder', d => { if (started && !document.hidden && !muted) AIRSOUND.thunder(d, { inside: soundInside() || view.mode === 'walk' && indoorsAt(walker.pos) }); }); }
+  if (!thunderOn && kandu.ctx?.on) { thunderOn = true; kandu.ctx.on('thunder', d => { if (started && !document.hidden && !muted) AIRSOUND.thunder(d, { inside: soundInside() || view.mode === 'walk' && indoorsAt(walker.pos) }); }); }
   const f = !!(show && ac && flying() && !replay);
   if (show && view.mode === 'kite' && KITE.me) return AIRSOUND.step(dt, { flying: true, ground: KITE.me.mode !== 'air', water: true, speed: KITE.me.speed * 2.2, stall: false, fuel: 1, inside: false });   // the board on the water
   AIRSOUND.step(dt, f ? { flying: true, ground: st.ground, water: !!st.surfWater, slide: !!st.bellySlide, crashed: st.crashed, speed: Math.hypot(st.vel.x, st.vel.z), stall: st.stall, speedWarning: st.speedWarning, gearWarning: st.agl < 150 && !st.gear && !(ac.spec.sea && st.surfWater) && st.vs < 0, ap: st.ap, fuel: FUEL.get(ac), heavy: ac.spec.m > 10000, inside: soundInside() } : { flying: false });
@@ -2889,15 +2913,15 @@ if (lastSpawn.startsWith('fnd')) { startApt = 'VRCF'; lastSpawn = 'apt:VRCF:0'; 
 if (!fleetCatalog()[chosen]) chosen = 'TwinOtter';
 if (lastSpawn === 'gate') lastSpawn = 'rwy36';
 // menu-fleet.webp: one picture a plane in this order, four in a row (tools/make-fleet-pictures.py)
-const THUMBS=['A330-200','A320','B737-10','ATR72-600','ATR42-600','Dash8-300','Dash8-200','Dash8-Amb','KingAir350','TwinOtter','A400M','Tiltrotor','Do228-MPA','Floatplane','A321','Legacy650','A350-1000'];
+const THUMBS=['A330-200','A320','B737-10','ATR72-600','ATR42-600','Dash8-300','Dash8-200','Dash8-Amb','KingAir350','TwinOtter','A400M','Tiltrotor','Do228-MPA','Kandu','A321','Legacy650','A350-1000'];
 // Where a seaplane goes: the resorts and islands of the map that have a seaplane dock, the seaplane terminal at Velana, and the measured water west of Funadhoo. Airports are for wheels.
 const SEA_FND={id:'VRCF',name:'Funadhoo lagoon',atoll:'Shaviyani',kind:'island',lanes:[{X:-27270,Z:-217931,hdg:.262,len:1300}]};
 const SEA_ATOLLS=['Kaafu','Haa Alifu','Haa Dhaalu','Shaviyani','Noonu','Raa','Baa','Lhaviyani','Alifu Alifu','Alifu Dhaalu','Vaavu','Meemu','Faafu','Dhaalu','Thaa','Laamu','Gaafu Alifu','Seenu'];
 let seaList=null;
-const seaPlaces=()=>seaList??=realm?.ctx?.sites&&[...realm.ctx.sites.filter(s=>s.lanes?.length&&s.kind!=='airport').map(s=>s.id==='velana'?{...s,name:'Velana',lane:s.lanes[1]}:{...s,lane:s.lanes[0],dock:s.dock?.berth}),{...SEA_FND,lane:SEA_FND.lanes[0]}].sort((a,b)=>(b.id==='velana')-(a.id==='velana')||a.name.localeCompare(b.name));
+const seaPlaces=()=>seaList??=kandu?.ctx?.sites&&[...kandu.ctx.sites.filter(s=>s.lanes?.length&&s.kind!=='airport').map(s=>s.id==='velana'?{...s,name:'Velana',lane:s.lanes[1]}:{...s,lane:s.lanes[0],dock:s.dock?.berth}),{...SEA_FND,lane:SEA_FND.lanes[0]}].sort((a,b)=>(b.id==='velana')-(a.id==='velana')||a.name.localeCompare(b.name));
 // the places one can choose to fly to: water for a floatplane, runways for the others
 let seaGoals=null;
-const DESTS=()=>ac?.spec.fixedFloat&&seaPlaces()?seaGoals??=seaPlaces().map(s=>({name:s.name,X:s.lane.X-realm.datum.X,Y:realm.datum.Z-s.lane.Z,len:Math.round(s.lane.len),kind:s.id==='velana'?'seaplane terminal':s.kind,sea:true,lanes:s.lanes})):AIRPORTS();
+const DESTS=()=>ac?.spec.fixedFloat&&seaPlaces()?seaGoals??=seaPlaces().map(s=>({name:s.name,X:s.lane.X-kandu.datum.X,Y:kandu.datum.Z-s.lane.Z,len:Math.round(s.lane.len),kind:s.id==='velana'?'seaplane terminal':s.kind,sea:true,lanes:s.lanes})):AIRPORTS();
 const seaPlace=w=>seaPlaces()?.find(s=>s.id===w.split(':')[1]);
 let seaAtoll=null;
 function renderStart() {
@@ -3166,8 +3190,6 @@ function renderMenu() {
   $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optFuel').setAttribute('aria-pressed',FUEL.never);$('optWarn').setAttribute('aria-pressed',AIRSOUND.warnings);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').querySelector('b').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
 $('soundSel').onchange = e => { const id = ac ? ac.id : chosen, s = store.get('sounds', {}); s[id] = e.target.value; store.set('sounds', s); if (engine) setEngineSound(e.target.value); };
-$('credits').ontoggle = async () => { const box = $('credits').lastElementChild; if (box.childElementCount) return; try { for (const g of await (await fetch('../data/credits.json')).json()) { const h = document.createElement('h2'), l = document.createElement('dl'); h.textContent = g.title;
-  for (const i of g.items) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = i.what; d.textContent = i.by + '. ' + i.licence; l.append(t, d); } box.append(h, l); } } catch { box.textContent = 'The list could not be loaded.'; } };
 $('todChips').onclick = e => { const b = e.target.closest('[data-tod]'); if (b && fx) { fx.setHour(fx.PRESETS[b.dataset.tod]); renderMenu(); } };
 $('todSlider').oninput = e => { if (fx) { fx.setHour(+e.target.value); renderMenu(); } };
 $('weatherChips').onclick=e=>{const b=e.target.closest('[data-weather]');if(b&&Object.hasOwn(WEATHER,b.dataset.weather)){weather.mode=b.dataset.weather;store.set('weatherMode',weather.mode);renderMenu();}};
@@ -3387,7 +3409,7 @@ addEventListener('keydown', e => { if (view.mode !== 'kite' || e.repeat) return;
 
 // ---- riding a kite oneself. The rider, the kite and the tricks are in kitesurfers.js; here are the controls, the camera and the points
 const KITE = { me: null, busy: false, pow: .6, jump: false, pts: 0, high: 0, best: store.get('kiteBest', 0), side: 1, h: null, pop: 0, pos: new THREE.Vector3(), eye: new THREE.Vector3(), sound: null, hud: 0 };
-const kites = () => { const m = realm.ctx?.m.isles; return (m?.life || m?.api?.life)?.kites; }, KITE_AT = { hul: { X: 1900, Z: -2500, name: 'Hulhumalé' }, fun: { X: -26420, Z: -218130, name: 'Funadhoo' } };
+const kites = () => { const m = kandu.ctx?.m.isles; return (m?.life || m?.api?.life)?.kites; }, KITE_AT = { hul: { X: 1900, Z: -2500, name: 'Hulhumalé' }, fun: { X: -26420, Z: -218130, name: 'Funadhoo' } };
 function kiteTrick(t) { const k = kites(); if (!KITE.me) return; if (KITE.me.mode !== 'air') return toast('Jump first', 900); k.trick(t); }
 function kitePop(big, small, secs = 1.6) { const p = $('kPop'); p.children[0].textContent = big; p.children[1].textContent = small; p.hidden = false; p.style.animation = 'none'; p.offsetWidth; p.style.animation = ''; KITE.pop = secs; }
 async function kiteGo(X, Z) {   // from the beach or the water: on to the board
@@ -3396,19 +3418,19 @@ async function kiteGo(X, Z) {   // from the beach or the water: on to the board
   catch (e) { console.warn('Kite', e); toast('The kite could not be loaded. Try again', 2200); if (view.mode === 'kite') { view.mode = 'walk'; showControls('walk'); } } finally { KITE.busy = false; }
 }
 async function startKite(id) {   // from the main menu: to the lagoon first
-  const a = KITE_AT[id], D = realm.datum; parkAll(); walker.swim = false; walker.cabin = null; walker.vy = 0; walker.pos.set(a.X - D.X, 1.5, a.Z - D.Z); KITE.pos.copy(walker.pos); KITE.me = null; view.mode = 'kite'; view.yaw = view.pitch = 0; seated = null; showControls('kite'); hideSheets();
-  LOAD.sky(true, 'Blowing up the kite…', a.name + ' lagoon'); await new Promise(r => setTimeout(r, 300)); for (let i = 0; i < 160 && (realm.arriving || i < 4); i++) await new Promise(r => setTimeout(r, 120)); await kiteGo(a.X, a.Z);
+  const a = KITE_AT[id], D = kandu.datum; parkAll(); walker.swim = false; walker.cabin = null; walker.vy = 0; walker.pos.set(a.X - D.X, 1.5, a.Z - D.Z); KITE.pos.copy(walker.pos); KITE.me = null; view.mode = 'kite'; view.yaw = view.pitch = 0; seated = null; showControls('kite'); hideSheets();
+  LOAD.sky(true, 'Blowing up the kite…', a.name + ' lagoon'); await new Promise(r => setTimeout(r, 300)); for (let i = 0; i < 160 && (kandu.arriving || i < 4); i++) await new Promise(r => setTimeout(r, 120)); await kiteGo(a.X, a.Z);
 }
 function kiteOff() {   // off the board: to the beach when it is near, else swimming
-  const k = kites(), o = k?.leave(); KITE.me = null; KITE.jump = false; if (!o) return; const D = realm.datum, x = o.X - D.X, z = o.Z - D.Z; let dry = null; const c = {};
-  for (let d = 4; d <= 34 && !dry; d += 3) for (let a = 0; a < 6.28; a += .4) { realm.ctx.chart.at(o.X + Math.sin(a) * d, o.Z + Math.cos(a) * d, c); if (c.sd > 1.5) { const g = groundAt(x + Math.sin(a) * d, z + Math.cos(a) * d); if (!g.water) { dry = [x + Math.sin(a) * d, g.y + .05, z + Math.cos(a) * d]; break; } } }
+  const k = kites(), o = k?.leave(); KITE.me = null; KITE.jump = false; if (!o) return; const D = kandu.datum, x = o.X - D.X, z = o.Z - D.Z; let dry = null; const c = {};
+  for (let d = 4; d <= 34 && !dry; d += 3) for (let a = 0; a < 6.28; a += .4) { kandu.ctx.chart.at(o.X + Math.sin(a) * d, o.Z + Math.cos(a) * d, c); if (c.sd > 1.5) { const g = groundAt(x + Math.sin(a) * d, z + Math.cos(a) * d); if (!g.water) { dry = [x + Math.sin(a) * d, g.y + .05, z + Math.cos(a) * d]; break; } } }
   if (dry) walker.pos.set(...dry); else walker.pos.set(x, WATER_Y - 1, z); walker.swim = !dry; walker.vy = 0; walker.eye = 1.62; if (EDGE) { EDGE.last = null; EDGE.ok = false; } refreshWalkMeshes(walker.pos); view.mode = 'walk'; view.yaw = dry ? Math.atan2(-(x - dry[0]), -(z - dry[2])) : 0; view.pitch = 0; showControls('walk');
   toast(dry ? 'Back on the beach' : 'Swim to the beach, or tap RIDE KITE again', 2400);
 }
 function kiteHud() { const m = KITE.me, kw = kites()?.wind; if (kw && KITE.view !== undefined) $('kWind').firstChild.style.transform = `rotate(${(kw[0] - KITE.view) * 57.3}deg)`; $('kSpd').textContent = Math.round((m?.speed || 0) * 3.6); $('kHigh').textContent = KITE.high.toFixed(1) + ' m'; $('kPts').textContent = KITE.pts; $('kBest').textContent = KITE.best; const air = m?.mode === 'air'; document.querySelectorAll('.kt').forEach(b => b.classList.toggle('ready', air)); $('bJump').classList.toggle('hold', m?.mode === 'load'); $('bJump').style.setProperty('--ch', m?.mode === 'load' ? m.ch : 0); $('thrFill').style.height = `calc(${KITE.pow * 100}% - ${KITE.pow * 12}px)`; $('thrHandle').style.bottom = `calc(${KITE.pow * 100}% - ${KITE.pow * 24}px)`; }
 function kiteStep(dt, inp) {
   const m = KITE.me; if (!m) return; const k = input.keys; Object.assign(m.in, { x: inp.x, y: inp.y, pow: KITE.pow, jump: KITE.jump || !!k.Space });
-  KITE.pos.set(m.X - realm.datum.X, m.y - realm.datum.Y, m.Z - realm.datum.Z);
+  KITE.pos.set(m.X - kandu.datum.X, m.y - kandu.datum.Y, m.Z - kandu.datum.Z);
   for (const e of m.ev.splice(0)) {
     if (e.k === 'edge') toast('Turning back', 900);
     else if (e.k === 'wind') toast('A kite cannot ride straight into the wind\nZigzag: hold right and back, then left and back', 3400);
@@ -3473,20 +3495,20 @@ function terminalActions(p) {
     if (a.box ? p.x < a.box[0] || p.x > a.box[1] || p.z < a.box[2] || p.z > a.box[3] : a.poly ? !inPoly(a.poly, p.x, p.z) : Math.hypot(p.x - a.x, p.z - a.z) > a.r) continue;
     out.push({ k: 't1:' + a.id, t: a.t, hot: true, run: () => {
       if (a.to) { walker.pos.set(...a.to); walker.vy = 0; return toast(TERMINAL.contains(p) ? a.to[1] > 8 ? 'Level 2: the lounge' : 'Level 1: the gates' : ['Check-in', 'Level 1', 'Level 2', 'Level 3'][Math.round((a.to[1] - 1) / 4.4)] || '', 1400); }
-      if (a.fly) return beginMission('Floatplane', 'dock');
+      if (a.fly) return beginMission('Kandu', 'dock');
       if (a.dom) return toast('Your boarding pass: gate 0' + (trip.dom = 1 + Math.floor(Math.random() * 6)) + '\nGo through security to the gates', 3200);
       if (a.gate !== undefined) { const P = Object.values(planes).filter(P => P !== ac && !P.spec.fixedFloat && !/float|sea/i.test(P.spec.label) && P.doorInfo[P.spec.stairs] && P.root.position.distanceTo(p) < 260).sort((x, y) => x.root.position.distanceTo(p) - y.root.position.distanceTo(p))[0];
         if (!P) return beginMission('ATR72-600', 'gate'); if (!P.doors[P.spec.stairs]) toggleDoor(P.spec.stairs, P); climb(P, P.doorInfo[P.spec.stairs], true); return toast('You boarded the ' + P.spec.label, 2200); }
       if (a.id === 'checkin') { const b = TERMINAL.bridges.find(b => b.plane) || TERMINAL.bridges[2], n = TERMINAL.bridges.indexOf(b) * 2 + 1; trip.gate = 'A' + String(n).padStart(2, '0');
         return toast('Your boarding pass: gate ' + trip.gate + (b.plane ? ', ' + b.plane.spec.label : '') + '\nGo up the stairs to passport control', 3600); }
-      if (a.id === 'seaplane') { const [x, z] = HALLS ? HALLS.toWorld(601.6, 118) : [556 - realm.datum.X, 147 - realm.datum.Z]; walker.pos.set(x, groundAt(x, z).y + .05, z); walker.vy = 0; walker.yaw = view.yaw = 0; return toast('The bus brought you to the seaplane terminal', 2400); }
+      if (a.id === 'seaplane') { const [x, z] = HALLS ? HALLS.toWorld(601.6, 118) : [556 - kandu.datum.X, 147 - kandu.datum.Z]; walker.pos.set(x, groundAt(x, z).y + .05, z); walker.vy = 0; walker.yaw = view.yaw = 0; return toast('The bus brought you to the seaplane terminal', 2400); }
       toast(a.say + (a.id === 'security' && trip.gate ? '\nYour gate is ' + trip.gate : a.id === 'dsecurity' && trip.dom ? '\nYour gate is 0' + trip.dom : ''), 2400); } });
   }
   return out;
 }
 function findActions() {
   const out = []; const p = walker.pos; out.push(...terminalActions(p).slice(0, 2));
-  { const k = kites(), s = k?.spot; if (s && !walker.cabin && !KITE.busy) { const X = p.x + realm.datum.X, Z = p.z + realm.datum.Z, dx = X - s.X, dz = Z - s.Z, a = dx * Math.sin(s.h) - dz * Math.cos(s.h), c = dx * Math.cos(s.h) + dz * Math.sin(s.h); if (Math.abs(a) < s.L + 60 && Math.abs(c) < s.W + 110) { const q = {}; realm.ctx.chart.at(X, Z, q); if (q.sd < 45) out.push({ k: 'kite', t: 'RIDE KITE', hot: true, run: () => kiteGo(X, Z) }); } } }
+  { const k = kites(), s = k?.spot; if (s && !walker.cabin && !KITE.busy) { const X = p.x + kandu.datum.X, Z = p.z + kandu.datum.Z, dx = X - s.X, dz = Z - s.Z, a = dx * Math.sin(s.h) - dz * Math.cos(s.h), c = dx * Math.cos(s.h) + dz * Math.sin(s.h); if (Math.abs(a) < s.L + 60 && Math.abs(c) < s.W + 110) { const q = {}; kandu.ctx.chart.at(X, Z, q); if (q.sd < 45) out.push({ k: 'kite', t: 'RIDE KITE', hot: true, run: () => kiteGo(X, Z) }); } } }
   if (EDGE.at && !walker.swim && !walker.cabin && walker.onGround && EDGE.at.distanceTo(p) < .7) out.push({ k: 'swim-in', t: 'SWIM', hot: true, run: edgeSwim });
   if (SAFE.push > 1.5 && SAFE.list.length) out.push({ k: 'unstuck', t: 'STEP BACK', hot: true, run: () => { SAFE.now = true; } });
   const arrivals=TRAFFIC?.parkedVisitors()||[];
@@ -3624,7 +3646,7 @@ function sceneryView(name) {
 window.__scenery = { views: SCENERY_VIEWS, go: sceneryView, res: AR, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 
 window.__AUDIO = { get engine() { return engine; }, get actx() { return actx; }, startAudio, updateSound, setEngineSound, soundFor, beginMission: (id, w) => beginMission(id, w) };
-window.__sim = { terminalActions, callVehicle, canCall, sendHome, setTilt, WINCH, winchButton, GROUND, FUEL, AIRSOUND, fuelStep, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, startDrive, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
+window.__sim = { terminalActions, callVehicle, canCall, sendHome, setTilt, WINCH, winchButton, GROUND, FUEL, AIRSOUND, fuelStep, enterFlightCabin, returnToCockpit, get flightCabin(){return flightCabin;}, get boats() { return boats(); }, board, startBoat, boatStep, nearestRide, SWIM, AIRPORTS, apGo, physics, get ff(){return [ff,ffReal]}, scene, groundAt, solidAt, crewVans, startDrive, carsTo, under, showControls, st, view, planes, damagePart,repairAircraft, get car() { return car; }, cars, toggleCarDoors, nearestCar, drive(sec, inp) { for (let k = 0; k < sec * 30; k++) { driveStep(1 / 30, Object.assign({ x: 0, y: 0 }, inp)); carVisuals(1 / 30); } return [car.speed.toFixed(1), car.gear, car.g.position.x.toFixed(1), car.g.position.z.toFixed(1)]; }, shiftGear, get ac() { return ac; }, get seated() { return seated; },
   run(sec, inp = {}) { const i = Object.assign({ x: 0, y: 0, rud: 0, brake: false }, inp); for (let k = 0; k < sec * STEP_HZ && !st.crashed; k++) physics(1 / STEP_HZ, i);
     fwd.set(0, 0, 1).applyQuaternion(st.q); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q);
     let h = Math.atan2(fwd.x, -fwd.z) / D2R; if (h < 0) h += 360;
@@ -3682,7 +3704,7 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('resize',()=>{renderResolution();AR.last=AR.next=0;});
 let hangar;const oldWorldVisuals=[];
 const FOOT={pos:null,vel:new THREE.Vector3(),q:new THREE.Quaternion(),yaw:0};   // on foot or at the wheel the world looks after that place, not after the parked plane
-function renderRealm(dt){
+function renderKandu(dt){
   stepWeather(weather,dt);
   if(fx)fx.env.weather=weather;
   const indoors=inCabin()||view.mode==='seat'||(view.mode==='walk'&&indoorsAt(walker.pos));
@@ -3690,7 +3712,7 @@ function renderRealm(dt){
   snowDraw(dt,weather.mode==='snow'?weather.snow:0,show&&!indoors,AR.fps,fx?.env.windKt||0);
   try{rainAudio(actx,master,show&&(weather.mode==='rain'||weather.mode==='storm')?weather.wet:0,indoors||view.mode==='cockpit');}catch{}
   try{airSounds(dt,show);}catch(e){console.warn('Sounds',e);}
-  const on=view.mode==='drive'?car.g:null;FOOT.pos=on?on.position:view.mode==='kite'?KITE.pos:walker.pos;realm.render({scene,camera,dt,flight:!started?null:on||view.mode==='walk'||view.mode==='kite'?FOOT:st,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:!started?null:on||(ac?ac.root:null)});curtain(realm.arriving);}
+  const on=view.mode==='drive'?car.g:null;FOOT.pos=on?on.position:view.mode==='kite'?KITE.pos:walker.pos;kandu.render({scene,camera,dt,flight:!started?null:on||view.mode==='walk'||view.mode==='kite'?FOOT:st,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started,aircraft:!started?null:on||(ac?ac.root:null)});curtain(kandu.arriving);}
 // the cover stays for a few pictures after a start, so the first heavy one is drawn behind something that moves
 let cover=0;function curtain(on){LOAD.sky(on||cover>0,...(on?[]:['Getting ready…','Nearly there']));}
 $('inspectFleet').onclick=async()=>{
@@ -3702,18 +3724,16 @@ function frame(ts) {
   requestAnimationFrame(frame);
   if(document.hidden||contextLost||renderFailed||!loadReady){quietVehicleAudio();return;}
   try{
-  if(cover>0){cover--;if(cover>3){quietVehicleAudio();return;}if(!cover)LOAD.sky(realm.arriving);}
+  if(cover>0){cover--;if(cover>3){quietVehicleAudio();return;}if(!cover)LOAD.sky(kandu.arriving);}
   ts=ts||performance.now();
   if(hangar){if(hangar.draw(renderer)){quietVehicleAudio();return;}hangar=null;}
   if(!started){quietVehicleAudio();return;}
   const target=started?Math.min(30,AR.target(targetFPS(GFX[gfxLevel]||GFX.medium,TOUCH),TOUCH)):15;
   if(!AR.due(ts,target))return;
   const dt = frameDt(ts);
-  // a start at another island: the map of that place first, and only then does anything move or touch the ground
-  if(!replay&&!realm.arriving){const here=view.mode==='drive'?car.g.position:view.mode==='kite'?KITE.pos:view.mode==='walk'?walker.pos:st.pos;if(here&&Math.hypot(camera.position.x-here.x,camera.position.z-here.z)>2500){camera.position.set(here.x,here.y+6,here.z);renderRealm(1/60);}}
-  if(realm.arriving){quietVehicleAudio();acc=0;AR.settle?.();renderRealm(1/60);return;}   // nothing flies while the map of a new place is drawn
-  if(replay){quietVehicleAudio();renderReplay(dt);renderRealm(dt);return;}
-  if(started&&!$('menu').hidden){quietVehicleAudio();acc=0;renderRealm(dt);return;}
+  if(kandu.arriving){quietVehicleAudio();acc=0;AR.settle?.();renderKandu(1/60);return;}   // nothing flies while the map of a new place is drawn
+  if(replay){quietVehicleAudio();renderReplay(dt);renderKandu(dt);return;}
+  if(started&&!$('menu').hidden){quietVehicleAudio();acc=0;renderKandu(dt);return;}
   if (started) {
     const k = keyAxes(dt);
     const inp = { x: k.x, y: k.y, rud: k.rud, brake: k.brake };
@@ -3785,9 +3805,9 @@ function frame(ts) {
     const focus = view.mode === 'kite' ? KITE.pos : view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' ? seated.P.root.position : view.mode === 'paint' && PAINT.plane ? PAINT.plane.root.position : ac ? ac.root.position : walker.pos;
     followSun(focus,flying()&&ac?ac.spec.span:0);
     WATER_N.offset.x += dt * 0.004; WATER_N.offset.y += dt * 0.0025; SEA.uTime.value += dt;SEA.uNight.value=fx?.env.night||0;SEA.uSky.value.copy(scene.fog.color); SKY.position.copy(camera.position);
-    for (const F of APTS) if (F.detail?.length) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
+    for (const F of APTS) if (F.detail) { const d = camera.position.distanceTo(F.group.position), far = d > APT_DETAIL; if (F.detail[0].visible === far) F.detail.forEach(o => o.visible = !far); const gone = d > 30000; if (F.group.visible === gone) { F.group.visible = !gone; if (F.lagoonMesh) F.lagoonMesh.visible = !gone; } }
     if (ATOLLS) ATOLLS.update(camera.position);
-    TERMINAL?.update(camera.position);HALLS?.update(camera.position);DOCKS?.update(camera.position,performance.now()/1000,realm.ctx.wx?.hs);if(view.mode!=='walk')TERMINAL?.updateDoors(null,dt);
+    TERMINAL?.update(camera.position);HALLS?.update(camera.position);DOCKS?.update(camera.position,performance.now()/1000,kandu.ctx.wx?.hs);if(view.mode!=='walk')TERMINAL?.updateDoors(null,dt);
     if (VEG) VEG.update(camera.position, performance.now() / 1000);
     adaptRes(ts,target);
     if (performance.now() - farCullT > 500) {   // parked planes and vehicles are specks beyond a few km: skip drawing them (each is dozens of parts)
@@ -3804,7 +3824,7 @@ function frame(ts) {
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
   if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
-  renderRealm(dt);
+  renderKandu(dt);
   }catch(e){quietVehicleAudio();renderFailed=true;reportGameError("Frame",e);}
 }
 renderStart(); frame();
@@ -3812,7 +3832,7 @@ setTimeout(() => window.__homeGo?.());   // after the rest of this script
 // load the airport, then every plane, behind the start menu
 // the floatplane is as big as all other planes together: it comes when somebody wants to fly it
 // a tablet starts with a few planes; every other one is fetched when somebody wants it, and the one not used for longest makes room
-const IDS = Object.keys(FLEET).filter(id => id === chosen || (LEAN.coarse ? FIRST.includes(id) : id !== 'Floatplane')), part = {}, coming = {};
+const IDS = Object.keys(FLEET).filter(id => id === chosen || (LEAN.coarse ? FIRST.includes(id) : id !== 'Kandu')), part = {}, coming = {};
 function ensurePlane(id) {
   if (planes[id]) planes[id].usedAt = performance.now();
   if (planes[id] || !FLEET[id]) return Promise.resolve(planes[id]);
@@ -3846,21 +3866,21 @@ function tidyMemory(dt) {
   if (e === gl.OUT_OF_MEMORY && performance.now() - shortAt > 20000) { shortAt = performance.now(); console.warn('Graphics memory is short'); Safe.ease(); makeRoom(1); renderResolution(); }
 }
 const allReady = (async () => {
-  realm.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
+  kandu.prepare({scene,camera,hide:[SKY]}).catch(e=>console.warn('Shaders',e));   // starts now, goes on beside everything below
   LOAD.stage('Building Velana airport',.42,.5);
   CABIN=await fetch('cabin-paths.json?v=10.27.0').then(r=>r.json()).then(data=>{CABIN_STEP=data.R;return createCabinWalk({THREE,data});}).catch(e=>{console.warn('Cabin paths',e);return null;});window.__CABIN=CABIN;
   SEATS = await (await fetch('seats.json')).json().catch(() => ({}));
   LIVBOX = await fetch('livery/liveries.json').then(r => r.json()).catch(() => ({}));
   await loadAirport(v => LOAD.at(.42+v*.06));LOAD.stage('Opening the terminal',.49,.52);await LOAD.breathe();
-  try{TERMINAL=buildTerminal({scene,airportWalk,blockMeshes,airport,layout:LAYOUT});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;realm.shade(TERMINAL.outside||null);for(let i=blockMeshes.length-1;i>=0;i--){let n=blockMeshes[i];while(n&&n!==airport)n=n.parent;if(n===airport){const o=blockMeshes.splice(i,1)[0];const j=airportWalk.indexOf(o);if(j>=0)airportWalk.splice(j,1);}}}catch(e){console.warn('Terminal',e);}
-  try{HALLS=buildHalls({scene,airportWalk,blockMeshes,datum:realm.datum,rooms:on=>{realm.ctx.m.velana.roomsOpen=on;}});window.__HALLS=HALLS;realm.shade(HALLS.shell);}catch(e){console.warn('Halls',e);}
-  try{DOCKS=dockSeaplanes({THREE,scene,berths:realm.ctx.m.velana.occupied||[],datum:realm.datum,blockMeshes,airportWalk,load:loadGLB});window.__DOCKS=DOCKS;}catch(e){console.warn('Docks',e);}
+  try{TERMINAL=buildTerminal({scene,airportWalk,blockMeshes,airport,layout:LAYOUT});TERMINAL.update(camera.position);window.__TERMINAL=TERMINAL;kandu.shade(TERMINAL.outside||null);for(let i=blockMeshes.length-1;i>=0;i--){let n=blockMeshes[i];while(n&&n!==airport)n=n.parent;if(n===airport){const o=blockMeshes.splice(i,1)[0];const j=airportWalk.indexOf(o);if(j>=0)airportWalk.splice(j,1);}}}catch(e){console.warn('Terminal',e);}
+  try{HALLS=buildHalls({scene,airportWalk,blockMeshes,datum:kandu.datum,rooms:on=>{kandu.ctx.m.velana.roomsOpen=on;}});window.__HALLS=HALLS;kandu.shade(HALLS.shell);}catch(e){console.warn('Halls',e);}
+  try{DOCKS=dockSeaplanes({THREE,scene,berths:kandu.ctx.m.velana.occupied||[],datum:kandu.datum,blockMeshes,airportWalk});window.__DOCKS=DOCKS;}catch(e){console.warn('Docks',e);}
   car = buildCar(); cars.push(car); loadVehicles();
   
   LOAD.stage('Building the island airports',.52,.57);await LOAD.breathe();
   await loadWorld().catch(e => console.error('world', e)); renderStart();
   try {
-    MAP = initMap({ fleetMarks:()=>fleetMarks, picture: await realm.picture().catch(()=>null), datum: realm.datum, world: WORLD, airports: AIRPORTS, goals: DESTS,
+    MAP = initMap({ fleetMarks:()=>fleetMarks, picture: await kandu.picture().catch(()=>null), datum: kandu.datum, world: WORLD, airports: AIRPORTS, goals: DESTS,
       planePos: () => { const p = view.mode === 'kite' ? KITE.pos : view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : ac ? ac.root.position : walker.pos;
         const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(view.mode === 'walk' || view.mode === 'drive' || view.mode === 'kite' ? camera.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)) : (ac ? ac.root.quaternion : camera.quaternion));
         return { X: p.x, Y: -p.z, hdg: Math.atan2(fw.x, -fw.z) * 180 / Math.PI }; },
@@ -3884,7 +3904,7 @@ const allReady = (async () => {
   let nth=0;for (const id of IDS) {
     const a=.57+.33*nth/IDS.length,b=.57+.33*(nth+1)/IDS.length,no=++nth;LOAD.stage('Bringing in the '+FLEET[id].label,a,b,()=>'Plane '+no+' of '+IDS.length);await LOAD.breathe();
     try{const P=await loadPlane(id,v=>LOAD.at(a+(b-a)*.6*v));parkAtStand(P);restoreParked(P);}
-    catch(e){if(id!=='Floatplane')throw e;console.warn('Seaplane unavailable',e);delete FLEET.Floatplane;delete FLEET_MODELS.Floatplane;if(chosen==='Floatplane')chosen='TwinOtter';}
+    catch(e){if(id!=='Kandu')throw e;console.warn('Optional Kandu aircraft unavailable',e);delete FLEET.Kandu;delete FLEET_MODELS.Kandu;if(chosen==='Kandu')chosen='TwinOtter';}
   }   // one at a time keeps memory low on older iPads
   LOAD.stage('Inviting visiting jets',.9,.93);
   for(const [id,spec] of Object.entries(BOEING)){
@@ -3908,13 +3928,13 @@ const allReady = (async () => {
   try { PAINT = initPaint({ THREE, thumb: m => { const i = THUMBS.indexOf(m); return i < 0 ? '' : 'background-position:' + (i % 4) * 100 / 3 + '% ' + Math.floor(i / 4) * 100 / 4 + '%'; }, ensure: id => id === 'CrewVan' ? crewVan() : ensurePlane(id), van: crewVan, planes, FLEET, fleetModels:FLEET_MODELS, fleetLimit:EXTRA_FLEET_LIMIT, spawnAircraft:spawnOwnedAircraft,removeAircraft:removeOwnedAircraft, view, toast, camera, onAIPaint:type=>TRAFFIC?.refreshPaint(type), onClose: () => { if (view.mode === 'walk') showControls('walk'); } }); window.__PAINT = PAINT; await PAINT.restoreAll(); }
   catch (e) { console.error('paint', e); }
   LOAD.stage('Final cockpit checks',.96,.995);await LOAD.breathe();
-  await realm.settled;LOAD.alive();
+  await kandu.settled;LOAD.alive();
   OBSTACLES.refresh(); applyGfx();
-  window.__PROG=[renderer.info.programs.length];await realm.prepare({scene,camera,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals]}).catch(e=>console.warn('Shaders',e));LOAD.alive();window.__PROG.push(renderer.info.programs.length);
+  window.__PROG=[renderer.info.programs.length];await kandu.prepare({scene,camera,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals]}).catch(e=>console.warn('Shaders',e));LOAD.alive();window.__PROG.push(renderer.info.programs.length);
   // draw the first pictures here, behind the menu: the graphics card prepares everything now and not after Fly is pressed
   try{const P=planes[chosen]||planes.TwinOtter,q=P.root.position.clone(),o=P.root.quaternion.clone();
     for(const [X,Y,Z,far] of [[0,4,1330,26],[-398,2.2,1212,9]]){const c=new THREE.PerspectiveCamera(60,camera.aspect,camera.near,camera.far);c.position.set(X,Y+3,Z+far);c.lookAt(X,Y,Z);c.updateMatrixWorld();P.root.position.set(X,Y,Z);P.root.updateMatrixWorld(true);
-      realm.render({scene,camera:c,dt:1/60,flight:null,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started:false,aircraft:P.root});await LOAD.breathe();}
+      kandu.render({scene,camera:c,dt:1/60,flight:null,env:fx?.env,hide:[SKY,airport,...oldWorldVisuals],started:false,aircraft:P.root});await LOAD.breathe();}
     P.root.position.copy(q);P.root.quaternion.copy(o);P.root.updateMatrixWorld(true);
   }catch(e){console.warn('First picture',e);}
   try{draco.dispose();draco=freshDraco();loader.setDRACOLoader(draco);letGo();for(const P of Object.values(planes))letters.set(P,0);}catch(e){console.warn('Memory',e);}

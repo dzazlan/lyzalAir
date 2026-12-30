@@ -1,4 +1,4 @@
-import {aiTrafficAllowed} from './traffic.js?v=11.0.0';
+import {aiTrafficAllowed} from './traffic.js?v=10.5.0';
 import {photoLayers} from './photo-livery.js?v=6.1.0';
 import {drawSkinSilhouette} from './livery-geometry.js?v=6.2.0';
 import {fleetLabel} from './fleet-custom.js?v=10.25.0';
@@ -13,7 +13,7 @@ import {fitDesign,landmarks as marksOf,finShape} from './livery-copy.js?v=10.24.
 const W = 1024, HH = 256;
 const PALETTE = ['#ffffff', '#c9ced6', '#5b6470', '#111418', '#0a2c66', '#0a4aa3', '#1f86d6', '#38b7b4', '#0b8a5f', '#7ac943',
   '#ffd23f', '#ff8c1a', '#e8202a', '#c8174f', '#ff6fb1', '#7b3fbf', '#7a4a26'];
-const REG = { 'Floatplane': '8Q-LZS', 'A330-200': '8Q-LZA', 'A350-1000': '8Q-LZX', 'A320': '8Q-LZB', 'A321': '8Q-LZK', 'Legacy650': '8Q-LZV', 'B737-10': '8Q-LZN', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
+const REG = { 'Kandu': '8Q-KDU', 'A330-200': '8Q-LZA', 'A350-1000': '8Q-LZX', 'A320': '8Q-LZB', 'A321': '8Q-LZK', 'Legacy650': '8Q-LZV', 'B737-10': '8Q-LZN', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
   'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB', 'A400M': '8Q-LZP', 'Tiltrotor': '8Q-LZT', 'Do228-MPA': '8Q-CG1' };
 const PARTS = [   // [key, label, can be switched off]
   ['body', 'Body', false], ['belly', 'Belly', true], ['stripe', 'Stripe', true], ['stripe2', 'Thin stripe', true],
@@ -35,16 +35,16 @@ export const PRESETS = {
 
 // ------------------------------------------------------------------ storage (IndexedDB, falls back to memory)
 const DB = (() => {
-  let dbp = null; const mem = {}, before = async () => (await tx('readonly', s => s.getAllKeys()))?.find(k => /^d_K[a-z]{4}$/.test(k));   // the key the seaplane's paint had in earlier versions
+  let dbp = null; const mem = {};
   const open = () => dbp || (dbp = new Promise(res => {
     try { const r = indexedDB.open('lzsim_paint', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
     catch (e) { res(null); }
   }));
   const tx = async (mode, fn) => { const db = await open(); if (!db) return null; return new Promise(res => { try { const t = db.transaction('d', mode); const q = fn(t.objectStore('d')); t.oncomplete = () => res(q && q.result); t.onerror = () => res(null); } catch (e) { res(null); } }); };
   return {
-    get: async k => (await tx('readonly', s => s.get(k))) ?? mem[k] ?? (k === 'd_Floatplane' ? await before().then(o => o && tx('readonly', s => s.get(o))) : null) ?? null,   // the seaplane had another name before
-    set: async (k, v) => { mem[k] = v; await tx('readwrite', s => s.put(v, k)); },
-    del: async k => { delete mem[k]; if (k === 'd_Floatplane') { const o = await before(); if (o) await tx('readwrite', s => s.delete(o)); } await tx('readwrite', s => s.delete(k)); },
+    get: async k => (k === 'd_Kandu' ? await tx('readonly', s => s.get('d_Floatplane')) : null) ?? (await tx('readonly', s => s.get(k))) ?? mem[k] ?? null,
+    set: async (k, v) => { mem[k] = v; if (k === 'd_Kandu') await tx('readwrite', s => s.delete('d_Floatplane')); await tx('readwrite', s => s.put(v, k)); },
+    del: async k => { delete mem[k]; if (k === 'd_Kandu') await tx('readwrite', s => s.delete('d_Floatplane')); await tx('readwrite', s => s.delete(k)); },
   };
 })();
 
@@ -432,7 +432,8 @@ export function initPaint(ctx) {
   let sel = null, big = false;
   const ev = { s: 1, ox: 0, oy: 0 };   // big editor view: screen = tex * s + o
 
-  const first = () => PRESETS.lyzal(), cur = () => designs[P.id] || first();
+  // the Kandu comes in its own white paint, all others in Lyzal Air colours
+  const own = () => P.modelId === 'Kandu', first = () => own() ? PRESETS.plain() : PRESETS.lyzal(), cur = () => designs[P.id] || first();
   function ensure() { return designs[P.id] || (designs[P.id] = first()); }
   function edit(fn) {   // change the design of the current plane
     const d = ensure(); fn(d); dirty = true; refresh(); scheduleSave();
@@ -459,7 +460,7 @@ export function initPaint(ctx) {
     cx.clearRect(0, 0, W, HH);
     const tmp = drawPreview.tmp || (drawPreview.tmp = Object.assign(document.createElement('canvas'), { width: W, height: HH })); const t = tmp.getContext('2d');
     t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, HH);
-    const src = designs[P.id] ? P.livCanvas : (P.livBaseImg || null);
+    const src = designs[P.id] ? P.livCanvas : (P.modelId === 'Kandu' ? null : P.livBaseImg || null);
     t.fillStyle = '#ffffff'; t.fillRect(0, 0, W, HH);
     if (src) t.drawImage(src, 0, side * HH, W, HH, 0, 0, W, HH);
     t.globalCompositeOperation = 'destination-in'; t.drawImage(tpl, 0, 0);
@@ -547,14 +548,14 @@ export function initPaint(ctx) {
   function syncUI() {
     const d = cur();
     $('pFleetStatus').textContent=Object.values(planes).filter(p=>p.spec.owned).length+' / '+(ctx.fleetLimit||0)+' extra planes · parked at '+P.spec.stand;
-    $('pDuplicateAircraft').hidden=!!P.prop;for(const k of ['tail','hstab','wings','engines']){const e=$('pc_'+k)?.closest('.part');if(e)e.hidden=!!P.prop;}$('pReset').textContent='Back to Lyzal Air paint';
+    $('pDuplicateAircraft').hidden=!!P.prop;for(const k of ['tail','hstab','wings','engines']){const e=$('pc_'+k)?.closest('.part');if(e)e.hidden=!!P.prop;}$('pReset').textContent=P.modelId==='Kandu'?'Back to Kandu paint':'Back to Lyzal Air paint';
     $('pRemoveAircraft').hidden=!P.spec.owned;
     $('pAiOptions').hidden=$('pAiNote').hidden=!aiTrafficAllowed(P.modelId||P.spec.model||P.id);
     root.querySelectorAll('#pPlanes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === P.id));
     root.querySelectorAll('[data-side]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.side === side));
     root.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool));
     root.querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', (d.titleFont || 'script') === b.dataset.font));
-    root.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', designs[P.id] ? d.preset === b.dataset.p && !d.custom : b.dataset.p === 'lyzal'));
+    root.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', designs[P.id] ? d.preset === b.dataset.p && !d.custom : !own() && b.dataset.p === 'lyzal'));
     $('pBoth').setAttribute('aria-pressed', both); $('pSpin').setAttribute('aria-pressed', spin);
     for (const [k] of PARTS) markSw('pc_' + k, d[k] || (k === 'body' ? '#ffffff' : null));
     root.querySelectorAll('[data-off]').forEach(b => b.setAttribute('aria-pressed', !d[b.dataset.off]));
@@ -646,7 +647,7 @@ export function initPaint(ctx) {
   }
   async function fitted(p, d, from) {
     await p.paintReady?.().catch(() => {}); d = await fitDesign(d, from, landmarks(p), { loadImg, base: !!p.livBaseImg, reg: REG[p.id] || '' });
-    return d.preset === 'lyzal' && !d.custom && !d.paint && !d.items?.length && !d.extracted && !d.fullImg && !d.tailImg && !d.reg && !p.spec.livery && !p.spec.owned && !p.prop ? null : d;
+    return d.preset === 'lyzal' && !d.custom && !d.paint && !d.items?.length && !d.extracted && !d.fullImg && !d.tailImg && !d.reg && !p.spec.livery && !p.spec.owned && !p.prop && p.modelId !== 'Kandu' ? null : d;
   }
   async function putOnAll(ids, src) {
     if (fleetBusy) return; fleetBusy = true; const here = ids.includes(P.id); let n = 0;
@@ -689,7 +690,7 @@ export function initPaint(ctx) {
   $('cOk').onclick = async () => { const ids = chosenCopies(), src = copyFrom; $('pCopyDlg').hidden = true; copyFrom = null; if (ids.length && src) await putOnAll(ids, src); };
   $('pPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return;
     pushUndo(); pl.clearRect(0, 0, W, 2 * HH); sel = null;
-    if (b.dataset.p === 'lyzal' && !P.spec.livery) { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
+    if (b.dataset.p === 'lyzal' && !P.spec.livery && !own()) { designs[P.id] = null; dirty = true; refresh(); scheduleSave(); return; }
     designs[P.id] = PRESETS[b.dataset.p](); dirty = true; refresh(); scheduleSave(); };
   root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = +b.dataset.side; sel = null; refresh(); });
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; if (tool !== 'move') sel = null; syncUI(); drawBig();

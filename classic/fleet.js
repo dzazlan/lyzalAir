@@ -16,7 +16,6 @@ const layouts={
  'Dash8-Amb':[-.66,1.2,.36,0x126772,0x8af4ee,7.65,.04,1.46,.26,5,1.35],
  KingAir350:[-.74,.68,.19,0x52372c,0xe2bf88,2.1,.37,.96,.16,4,.84],
  TwinOtter:[-.62,.8,.27,0x105578,0xffac35,3.37,.19,1.16,.26,4,1],
- Floatplane:[-.62,.8,.27,0x105578,0xffac35,3.37,.19,1.16,.26,4,1],
  A400M:[-1.72,2.05,1.28,0x414f4e,0xffbd4a,16.79,.91,1.68,.29,6,2.8],
  Tiltrotor:[-.98,.9,.58,0x414f4e,0xffbd4a,5.12,.115,1.2,.24,4,1.3],
  'Do228-MPA':[-.72,.72,.3,0x254669,0x52d5da,6.40,.09,1.2,.29,4,.88]
@@ -270,7 +269,7 @@ export function refit(P){
 function tipPaint(P,meshes,side){
  // Clip to three narrow bands on the actual airfoil, including the underside.
  const sign=side==='L'?1:-1,span=P.spec.span;
- const colors={'Dash8-Amb':0xd21426,A400M:0x343f48,Tiltrotor:0x0a4aa3,'Do228-MPA':0xf13525,KingAir350:0x263853,TwinOtter:0x064497,Floatplane:0x064497};
+ const colors={'Dash8-Amb':0xd21426,A400M:0x343f48,Tiltrotor:0x0a4aa3,'Do228-MPA':0xf13525,KingAir350:0x263853,TwinOtter:0x064497};
  const main=colors[P.id]??0x064384;
  const stripe=P.id==='Dash8-Amb'?0xffce33:P.spec.livery?0xe9e8dd:0x35c7c8;
  const positions=[],rgb=[],p=new T.Vector3();

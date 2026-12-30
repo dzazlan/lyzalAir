@@ -42,7 +42,7 @@ export function initMap(ctx) {
       }
     }
     }
-    // The water destinations, using the same real-metre datum as the runway coordinates.
+    // Actual Kandu water destinations, using the same real-metre datum as the runway coordinates.
     if(scale>.0004)for(const p of world?.sites||[]){const [x,y]=T(p.X,p.Y);if(x<-40||y<-40||x>c.canvas.width+40||y>c.canvas.height+40)continue;c.fillStyle='rgba(120,240,222,.9)';if(opts.labels&&!goals()[0]?.sea&&scale>.004&&p.name&&!/airport/i.test(p.name)){c.font='600 14px "Barlow Condensed",sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(8,26,40,.8)';c.strokeText(p.name,x,y-11);c.fillStyle='#d8fff8';c.fillText(p.name,x,y-11);}c.beginPath();c.arc(x,y,Math.max(1.5,Math.min(4,scale*20)),0,Math.PI*2);c.fill();}
     // airports
     for (const a of airports()) {

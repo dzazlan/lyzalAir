@@ -1,6 +1,6 @@
 """Puts the pictures of the aircraft viewer (/tmp/th_<model>.png, 900 x 600) together as classic/menu-fleet.webp, four in a row in the order of THUMBS in classic/index.html."""
 import cv2,numpy as np
-ids=['A330-200','A320','B737-10','ATR72-600','ATR42-600','Dash8-300','Dash8-200','Dash8-Amb','KingAir350','TwinOtter','A400M','Tiltrotor','Do228-MPA','Floatplane','A321','Legacy650','A350-1000']
+ids=['A330-200','A320','B737-10','ATR72-600','ATR42-600','Dash8-300','Dash8-200','Dash8-Amb','KingAir350','TwinOtter','A400M','Tiltrotor','Do228-MPA','Kandu','A321','Legacy650','A350-1000']
 W,H=330,220;out=np.zeros((H*5,W*4,3),np.uint8);out[:]=(63,38,8)
 for k,i in enumerate(ids):
  a=cv2.imread(f'/tmp/th_{i}.png').astype(np.float32)

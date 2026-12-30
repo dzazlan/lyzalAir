@@ -70,7 +70,7 @@ export function openHangar(fleet,selected,{all={},ensure=null}={}){
     else{
      const seats=P.seats.slice(2).map(s=>s.p);
      const rear=seats.length?Math.min(...seats.map(s=>s.z)):-1;
-     cam.position.set((P.modelId||P.id)==='A330-200'?.98:/^(TwinOtter|Floatplane)$/.test(P.modelId||P.id)?.19:0,(seats[0]?.y??-.3)+(P.spec.jet?1.06:.79),rear+.15);
+     cam.position.set((P.modelId||P.id)==='A330-200'?.98:(P.modelId||P.id)==='TwinOtter'?.19:0,(seats[0]?.y??-.3)+(P.spec.jet?1.06:.79),rear+.15);
      if((P.modelId||P.id)==='Dash8-Amb')cam.position.set(0,.54,1.1);
      if((P.modelId||P.id)==='Do228-MPA')cam.position.set(.08,.38,-2.16);
     }

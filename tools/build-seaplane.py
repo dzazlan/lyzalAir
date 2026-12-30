@@ -1,4 +1,4 @@
-"""The seaplane of the game: the Kandu seaplane by apo (used with permission), its fin, floats and struts brought to the shape of the real DHC-6 (kandu_airframe.refine).
+"""The seaplane of the game: the Kandu seaplane by apo, its fin, floats and struts brought to the shape of the real DHC-6 (kandu_airframe.refine).
 Writes classic/models/seaplane.bin and seaplane.json in the layout of assets/plane/plane.bin: 1 near, 2 and 3 for the docks and far away, 9 the cockpit.
 Usage: python3 build-seaplane.py"""
 import json,os,numpy as np

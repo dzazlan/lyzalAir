@@ -1,5 +1,5 @@
 """Twin Otter on wheels for Lyzal Air.
-Outside: the airframe of the Kandu seaplane by apo (used with apo's permission), without its floats; windows were open already, doors are cut here.
+Outside: the airframe of the Kandu seaplane by apo, without its floats; windows were open already, doors are cut here.
 Wheels: made for this plane. Inside: the walk-in cabin, cockpit, doors and seats the game already had.
 Usage: python3 build-twin-otter.py old-decoded.glb out.glb"""
 import bpy,sys,json,math,numpy as np
@@ -176,5 +176,5 @@ fl=lambda n,c,r,m,**k:dict(name=n,pbrMetallicRoughness=dict(baseColorFactor=[*c,
 for x in(fl('Gear_Dark',(.07,.075,.08),.7,.2),fl('Metal_Gray',(.42,.44,.46),.45,.5),fl('Cabin_Door',(.62,.63,.63),.7,0),fl('Metal_Dark',(.16,.12,.10),.5,.6),fl('Seam_Gray',(.25,.26,.28),.7,0)):OM.setdefault(x['name'],x)
 used=sorted({x[0] for l in M.values() for x in l});assert not set(used)-set(OM),set(used)-set(OM);mats=[json.loads(json.dumps(OM[n])) for n in used]
 allp=np.concatenate([x[1] for l in M.values() for x in l]);GO=float(-allp[:,1].min())
-write(OUT,'TwinOtter',M,PIV,ANIM,mats,{},{},dict(ground_offset_m=round(GO,3),length_m=15.77),'Outside: Kandu seaplane by apo, used with permission, on wheels',{'Prop_L':'Nacelle_L','Prop_R':'Nacelle_R'})
+write(OUT,'TwinOtter',M,PIV,ANIM,mats,{},{},dict(ground_offset_m=round(GO,3),length_m=15.77),'Outside: Kandu seaplane by apo, on wheels',{'Prop_L':'Nacelle_L','Prop_R':'Nacelle_R'})
 liv=np.concatenate([x[1] for n in('Fuselage','Rudder') for x in M[n] if x[0]=='Livery_White']);print('tris',sum(len(x[3]) for l in M.values() for x in l),{k:sum(len(x[3]) for x in l) for k,l in M.items() if sum(len(x[3]) for x in l)>1200},'ground',round(GO,3),'nose',allp[:,2].max().round(3),'livery',dict(zmin=liv[:,2].min().round(3),zmax=liv[:,2].max().round(3),ymin=liv[:,1].min().round(3),ymax=liv[:,1].max().round(3)))

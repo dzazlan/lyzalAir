@@ -12,7 +12,7 @@ Lyzal Air's own simulator (menus, terminal, planes, controls, handling, missions
 
 ## Credits
 
-The map, islands, sea, sky, graphics and seaplane are from **Kandu by apo**, used with apo's permission. They stay apo's work: please ask apo before reusing them.
+The map, islands, sea, sky, graphics and seaplane are from **Kandu by apo**.
 The planes, liveries, flight handling, terminal, crashes, menus and missions are from Lyzal Air.
 Data, models, fonts and sounds by others are listed in the game under Credits and in `data/credits.json`.
 

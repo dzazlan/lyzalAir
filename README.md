@@ -18,7 +18,7 @@ Map data © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sent
 
 ## 11.0.0
 
-- **The whole map is our own now**: every atoll, island and reef of the Maldives in the style of the Kite game, with about 94,000 houses, 12,000 roads and paths, 7,000 jetties, breakwaters and bridges where they really are.
+- **The whole map is our own**: every atoll, island and reef of the Maldives in the style of the Kite game, with about 94,000 houses, 12,000 roads and paths, 7,000 jetties, breakwaters and bridges where they really are.
 - Malé, Hulhumalé, Vilimalé, Thilafushi and Velana built again, with our terminals and a new seaplane terminal.
 - New Twin Otter, on wheels and on floats: `tools/twin-otter/` (`parts.py`, then `build.mjs` and `dock.mjs`).
 - Seaplanes fly to 149 resorts and islands. Each has a landing lane and a wooden platform, found by `docks.py` from the depths of the map.
@@ -28,6 +28,6 @@ Map data © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sent
 - The main menu has a new picture, and anyone can put in one of their own (Menu picture).
 - Parked planes settle on their wheels when the ground near them has loaded.
 - Old parts removed; pictures leave the memory once the graphics chip has them.
-- New boats, sea animals, rain, lightning, street lamps and lit windows at night, new menu picture.
+- New boats, sea animals, rain, lightning, street lamps and lit windows at night.
 - A start at an island far away first loads that place, then the plane touches the ground.
 - The download is about half as big: 40 MB of old pictures and scripts are gone.

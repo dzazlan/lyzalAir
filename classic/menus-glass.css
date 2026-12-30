@@ -104,3 +104,5 @@ body:has(#hangar) :is(#gFly *,#btns *,#thr,#stick,#rudder,#hud,#hud *,#act,#ap,#
 body:has(#menu.from-home:not([hidden])) #start :is(.hm,.pl){visibility:hidden}
 /* the travelling screen */
 .ld-sky{font:700 34px/1.1 var(--fc);background:linear-gradient(#0f4a6e,#2b93ac)}.ld-sky small{font:600 16px var(--f)}.ld-sky u{height:14px;border:1.5px solid #ffffffb8;background:#ffffff30}.ld-sky u::after{background:linear-gradient(#ffe08a,#f59a23)}.ld-sky{z-index:9}
+
+#credits dl{margin:0}#credits dt{margin-top:10px;color:#eaf5fa;font:600 13.5px/1.4 system-ui,sans-serif}#credits dd{margin:2px 0 0;color:#a9c4d1;font:500 13px/1.4 system-ui,sans-serif}

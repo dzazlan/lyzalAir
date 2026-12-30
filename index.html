@@ -469,6 +469,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <section class="pm-sec" data-page="game" hidden>
       <h2>Game version</h2>
       <div class="row"><button class="utility" data-update>Check for update</button><button class="utility" id="offlineRemove" hidden>Remove offline copy</button><button class="utility" id="wallPick">Menu picture: choose your own</button><button class="utility" id="wallBack" hidden>Use the game's picture</button><input type="file" id="wallFile" accept="image/*" hidden><a class="utility" href="../lite.html">Lighter version for old tablets</a></div><p class="update-status" data-update-status role="status"></p>
+      <details id="credits"><summary>Credits: who made what</summary><div></div></details>
       <div id="phaseDebug" hidden><h2>Flight debug</h2><div class="row"><label>Speed (kt) <input id="debugSpeed" type="number" min="30" max="600" value="130"></label><label>Height AGL (ft) <input id="debugHeight" type="number" min="30" max="30000" value="2000"></label><button class="utility" id="debugPose">Set flight state</button></div><div class="row"><select id="debugPart"><option value="wingL">Left wing</option><option value="wingR">Right wing</option><option value="engineL">Left engine</option><option value="engineR">Right engine</option><option value="gear">Gear</option><option value="tail">Tail</option></select><button class="utility" id="debugBreak">Break selected part</button></div></div>
       <details><summary>Test tools</summary>
       <div class="chips" id="scnChips"><button data-scn="ground">Ground</button><button data-scn="low">Low</button><button data-scn="medium">Medium</button><button data-scn="high">High</button><button data-scn="cockpit">Cockpit</button><button data-scn="external">Outside</button><button data-scn="airport">Airport</button><button id="scnStats">Performance monitor</button></div></details>
@@ -511,7 +512,7 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 </style>
 <link rel="stylesheet" href="menus.css?v=10.30.0">
 <link rel="stylesheet" href="glass.css?v=10.30.0">
-<link rel="stylesheet" href="menus-glass.css?v=11.1.0">
+<link rel="stylesheet" href="menus-glass.css?v=11.1.1">
 <div id="replayPanel" hidden><div id="replayControls"><div class="row"><strong class="ttl">Flight replay</strong><span id="replayTime">0:00</span><button id="replayExit">Back to the game</button></div>
 <input type="range" id="replaySeek" min="0" max="1" step=".05" value="0" aria-label="Replay timeline">
 <div class="row"><button class="go" id="replayPlay">Pause</button><select id="replaySpeed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCam" aria-label="Replay camera"><option value="chase">From behind</option><option value="side">From the side</option><option value="tower">From the ground</option></select></div></div></div>
@@ -3349,6 +3350,8 @@ function apGo(name, now) {
   return true;
 }
 const apFree = say => { if (!st.app && !st.apNav) return; st.app = null; st.apNav = null; st.speedbrake = false; let h = Math.atan2(st.vel.x, -st.vel.z) / D2R; if (h < 0) h += 360; st.apHdg = round(h, 5) % 360; st.apAlt = Math.max(500, round((st.pos.y - WATER_Y) * FT, 100)); if (say) toast(say, 1400); };
+$('credits').ontoggle = async () => { const box = $('credits').lastElementChild; if (box.childElementCount) return; try { for (const g of await (await fetch('../data/credits.json')).json()) { const h = document.createElement('h2'), l = document.createElement('dl'); h.textContent = g.title;
+  for (const i of g.items) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = i.what; d.textContent = i.by + '. ' + i.licence; l.append(t, d); } box.append(h, l); } } catch { box.textContent = 'The list could not be loaded.'; } };
 $('apApp').onclick = () => {   // land now, at the nearest airport this plane can use
   if (st.app && st.landNow) { st.landNow = false; return apFree('Landing cancelled'); }
   const X = st.pos.x, Y = -st.pos.z, near = DESTS().filter(a => a.sea || landEnds(a.name).length).sort((a, b) => Math.hypot(a.X - X, a.Y - Y) - Math.hypot(b.X - X, b.Y - Y))[0];

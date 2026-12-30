@@ -1,0 +1,444 @@
+[
+ {
+  "title": "Lyzal Air",
+  "items": [
+   {
+    "what": "The game, its map and graphics, terminals, cabins, liveries, flight handling and missions",
+    "by": "Lyzal Air, github.com/dzazlan/lyzalAir",
+    "licence": "own work",
+    "url": "https://github.com/dzazlan/lyzalAir"
+   }
+  ]
+ },
+ {
+  "title": "Map",
+  "items": [
+   {
+    "what": "Shorelines, reefs and depths, traced for this game from satellite pictures. Contains modified Copernicus Sentinel data 2023-2026",
+    "by": "European Union, ESA, Copernicus",
+    "licence": "Copernicus Sentinel data terms",
+    "url": "https://dataspace.copernicus.eu/terms-and-conditions"
+   },
+   {
+    "what": "Buildings, piers, walkways, breakwaters, bridges, runways, water runways, seaplane docks, coastlines and reef outlines (extract of the Maldives, processed)",
+    "by": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0",
+    "url": "https://www.openstreetmap.org/copyright"
+   },
+   {
+    "what": "Island outlines and Thaana names (OneMap Maldives, Maldives Land and Survey Authority) and reef outlines (StatsMap, Maldives Bureau of Statistics), from the Maldives Island Registry",
+    "by": "Coalition for Open Governance, Maldives Land and Survey Authority, Maldives Bureau of Statistics",
+    "licence": "No licence stated by the source; used with thanks and credit",
+    "url": "https://github.com/iharfa/mv-islands"
+   },
+   {
+    "what": "Maldives Islands & Resorts Dataset: trade name, island, atoll, coordinates",
+    "by": "ajmals (GitHub)",
+    "licence": "CC0 1.0",
+    "url": "https://github.com/ajmals/maldives-islands-dataset"
+   },
+   {
+    "what": "Airport names, codes and seaplane base coordinates",
+    "by": "OurAirports",
+    "licence": "Public domain",
+    "url": "https://ourairports.com/data/"
+   },
+   {
+    "what": "Published list of the 154 water aerodromes: names, codes, location indicators, fuel, radial and distance (facts only)",
+    "by": "Seavion",
+    "licence": "facts, no content copied",
+    "url": "https://seavion.app/aerodromes"
+   },
+   {
+    "what": "Census 2022 population by island (sets the number of houses in generated villages)",
+    "by": "Maldives Bureau of Statistics",
+    "licence": "open government data",
+    "url": "https://statisticsmaldives.gov.mv"
+   },
+   {
+    "what": "Global ML Building Footprints: outlines of houses on the islands (moved onto the map)",
+    "by": "Microsoft",
+    "licence": "CDLA Permissive 2.0",
+    "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+   },
+   {
+    "what": "Open Buildings 2.5D Temporal, 2023: heights of the buildings of Male, Hulhumale and Vilimale (Sirko et al., arXiv:2310.11622)",
+    "by": "Google Research",
+    "licence": "CC BY 4.0",
+    "url": "https://sites.research.google/gr/open-buildings/temporal/"
+   },
+   {
+    "what": "Footprints, streets, docks, taxiways, stands, runways, breakwaters, trees and names of Hulhulé, Malé, Hulhumalé, Vilimalé, Gulhifalhu and Thilafushi",
+    "by": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0",
+    "url": "https://www.openstreetmap.org/copyright"
+   },
+   {
+    "what": "Roof colours, green areas and boats at anchor, read from a Sentinel-2 picture of January 2026",
+    "by": "contains modified Copernicus Sentinel data 2026",
+    "licence": "Copernicus Sentinel data terms (free, full and open)",
+    "url": "https://dataspace.copernicus.eu/terms-and-conditions"
+   }
+  ]
+ },
+ {
+  "title": "Planes and vehicles",
+  "items": [
+   {
+    "what": "DHC-6 Twin Otter on wheels and on floats: outside, doors, wheels and floats. Changed: made into moving parts, Lyzal Air cabin, cockpit and paint",
+    "by": "Syd Adams, Christian Thiriot, Bo Lan, Jonathan Schellhase and others (FlightGear)",
+    "licence": "GPL 2",
+    "url": "https://github.com/FGMEMBERS/dhc6"
+   },
+   {
+    "what": "King Air 350 model, repainted",
+    "by": "Emmanuel Baranger",
+    "licence": "GPL"
+   },
+   {
+    "what": "Airbus A320 and A321: outside, engines and wheels. Changed: windows and doors cut open, body made longer for the A321, Lyzal Air cabin and paint",
+    "by": "drcrazzie (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/548d038ab9774d079d8d4e7e560a69bd"
+   },
+   {
+    "what": "Airbus A330-200: outside, wings, engines and wheels. Changed: nose and tail drawn again as one smooth level skin, windows and doors cut open, tail fin made taller, new tyres; the cabin, cockpit and paint are Lyzal Air's",
+    "by": "piggyrockstarYT, \"airbus a330s (remake)\"",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/airbus-a330s-remake-4dd46de1590a482a9227bb7d40d2bb1f"
+   },
+   {
+    "what": "Airbus A350-1000: outside, windscreen, engines and landing gear. Changed: made far lighter, windows and doors cut open, fin closed on top, engines, fan and tyres drawn again; the cabin, cockpit and paint are Lyzal Air's",
+    "by": "Newbie99999993 (Sketchfab), \"A350 V5\"",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/a350-v5-8e9dd0c7afe24c4aad5afe6b7bd813c1"
+   },
+   {
+    "what": "Kitesurfers: the body and its skeleton. Changed: fewer triangles, closed hands, swimwear and harness; kite, board and movement are own work",
+    "by": "MakeHuman team (makehumancommunity.org)",
+    "licence": "CC0 1.0",
+    "url": "https://github.com/makehumancommunity/makehuman"
+   },
+   {
+    "what": "ATR 72-600 and ATR 42-600: outside, wheels and propellers. Changed: windows and doors cut open, Lyzal Air cabin and paint",
+    "by": "AF267 (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/0e34ef43107b4917b1dd0c25a6e56a5c"
+   },
+   {
+    "what": "Dornier 228: outside, doors and cabin lining. Changed: doors made to move, new seats, patrol equipment and paint",
+    "by": "helijah, Emmanuel Baranger (Sketchfab, FlightGear)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/f24b42d883e744118244d29f5867bdea"
+   },
+   {
+    "what": "Embraer Legacy 650: outside, cockpit and airstair. Changed: body shortened from the ERJ 145, new windows, fold-out steps, Lyzal Air cabin and paint",
+    "by": "helijah, Emmanuel Baranger (Sketchfab, FlightGear), \"Embraer ERJ 145\"",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/embraer-erj-145-d0e93f7b8717493b959d797cad7a7051"
+   },
+   {
+    "what": "Airbus A400M: outside, engines, propellers and wheels. Changed: made lighter, windows, doors and cargo ramp cut open, Lyzal Air hold and paint",
+    "by": "mgg8 (Sketchfab)",
+    "licence": "CC0",
+    "url": "https://sketchfab.com/3d-models/31265c33e48146c28124fdd11e34a674"
+   },
+   {
+    "what": "Catering truck, also the chassis of the stair truck. Changed: made lighter, new lifting parts, stairs and paint",
+    "by": "rwy00 (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/289f4e2cfa3f4722b0476b1fc37681d8"
+   },
+   {
+    "what": "Baggage tractor and carts. Changed: made lighter, new wheels, suitcases and paint",
+    "by": "PromptKettle (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/fe59d72c444c4812a48df894803185ec"
+   },
+   {
+    "what": "Pacifico typeface, drawn into the liveries",
+    "by": "The Pacifico Project Authors",
+    "licence": "SIL Open Font License 1.1",
+    "url": "https://github.com/googlefonts/Pacifico"
+   }
+  ]
+ },
+ {
+  "title": "Sea life",
+  "items": [
+   {
+    "what": "Dolphins: “Dolphin - animated - marine mammals series”, changed",
+    "by": "nolanfa (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com"
+   },
+   {
+    "what": "Turtles: “Sea Turtle Lowpoly Animated”, after “Sea turtle” by C.J. Goldman, changed",
+    "by": "kenchoo (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com"
+   },
+   {
+    "what": "Rays: “Eagle_Ray_fbx”, changed",
+    "by": "Minambiente_Col (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com"
+   },
+   {
+    "what": "Rays: “Common Stingray”, changed",
+    "by": "ianchrisjohn (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com"
+   },
+   {
+    "what": "Corals: “Brain Coral”, changed",
+    "by": "wattinstitution (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com"
+   },
+   {
+    "what": "Corals: “Acropora digitifera A001”, changed",
+    "by": "renataferrari (Sketchfab)",
+    "licence": "CC BY 4.0",
+    "url": "https://sketchfab.com"
+   },
+   {
+    "what": "Corals: “Acropora cervicornis”",
+    "by": "Smithsonian (Sketchfab)",
+    "licence": "CC0",
+    "url": "https://sketchfab.com"
+   }
+  ]
+ },
+ {
+  "title": "Sounds",
+  "items": [
+   {
+    "what": "Jet engines idling: \"F16 fighter jet start up\", cut and looped",
+    "by": "ikbenraar, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/ikbenraar/sounds/322178/"
+   },
+   {
+    "what": "Jet engines at climb and take-off power: \"boing 737-800 start egypt\", cut and looped",
+    "by": "monosfera, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/monosfera/sounds/850015/"
+   },
+   {
+    "what": "Jet roar at full power: \"F-80 Jet Start and Fast Idle\", cut and looped",
+    "by": "craigsmith, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/craigsmith/sounds/437895/"
+   },
+   {
+    "what": "Jet engine starting and stopping: \"Jet Engine Start Cart\", cut and looped",
+    "by": "C-V, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/C-V/sounds/704945/"
+   },
+   {
+    "what": "Propellers idling and stopping: \"dash turboprop plane turning off motor\", cut and looped",
+    "by": "papedo, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/papedo/sounds/478218/"
+   },
+   {
+    "what": "Propellers at climb and take-off power: \"turboprop engine take off\", cut and looped",
+    "by": "mycompasstv, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/mycompasstv/sounds/476932/"
+   },
+   {
+    "what": "PT6 turboprop of the Twin Otter and King Air: \"Single-Engine Turboprop KODIAK 100\", cut and looped",
+    "by": "Marschal, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/Marschal/sounds/696392/"
+   },
+   {
+    "what": "Turbine start and tilting rotors: \"eurocopter b2\", cut and looped",
+    "by": "joly1, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/joly1/sounds/81454/"
+   },
+   {
+    "what": "Piston engine: \"Small plane (Cessna) engine start, idle, and takeoff\", cut and looped",
+    "by": "JLWSound, freesound.org",
+    "licence": "CC0 1.0",
+    "url": "https://freesound.org/people/JLWSound/sounds/322321/"
+   },
+   {
+    "what": "Vehicle engine sounds: cars",
+    "by": "YannSauvin (Freesound), \"Ford Ranger (2000) RPM variations outside 4 mics\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/779214/"
+   },
+   {
+    "what": "Vehicle engine sounds: sports cars",
+    "by": "escortmarius (Freesound), \"auto5.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/141459/"
+   },
+   {
+    "what": "Vehicle engine sounds: V8 cars",
+    "by": "romanholtwick (Freesound), \"Chevrolet Caprice (motor at different speeds & driving away)\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/391671/"
+   },
+   {
+    "what": "Vehicle engine sounds: V8 cars at speed",
+    "by": "craigsmith (Freesound), \"R03-54-Old Auto Motor Constant High Speed.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/481694/"
+   },
+   {
+    "what": "Vehicle engine sounds: vans",
+    "by": "fastson (Freesound), \"Diesel-drive.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/243783/"
+   },
+   {
+    "what": "Vehicle engine sounds: vans",
+    "by": "Evilmikie (Freesound), \"vw diesel engine.mp3\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/448217/"
+   },
+   {
+    "what": "Vehicle engine sounds: lorries, airport trucks",
+    "by": "YellowJacketStudios (Freesound), \"FORD LTL 9000_back up and engine shutdown.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/435667/"
+   },
+   {
+    "what": "Vehicle engine sounds: lorries at full power",
+    "by": "kyles (Freesound), \"truck big diesel engine work up a hill sustained rev and pass by2.flac\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/637914/"
+   },
+   {
+    "what": "Vehicle engine sounds: bus",
+    "by": "kyles (Freesound), \"bus coach ext pull up brake air release idle.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/454420/"
+   },
+   {
+    "what": "Vehicle engine sounds: tugs and loader",
+    "by": "kyles (Freesound), \"tractor idle engine motor close1.flac\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/637883/"
+   },
+   {
+    "what": "Vehicle engine sounds: tugs and loader at full power",
+    "by": "bruno.auzet (Freesound), \"Tractor engine working\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/718409/"
+   },
+   {
+    "what": "Vehicle engine sounds: speedboat",
+    "by": "kyles (Freesound), \"boat outboard motor real modern throaty start false starts take off ride various speeds accelerate decelerate slow and stop engine shut off.flac\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/637202/"
+   },
+   {
+    "what": "Vehicle engine sounds: speedboat at full power",
+    "by": "kyles (Freesound), \"outboard motor boat onboard high speed.flac\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/637744/"
+   },
+   {
+    "what": "Vehicle engine sounds: dhoni",
+    "by": "ivolipa (Freesound), \"Yanmar_Engine_Slow.mp3\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/325301/"
+   },
+   {
+    "what": "Vehicle engine sounds: dhoni at full power",
+    "by": "ivolipa (Freesound), \"Yanmar_Engine_Fast.mp3\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/325298/"
+   },
+   {
+    "what": "Vehicle engine sounds: fishing boat",
+    "by": "kyles (Freesound), \"motorboat loud throaty diesel Indian fishing boat idle and accelerate to medium speed with revs India.flac\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/451456/"
+   },
+   {
+    "what": "Vehicle engine sounds: ferry, safari and cargo boats",
+    "by": "AugustSandberg (Freesound), \"Marine diesel engine\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/264864/"
+   },
+   {
+    "what": "Vehicle engine sounds: the same at full power",
+    "by": "blaukreuz (Freesound), \"130725_YachtIdleStart_F_4824.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/195743/"
+   },
+   {
+    "what": "Vehicle engine sounds: cars starting and stopping",
+    "by": "DangerLaef (Freesound), \"Car Volvo XC40 Ext Start Run Stop\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/827293/"
+   },
+   {
+    "what": "Vehicle engine sounds: diesel engines starting",
+    "by": "DAVESTALKER (Freesound), \"Diesel Start-Idle-Revs MZ000004.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/443319/"
+   },
+   {
+    "what": "Vehicle engine sounds: air brakes",
+    "by": "rabbydaw (Freesound), \"air_brakes_loud_fade_out.wav\"",
+    "licence": "CC0",
+    "url": "https://freesound.org/s/504865/"
+   },
+   {
+    "what": "Propellers: a Dash 8 Q400 taking off",
+    "by": "mycompasstv (Freesound)",
+    "licence": "CC0",
+    "url": "https://freesound.org/people/mycompasstv/sounds/476932/"
+   },
+   {
+    "what": "Jet engine on a test stand; helicopter rotor",
+    "by": "qubodup (Freesound), from US Government films",
+    "licence": "CC0",
+    "url": "https://freesound.org/people/qubodup/sounds/205581/"
+   },
+   {
+    "what": "Aircraft tyre skid",
+    "by": "craigsmith, USC Cinema library (Freesound)",
+    "licence": "CC0",
+    "url": "https://freesound.org/people/craigsmith/sounds/479498/"
+   },
+   {
+    "what": "Thunder and splash",
+    "by": "Joseph Sardin, BigSoundBank",
+    "licence": "CC0",
+    "url": "https://bigsoundbank.com/"
+   }
+  ]
+ },
+ {
+  "title": "Lettering",
+  "items": [
+   {
+    "what": "Barlow typeface",
+    "by": "The Barlow Project Authors",
+    "licence": "SIL Open Font License 1.1",
+    "url": "https://github.com/jpt/barlow"
+   }
+  ]
+ },
+ {
+  "title": "3D engine",
+  "items": [
+   {
+    "what": "three.js",
+    "by": "three.js authors",
+    "licence": "MIT",
+    "url": "https://threejs.org"
+   }
+  ]
+ }
+]

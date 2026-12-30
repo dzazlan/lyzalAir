@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {KINDS,pick,place,footprint,overPlane,touch} from './call-crew.js';
+const car=(label,x,z,ai=null)=>({label,ai,g:{position:{x,z}}}),at={x:0,z:0},re=KINDS[0][2];
+const far=car('fuel truck',90,0),round=car('fuel truck',5,0,{}),near=car('fuel truck',40,0),van=car('crew van',1,0);
+assert.equal(pick([far,round,near,van],re,at,()=>false),near,'a waiting one before one on its rounds, then the nearest');
+assert.equal(pick([far,round,near],re,at,c=>c===near||c===far),round);assert.equal(pick([van],re,at,()=>false),null);
+let s=place(at,0,8,6,()=>true);assert.ok(s.z>5&&Math.abs(s.x)<.01,'straight ahead first');
+s=place(at,0,8,6,(x,z)=>z<0);assert.ok(s.z<0,'somewhere else when that is taken');assert.equal(place(at,0,8,6,()=>false),null);
+s=place(at,0,8,6,()=>true,(x,z)=>x>20);assert.ok(s.x>20,'a useful place wins');s=place(at,0,8,6,()=>true,()=>false);assert.ok(s,'any free place if none is useful');
+const f=footprint(10,0,Math.PI/2,8,2.4);assert.ok(Math.max(...f.map(p=>p[0]))>14.3&&Math.min(...f.map(p=>p[0]))<5.7&&Math.max(...f.map(p=>Math.abs(p[1])))<1.6);
+assert.ok(Math.min(...footprint(0,0,0,3.3,1.6,8.5).map(p=>p[1]))<-10,'room for the carts behind');
+assert.ok(overPlane(0,10,0,0,0,18,36)&&overPlane(17,0,0,0,0,18,36)&&!overPlane(17,14,0,0,0,18,36)&&!overPlane(0,22,0,0,0,18,36));
+assert.ok(touch([0,0,0,8,2.4],[2,3,1,8,2.4])&&!touch([0,0,0,8,2.4],[3.2,0,0,8,2.4])&&touch([0,0,0,8,2.4],[0,12,0,3,1.6,8])&&!touch([0,0,0,8,2.4],[0,-12,0,3,1.6,0]));
+console.log('calling a vehicle works');

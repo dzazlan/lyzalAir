@@ -35,8 +35,8 @@ export function initTraffic(ctx) {
 
   // ------------------------------------------------------------ a copy of a parked plane to fly around
   const pool = new Map();     // model id -> spare copies
-  function makeCopy(id) {
-    const P = planes[id] || ctx.templates?.[id]; if (!P || !aiTrafficAllowed(P.modelId||P.spec.model||id)) return null;
+  function makeCopy(id, any) {
+    const P = planes[id] || ctx.templates?.[id]; if (!P || !any && !aiTrafficAllowed(P.modelId||P.spec.model||id)) return null;
     const spare = (pool.get(id) || []).pop(); if (spare) { spare.root.visible = true;spare.paintEpoch=(spare.paintEpoch||0)+1;ctx.paintAI?.(spare);return spare; }
     const root=cloneTrafficTree(P.root);if(!root)return null;root.visible=true;
     const mixer = new THREE.AnimationMixer(root); let spin = null, gear = null;
@@ -313,6 +313,32 @@ export function initTraffic(ctx) {
     const c = camera.position; return Math.hypot(g.position.x - c.x, g.position.z - c.z) < 8500;
   }
 
+  // ------------------------------------------------------------ real players from the net (online.js). They wear the plane they fly if it is in memory here, else the one most like it: nothing is loaded for them.
+  // They are no part of ai: nothing collides with them, nobody claims them at a gate
+  const guests = new Map(); let look = 0;
+  function standIn(id) {
+    const has = k => planes[k] || ctx.templates?.[k]; if (has(id) && !/^(Tilt|Kandu)/.test(id)) return id;
+    const want = FLEET[id] || { jet: true, span: 45 }; let best = null, d = 1e9;
+    for (const k in FLEET) { if (!has(k) || k === 'Dash8-Amb' || !aiTrafficAllowed(FLEET[k].model || k)) continue; const e = (!!FLEET[k].jet !== !!want.jet ? 1000 : 0) + Math.abs(FLEET[k].span - want.span); if (e < d) { d = e; best = k; } }
+    return best;
+  }
+  function dropGuest(id) { const g = guests.get(id); if (!g) return; guests.delete(id); release(g.c); }
+  /** list: [{id, plane, body}], nearest first; most: how many are drawn */
+  function setGuests(list, most) {
+    const t = performance.now(), check = t > look, keep = new Set(); if (check) look = t + 2000;
+    for (const p of list.slice(0, most)) { let g = guests.get(p.id);
+      if (g && (g.plane !== p.plane || check && standIn(p.plane) !== g.c.id)) { dropGuest(p.id); g = null; }
+      if (!g) { const use = standIn(p.plane), c = use && makeCopy(use, true); if (!c) continue; g = { c, plane: p.plane, gearDown: p.body.gear, gp: p.body.gear ? 0 : 1 }; guests.set(p.id, g); }
+      g.s = p.body; keep.add(p.id); }
+    for (const id of [...guests.keys()]) if (!keep.has(id)) dropGuest(id);
+  }
+  function stepGuest(g, dt, strobe, beacon) {
+    const { c, s } = g, r = c.root, y = s.water ? WATER_Y + (c.P.waterH || c.gearH) : s.ground ? groundAt(s.x, s.z).y + c.gearH : s.y;
+    r.position.set(s.x, y, s.z); r.quaternion.set(s.q[0], s.q[1], s.q[2], s.q[3]); r.updateMatrixWorld(true); c.velocity.set(s.v[0], s.v[1], s.v[2]); c.grounded = s.ground;
+    g.gearDown = s.gear; gearStep(g, dt); if (c.spin) c.spin.timeScale = 2.4 * Math.min(1, s.n); c.mixer.update(dt);
+    for (const l of c.lights) { l.sp.visible = s.n > 0 && (l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !s.ground)); l.sp.material.opacity = Math.min(1, .35 + env.night * 1.2); }
+  }
+
   // ------------------------------------------------------------ tick
   let spawnT = 2, boatT = 0.5, shadowT=0, env = { night: 0, lights: true };
   function update(dt, envNow) {
@@ -364,13 +390,14 @@ export function initTraffic(ctx) {
       const k = 0.35 + env.night * 1.2, parked = a.mode === 'parked' && a.c.spin && a.c.spin.timeScale === 0;
       for (const l of a.c.lights) { const on = !parked && (l.kind === 'nav' || (l.kind === 'beacon' && beacon) || (l.kind === 'strobe' && strobe && !a.onGround && a.mode !== 'taxi')); l.sp.visible = on; l.sp.material.opacity = Math.min(1, k); }
     }
+    for (const g of guests.values()) { if (shadowTick) { const near = g.c.root.position.distanceToSquared(camera.position) < 350 ** 2; if (g.c.nearShadow !== near) { g.c.nearShadow = near; for (const m of g.c.meshes) m.castShadow = near; } } stepGuest(g, dt, strobe, beacon); }
     for (let i = boats.length - 1; i >= 0; i--) if (!stepBoat(boats[i], dt)) { releaseBoat(boats[i]); boats.splice(i, 1); }
     if (counts.planes === 0) {seeded=false;for(let i=ai.length-1;i>=0;i--)if(!ai[i].claiming){const a=ai.splice(i,1)[0];release(a.c,a);}}
     else { let m = ai.filter(a => a.mode !== 'parked'); while (m.length > counts.planes) { const a = m.pop(); ai.splice(ai.indexOf(a), 1); release(a.c, a); }
       const pk = ai.filter(a => a.mode === 'parked'&&!a.claiming&&a.c.root.position.distanceToSquared(playerPos())>100**2).sort((p, q) => q.parkT - p.parkT); while (pk.length > Math.min(4,counts.planes+1)) { const a = pk.shift(); ai.splice(ai.indexOf(a), 1); release(a.c, a); } }
     while (counts.boats < boats.length) { releaseBoat(boats.pop()); }
   }
-  return { update,
+  return { update, setGuests, get guests() { return guests.size; }, get guestPlanes() { return [...guests.values()]; },
     async refreshPaint(type){await Promise.all(ai.filter(a=>(a.c.P.spec.model||a.c.P.id)===type).map(a=>{a.c.paintEpoch++;return ctx.paintAI?.(a.c);}));},
     parkedVisitors(){return ai.filter(a=>a.international&&a.mode==='parked'&&!a.c.impacted&&!a.c.wrecked);},
     hold(a){if(!ai.includes(a)||!a.international||a.mode!=='parked'||a.claiming||a.c.impacted)return false;a.claiming=true;return true;},

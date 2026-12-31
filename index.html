@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v11.4.0</title>
+<title>Lyzal Air Flight Sim · v12.0.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -30,7 +30,7 @@
 <link rel="modulepreload" href="islands.js?v=10.29.0">
 <link rel="modulepreload" href="lib/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="weather-preview-state.js?v=10.1.0">
-<link rel="modulepreload" href="weather-preview-map.js?v=10.21.0">
+<link rel="modulepreload" href="weather-preview-map.js?v=12.0.0">
 <link rel="modulepreload" href="steady.js?v=9.9.0">
 <link rel="modulepreload" href="loading.js?v=9.9.0">
 <link rel="modulepreload" href="drive-world.js?v=10.20.0">
@@ -51,7 +51,9 @@
 <link rel="modulepreload" href="../ui-tone.js">
 <link rel="modulepreload" href="kandu-light.js?v=9.9.0">
 <link rel="modulepreload" href="kandu-missions.js?v=10.30.0">
-<link rel="modulepreload" href="aircraft-preview-traffic.js?v=10.5.0">
+<link rel="modulepreload" href="aircraft-preview-traffic.js?v=12.0.0">
+<link rel="modulepreload" href="online-ui.js?v=12.0.0">
+<link rel="modulepreload" href="online.js">
 <link rel="modulepreload" href="international-jets.js?v=6.4.0">
 <link rel="modulepreload" href="vegetation.js?v=5.4.0">
 <link rel="modulepreload" href="belly.js?v=5.3.0">
@@ -322,7 +324,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <img id="startArt" src="menu-picture.webp?v=11.1.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="hm" id="launchHome">
-    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v11.4.0</span></p></div>
+    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.0.0</span></p></div>
     <div class="hm-tools"><button id="offlineBtn">Download for offline</button><button id="wallHome">Menu picture</button><button id="homeSettings">Settings</button></div>
     <div class="hm-main">
       <button id="resumeHome" hidden>Continue flying</button>
@@ -334,7 +336,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <p id="loadTip">Pilot tip: use the rudder to stay straight on the runway.</p><p id="bootMsg" hidden></p>
       <div class="hm-tiles" id="homeTiles">
         <button id="missionsBtn" data-sub="25 challenges available">Missions</button>
-        <button data-pick="walk" class="t-walk">Walk</button><button data-pick="drive" class="t-drive">Drive</button><button data-pick="kite" class="t-kite">Kitesurf</button><button data-pick="paint" class="t-paint">Planes and paint</button>
+        <button id="onlineTile">Fly online</button><button data-pick="walk" class="t-walk">Walk</button><button data-pick="drive" class="t-drive">Drive</button><button data-pick="kite" class="t-kite">Kitesurf</button><button data-pick="paint" class="t-paint">Planes and paint</button>
       </div>
       <div class="hm-sub" id="homeSub" hidden><button class="hm-back" id="subBack" aria-label="Back"></button>
         <div data-sub-of="walk" id="terminalPick" hidden><button id="explore">Around the planes</button><button data-hall="t1">Terminal 1 · International</button><button data-hall="dom">Terminal 2 · Domestic</button><button data-hall="sea">Seaplane terminal</button></div>
@@ -383,6 +385,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <button class="pm-play" id="againBtn"><span>Start again</span></button>
     <button class="pm-play" id="changePlane"><span>Change plane</span></button>
     <button class="pm-play" id="missionsBtn2"><span>Missions</span></button>
+    <button class="pm-play" id="onlineBtn"><span>Players online</span></button>
     <button data-sec="world" aria-expanded="false">Weather</button>
     <button class="pm-play" id="paintBtn"><span>Paint shop</span></button>
     <button class="pm-play" id="replayBtn"><span>Replay</span></button>
@@ -515,6 +518,7 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 <link rel="stylesheet" href="menus.css?v=10.30.0">
 <link rel="stylesheet" href="glass.css?v=11.4.0">
 <link rel="stylesheet" href="menus-glass.css?v=11.1.1">
+<link rel="stylesheet" href="online.css?v=12.0.0">
 <div id="replayPanel" hidden><div id="replayControls"><div class="row"><strong class="ttl">Flight replay</strong><span id="replayTime">0:00</span><button id="replayExit">Back to the game</button></div>
 <input type="range" id="replaySeek" min="0" max="1" step=".05" value="0" aria-label="Replay timeline">
 <div class="row"><button class="go" id="replayPlay">Pause</button><select id="replaySpeed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCam" aria-label="Replay camera"><option value="chase">From behind</option><option value="side">From the side</option><option value="tower">From the ground</option></select></div></div></div>
@@ -528,7 +532,7 @@ import { skinAttribute,liveryLandmarks } from './livery-geometry.js?v=6.2.0';
 import { fleetRecordList,chooseFleetStand,standFits,fleetSpec,fleetLabel } from './fleet-custom.js?v=10.25.0';
 import { buildAtolls } from './islands.js?v=10.29.0';
 import { WEATHER,createWeather,stepWeather,weatherGrip,fleetTracker,makeSnow,makeRainAudio } from './weather-preview-state.js?v=10.1.0';
-import { initMap } from './weather-preview-map.js?v=10.21.0';
+import { initMap } from './weather-preview-map.js?v=12.0.0';
 import { SteadyBudget } from './steady.js?v=9.9.0';
 import { createLoading } from './loading.js?v=9.9.0';
 import { createDriver } from './drive-world.js?v=10.20.0';
@@ -537,7 +541,8 @@ import { cabinStart, cabinMove, cabinNearby } from './aircraft-preview-cabin.js?
 import { createCabinWalk } from './cabin-walk.js?v=10.25.0';
 import { createKanduRenderer } from './kandu-weather-preview-render.js?v=11.1.0';
 import { initMissions } from './kandu-missions.js?v=10.30.0';
-import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=10.5.0';
+import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=12.0.0';
+import { initOnline } from './online-ui.js?v=12.0.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=10.29.0';
@@ -676,7 +681,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v11.4.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v12.0.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1353,6 +1358,7 @@ function clearSpots() {
   if (moved.length) { OBSTACLES?.refresh?.(); toast(moved.length > 1 ? 'The other planes were moved out of your way' : 'The ' + moved[0].spec.label + ' was moved out of your way', 2600); }
   return moved;
 }
+let VISIT=null;
 function spawn(where) { WINCH.stow(true); spawnAt(where); tiltReset(); st.fuelOut = false; FUEL.stop(); FUEL.ready(ac); clearSpots(); }
 function spawnAt(where) {
   const sp = ac.spec; let hdg = 0, p;
@@ -1363,7 +1369,11 @@ function spawnAt(where) {
       if(what==='app'){p.y=WATER_Y+ac.waterH+(2600+L.len*.1)*Math.tan(3*D2R);setPose(p,hdg,false);st.water=ac.water=false;st.surfWater=false;const v=sp.vs0*1.3/KT;fwd.set(Math.sin((180-hdg)*D2R),0,Math.cos((180-hdg)*D2R));st.vel.copy(fwd).multiplyScalar(v);st.vel.y=-v*Math.tan(3*D2R);st.ap=false;st.flaps=3;st.thr=.2;st.eng={n:.2,rev:0};st.vsHold=st.vel.y;st.thHold=undefined;setGear(false,true);return;}
       p.y=WATER_Y+ac.waterH;setPose(p,hdg);st.water=ac.water=true;st.thr=0;st.ap=false;setGear(false,true);return;}
   }
-  if(sp.fixedFloat&&!['dock','water','highland','approach'].includes(where))where='water';
+  if(sp.fixedFloat&&!['dock','water','highland','approach','near'].includes(where))where='water';
+  if(where==='near'&&VISIT){   // beside another player (online-ui.js): behind him to the right in the air, or a little way out in front of where he stands
+    const h=VISIT.hdg*D2R,air=VISIT.air,s=air?-320:-1700,r=air?90:60,top=sp.handling?.top||sp.vs1*2/KT;p=B2T(VISIT.X+Math.sin(h)*s+Math.cos(h)*r,VISIT.Y+Math.cos(h)*s-Math.sin(h)*r);p.y=air?Math.max(VISIT.alt+15,WATER_Y+90):WATER_Y+260;
+    setPose(p,VISIT.hdg,false);st.water=ac.water=false;st.surfWater=false;st.ap=false;st.flaps=0;st.thr=.62;st.eng={n:.62,rev:0};const v=Math.max(sp.vs1*1.35/KT,Math.min(top*.92,air?VISIT.speed:sp.vs1*1.5/KT));st.vel.set(Math.sin(h)*v,0,-Math.cos(h)*v);setGear(false,true);return;
+  }
   if(where==='highland'){
     if(!highland){highland=buildHighland(THREE,WATER_Y,TOUCH?100:144);highland.castShadow=!TOUCH;scene.add(highland);groundMeshes.push(highland);airportWalk.push(highland);}
     p=new THREE.Vector3(HIGHLAND.x,1100,HIGHLAND.z+3700);setPose(p,0,false);st.water=ac.water=false;st.surfWater=false;st.ap=false;st.flaps=0;st.thr=.62;st.eng={n:.62,rev:0};st.vel.set(0,0,-Math.max(48,sp.vs0*1.55/KT));setGear(false,true);return;
@@ -2974,6 +2984,7 @@ const catalogFixedFloat=id=>!!fleetCatalog()[id]?.fixedFloat;
 $('planeList').onclick = e => { const b = e.target.closest('[data-plane]'); if (!b) return; chosen = b.dataset.plane; if(catalogFixedFloat(chosen)){startApt='VRMM';seaAtoll=null;if(!lastSpawn.startsWith('sea:'))lastSpawn='water';}renderStart(); };
 $('spawnList').onclick = e => { const b = e.target.closest('[data-spawn]'); if (!b) return; lastSpawn = b.dataset.spawn; renderStart(); };
 const prog = () => { if (loadReady) LOAD.done(); };
+let readyDone; const allReady_ = new Promise(r => readyDone = r);
 let started = false, flightStart = 'gate'; st.autobrake = store.get('autobrake', 0);
 
 function showLaunchPage(plan=false) {
@@ -3075,6 +3086,30 @@ $('menuBtn').onclick = () => { window.resetFlightStick?.();input.keys={};input.r
 $('resume').onclick = () => {input.keys={};window.resetFlightStick?.();$('menu').hidden=true;};
 $('mapBtn').onclick = () => MAP && MAP.open();
 const openMissions = async () => { if (!MISSIONS) { toast('Still loading the world\u2026', 1500); await allReady; } $('menu').hidden = true; MISSIONS && MISSIONS.open(); };
+// ---- online: one open sky for everybody (online.js, online-ui.js)
+function hereOnline() {
+  if (!started || !$('start').hidden) { const k = lastSpawn?.startsWith?.('apt:') && AIRPORTS().find(a => a.icao === lastSpawn.split(':')[1]); return { k: 'menu', p: '', X: k ? k.X : 0, Y: k ? k.Y : 0, A: 0, h: 0, s: 0 }; }
+  const fly = flying() && ac, k = fly ? 'plane' : view.mode === 'kite' ? 'kite' : view.mode === 'drive' ? (car.boat ? 'boat' : 'car') : 'walk', p = fly ? ac.root.position : k === 'kite' ? KITE.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' && seated ? seated.P.root.position : walker.pos;
+  if (fly) fwd.set(0, 0, 1).applyQuaternion(ac.root.quaternion); else camera.getWorldDirection(fwd);
+  return { k, p: fly ? ac.modelId : '', X: Math.round(p.x * 10) / 10, Y: Math.round(-p.z * 10) / 10, A: Math.round(p.y * 10) / 10, h: Math.round(Math.atan2(fwd.x, -fwd.z) / D2R), s: fly ? Math.round(st.vel.length()) : 0 };
+}
+function planeOnline() {
+  if (!started || !$('start').hidden || !flying() || !ac) return null; const p = ac.root.position, q = ac.root.quaternion, still = st.crashed || !$('menu').hidden;
+  return { x: p.x, y: p.y, z: p.z, q: [q.x, q.y, q.z, q.w], v: still ? [0, 0, 0] : [st.vel.x, st.vel.y, st.vel.z], n: st.engOff || st.crashed ? 0 : Math.min(1.5, .25 + .75 * (st.eng?.n ?? st.thr)), gear: st.gear, ground: st.ground && !st.surfWater, water: !!st.surfWater, crashed: st.crashed };
+}
+async function visitOnline(P) {   // in one's own plane, or the one chosen in the menu
+  startAudio(); await allReady; await ensurePlane(chosen); const id = flying() && ac ? ac.id : chosen, was = lastSpawn; $('menu').hidden = true;
+  const at = q => { VISIT = { X: q.X, Y: q.Y, alt: q.alt, hdg: q.hdg, speed: q.speed, air: q.kind === 'plane' && q.alt > 60 && q.speed > 25 }; }; at(P);
+  await beginMission(id, 'near'); lastSpawn = was; renderStart(); toast('Flying to ' + P.name, 2400);
+  // while the map of that place was drawn he flew on: once it is there, beside him again
+  const mine = ac; for (let i = 0; i < 300 && (cover > 0 || kandu.arriving); i++) await new Promise(r => setTimeout(r, 100));
+  const q = ONLINE.people.find(q => q.id === P.id); if (!q || !VISIT.air || ac !== mine || !flying() || st.crashed || q.kind !== 'plane' || q.alt < 60) return; const away = Math.hypot(q.X - st.pos.x, q.Y + st.pos.z); if (away > 450 && away < 15000) { at(q); spawn('near'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); }
+}
+function placeOnline(X, Y) { const n = AIRPORTS().map(a => ({ name: a.name, km: Math.hypot(a.X - X, a.Y - Y) / 1000 })).sort((a, b) => a.km - b.km)[0]; return n.km < 2.5 ? 'at ' + n.name : (n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)) + ' km from ' + n.name; }
+allReady_.then(() => { ONLINE = initOnline({ THREE, camera, store, toast, FLEET: FLEET_MODELS, models: Object.keys(FLEET_MODELS), here: hereOnline, plane: planeOnline, near: placeOnline, visit: visitOnline, playing: () => started && $('start').hidden && $('menu').hidden,
+  draw: l => { TRAFFIC?.setGuests(l.filter(p => p.body), TOUCH ? Math.max(1, Math.min(4, tabletLimits(AR.scale).planes)) : 4); updateTrafficBudget(); },
+  resume: () => { if (!started || !$('start').hidden) { $('start').hidden = false; showLaunchPage(false); } $('menu').hidden = true; } }); window.__ONLINE = ONLINE; });
+$('onlineTile').onclick = $('onlineBtn').onclick = async () => { if (!ONLINE) { toast('Still loading the world…', 1500); await allReady; await new Promise(r => setTimeout(r)); } ONLINE.open(); };
 $('missionsBtn').onclick = openMissions; $('missionsBtn2').onclick = openMissions;
 async function beginMission(id, where) {   // missions start here: the plane, the place, flying
   startAudio(); await allReady; await ensurePlane(id); if (KITE.me) { kites()?.leave(); KITE.me = null; }
@@ -3202,9 +3237,11 @@ $('windChips').onclick = e => { const b = e.target.closest('[data-wind]'); if (b
 // ---- graphics presets: sharpness, shadows, how far detail is drawn, how much traffic
 const GFX = PROFILES;
 const TRAF = [[0, 0], [3, 6], [6, 12]];
+let ONLINE=null;
 function updateTrafficBudget(){
   if(!TRAFFIC)return;const [np,nb]=TRAF[trafLevel];
-  TRAFFIC.setCounts(aiPlanes?Math.min(np,TOUCH?tabletLimits(AR.scale).planes:np):0,aiBoats?Math.min(nb,TOUCH?tabletLimits(AR.scale).boats:nb):0);
+  // online the real players take the places of the computer's planes
+  const free=TOUCH?tabletLimits(AR.scale).planes:np,real=ONLINE?.live?TRAFFIC.guests:0;TRAFFIC.setCounts(aiPlanes?Math.max(0,Math.min(np,free)-real):0,aiBoats?Math.min(nb,TOUCH?tabletLimits(AR.scale).boats:nb):0);
 }
 let gfxLevel = store.get('gfx', 'high'), trafLevel = store.get('traffic', 1), APT_DETAIL = 9000, aiPlanes = store.get('aiPlanes', true), aiBoats = store.get('aiBoats', true);
 if (!GFX[gfxLevel]) gfxLevel='medium';
@@ -3827,11 +3864,11 @@ function frame(ts) {
     ENG.step(dt); if (ENG.changed !== engShown) { engShown = ENG.changed; if (!$('swPanel').hidden) renderSwitches(); }
     { const w = !!st.wipers && view.mode === 'cockpit' && flying(); if ($('wipers').hidden === w) $('wipers').hidden = !w; }
     fuelStep(dt, gone);
-    if (MISSIONS) MISSIONS.update(gone); ffReal += (gone / dt - ffReal) * .05; if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 64) * 64; OCEAN.position.z = Math.round(camera.position.z / 64) * 64; }
+    if (MISSIONS) MISSIONS.update(gone); ffReal += (gone / dt - ffReal) * .05; ONLINE?.step(dt); if (TRAFFIC) TRAFFIC.update(dt, fx ? { night: fx.env.night || 0 } : null); if (OCEAN) { OCEAN.position.x = Math.round(camera.position.x / 64) * 64; OCEAN.position.z = Math.round(camera.position.z / 64) * 64; }
   } else { camera.position.set(-170, 45, 640); camera.lookAt(-352, 2, 930); if (!fx && (bgFrame++ % 12)) return; }   // while loading, draw the background rarely so loading runs faster
   renderer.shadowMap.autoUpdate = false;
   if(renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
-  renderKandu(dt);
+  renderKandu(dt);ONLINE?.marks(started&&!inCabin());
   }catch(e){quietVehicleAudio();renderFailed=true;reportGameError("Frame",e);}
 }
 renderStart(); frame();
@@ -3887,7 +3924,7 @@ const allReady = (async () => {
   LOAD.stage('Building the island airports',.52,.57);await LOAD.breathe();
   await loadWorld().catch(e => console.error('world', e)); renderStart();
   try {
-    MAP = initMap({ fleetMarks:()=>fleetMarks, picture: await kandu.picture().catch(()=>null), datum: kandu.datum, world: WORLD, airports: AIRPORTS, goals: DESTS,
+    MAP = initMap({ others:()=>ONLINE?.people||[], fleetMarks:()=>fleetMarks, picture: await kandu.picture().catch(()=>null), datum: kandu.datum, world: WORLD, airports: AIRPORTS, goals: DESTS,
       planePos: () => { const p = view.mode === 'kite' ? KITE.pos : view.mode === 'walk' ? walker.pos : view.mode === 'drive' ? car.g.position : ac ? ac.root.position : walker.pos;
         const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(view.mode === 'walk' || view.mode === 'drive' || view.mode === 'kite' ? camera.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)) : (ac ? ac.root.quaternion : camera.quaternion));
         return { X: p.x, Y: -p.z, hdg: Math.atan2(fw.x, -fw.z) * 180 / Math.PI }; },
@@ -3945,7 +3982,7 @@ const allReady = (async () => {
     P.root.position.copy(q);P.root.quaternion.copy(o);P.root.updateMatrixWorld(true);
   }catch(e){console.warn('First picture',e);}
   try{draco.dispose();draco=freshDraco();loader.setDRACOLoader(draco);letGo();for(const P of Object.values(planes))letters.set(P,0);}catch(e){console.warn('Memory',e);}
-  loadReady = true;setTimeout(()=>navigator.serviceWorker?.ready.then(r=>r.active?.postMessage({keep:[...new Set([...performance.getEntriesByType('resource').map(e=>e.name),...Object.keys(FLEET).flatMap(planeFiles).map(f=>new URL(f,document.baseURI).href)])]})).catch(()=>{}),4000); renderStart(); prog(1);
+  loadReady = true;readyDone();setTimeout(()=>navigator.serviceWorker?.ready.then(r=>r.active?.postMessage({keep:[...new Set([...performance.getEntriesByType('resource').map(e=>e.name),...Object.keys(FLEET).flatMap(planeFiles).map(f=>new URL(f,document.baseURI).href)])]})).catch(()=>{}),4000); renderStart(); prog(1);
 })();
 allReady.catch(e => { LOAD.fail(); $('loadStage').textContent = 'Loading interrupted'; $('bootMsg').hidden = false; $('bootMsg').textContent = 'Unable to load the world. Refresh to try again.'; reportGameError('World loading',e); });
 </script>

@@ -1,7 +1,7 @@
 // map.js - the navigation map (full screen) and the mini map in the flight HUD.
 // Shows atolls, islands, resorts, airports (with runways), the plane and the chosen destination.
 export function initMap(ctx) {
-  const { world, airports, planePos, onPick, onFly, missionMarks, picture, datum, fleetMarks, goals = airports } = ctx;   // planePos() -> {X, Y, hdg}; airports() -> list
+  const { world, airports, planePos, onPick, onFly, missionMarks, picture, datum, fleetMarks, others, goals = airports } = ctx;   // planePos() -> {X, Y, hdg}; airports() -> list
   const root = document.createElement('div'); root.id = 'mapView'; root.hidden = true;
   root.innerHTML = `<div class="bar"><h1>Map</h1><button class="ic" id="mvPlane" style="--ic:var(--m-pin)">Find my plane</button><button class="ic" id="mvAll" style="--ic:var(--m-globe)">Whole country</button><button class="ic sel" id="mvFleet" aria-pressed="false" style="--ic:var(--m-plane)">My fleet</button><span class="sp"></span><button class="x" id="mvClose" aria-label="Close the map"></button></div>
     <div class="stage" id="mvStage"><canvas id="mvCan"></canvas>
@@ -69,6 +69,13 @@ export function initMap(ctx) {
     c.save(); c.translate(x, y); c.rotate(hdg * Math.PI / 180); c.fillStyle = '#ffd23f'; c.strokeStyle = '#0b2233'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(0, -size); c.lineTo(size * 0.7, size * 0.7); c.lineTo(0, size * 0.35); c.lineTo(-size * 0.7, size * 0.7); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
+  // who else is online: orange, with the name
+  function drawOthers(c, T, small = false) {
+    for (const m of others?.() || []) { if (m.kind === 'menu') continue; const [x, y] = T(m.X, m.Y); if (small ? Math.hypot(x - 150, y - 150) > 146 : x < -30 || y < -30 || x > W() + 30 || y > H() + 30) continue;
+      c.save(); c.translate(x, y); c.fillStyle = '#ff8a4d'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath();
+      if (m.kind === 'plane') { const r = small ? 11 : 12; c.rotate(m.hdg * Math.PI / 180); c.moveTo(0, -r); c.lineTo(r * .7, r * .7); c.lineTo(0, r * .35); c.lineTo(-r * .7, r * .7); c.closePath(); } else c.arc(0, 0, small ? 7 : 7.5, 0, 7); c.fill(); c.stroke(); c.restore();
+      if (!small) { c.font = '700 16px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,26,40,.88)'; c.strokeText(m.name, x, y + 26); c.fillStyle = '#ffd9c4'; c.fillText(m.name, x, y + 26); } } }
+  setInterval(() => { if (!root.hidden && others?.().length) draw(); }, 1000);
   const marks=()=>fleetMarks?.()||[];
   const status=m=>m.loaded?({parked:'Parked',moored:'Moored',taxiing:'Taxiing',airborne:'Flying',wrecked:'Wrecked',home:'Home stand'})[m.status]:m.status==='home'?'Home stand · not loaded':'Last known '+m.status+' · not loaded';
   const colour=m=>!m.loaded?'#b9c5d0':m.status==='wrecked'?'#ff9256':m.status==='airborne'||m.status==='taxiing'?'#6bdbff':'#71e8ac';
@@ -109,6 +116,7 @@ export function initMap(ctx) {
       cx.beginPath(); cx.arc(x, y, on ? 10 : v.s > .002 ? 7 : 4, 0, 7); cx.fillStyle = on ? '#f6cf7a' : '#7be0ea'; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#07243c'; cx.stroke();
       if (on || v.s > .006) { cx.font = '700 14px system-ui,sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = 'rgba(8,26,40,.85)'; cx.strokeText(a.name, x, y + 22); cx.fillStyle = '#fff'; cx.fillText(a.name, x, y + 22); } }
     if(fleetOn)drawFleet(cx,toS);
+    drawOthers(cx, toS);
     drawPlane(cx, px, py, p.hdg, 16);
     // scale bar
     const km = v.s > 0.05 ? 1 : v.s > 0.01 ? 5 : 10; const L = km * 1000 * v.s;
@@ -165,6 +173,7 @@ export function initMap(ctx) {
     for (const m of (missionMarks ? missionMarks() : [])) { const [qx, qy] = T(m.X, m.Y), ang = Math.atan2(qx - S / 2, -(qy - S / 2)); const r = Math.min(S / 2 - 16, Math.hypot(qx - S / 2, qy - S / 2));
       mx.fillStyle = m.color || '#ff5a3c'; mx.beginPath(); mx.arc(S / 2 + Math.sin(ang) * r, S / 2 - Math.cos(ang) * r, 9, 0, 7); mx.fill(); }
     if(fleetOn)drawFleet(mx,T,true);
+    drawOthers(mx, T, true);
     drawPlane(mx, S / 2, S / 2, p.hdg, 18);
     mx.fillStyle = '#fff'; mx.font = '700 22px sans-serif'; mx.textAlign = 'center'; mx.fillText('N', S / 2, 26);
     mx.restore();

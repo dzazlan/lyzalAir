@@ -12,7 +12,7 @@ export const OBJ=[
  o('shed',13,20,4.6,1.6,2,120,800),o('tank',8,8,6,.6,0,120,900),o('hut thatch',6,6,2.4,2.7,1,110,700),o('canopy',8,12,3,.5,0,100,600),o('terminal',26,48,6,1.2,0,200,1600),
  // small things
  o('post',1,1,1,0,0,45,420,0),o('rail',1,2.4,1,0,0,60,320,0),o('lamp',1,1,1,0,0,60,420,0),o('rock a',2,2,1,0,0,90,750,0),o('rock b',2,2,1,0,0,90,750,0),o('loungers',3,3,2.6,0,0,80,520,0),
- o('dhoni',4.1,15.5,2.5,0,0,95,1900,0),o('speedboat',3.3,12.7,2.4,0,0,85,1600,0),o('safari boat',8.1,33.1,8.6,0,0,170,4200,0),o('fishing boat',6.4,25.7,5,0,0,130,2800,0),o('floodlight',1,1,1,0,0,80,900,0),
+ o('dhoni',4.1,15.5,2.5,0,0,95,1900,0),o('speedboat',3.3,12.7,2.4,0,0,48,1600,0),o('safari boat',8.1,33.1,8.6,0,0,170,4200,0),o('fishing boat',6.4,25.7,5,0,0,130,2800,0),o('floodlight',1,1,1,0,0,80,900,0),
  // more villas, and what lies on their decks (isles-villa.js); from here on everything is a villa or belongs to one
  o('water villa tall',9,14,2.6,6.0,1,130,900),o('water villa curve',9.5,14,2.8,2.6,2,130,900),o('water villa two floors',9.5,15,5.75,2.7,1,130,900),o('water villa ring',13,14,3.1,.34,0,130,900),o('water villa cottage',8.5,13,2.7,2.5,2,130,900),o('beach villa two floors',9.5,14,5.75,2.7,1,110,700),
  o('set plain',9,14,1,0,0,80,520,0),o('set small pool',9,14,1,0,0,80,900,0),o('set long pool',9,14,1,0,0,80,900,0),o('net',9,14,1,0,0,80,420,0),o('slide',9,14,1,0,0,110,1100,0),o('guests a',9,14,1,0,0,45,150,0),o('guests b',9,14,1,0,0,45,150,0),o('rope',1,2.4,1,0,0,60,320,0),

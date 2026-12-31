@@ -44,7 +44,15 @@ function safari(lod,plain){const G=new Geo(),line=stemline(plain?[[-11.2,-1.35],
     house(G,y+5.1,-5.6,-3.4,2.6,2.2,{pane:0,rk:.5});for(const q of[-1,1]){fence(G,[[q*3.5,-8.9],[q*3.5,14.4]],y+2.62,2.6);fence(G,[[q*3.1,-6.8],[q*3.1,12.4]],y+5.11,2.6)}fence(G,[[-3.5,14.4],[3.5,14.4]],y+2.62,2.4);fence(G,[[-3.1,12.4],[3.1,12.4]],y+5.11,2.2);fence(G,[[-3.1,-6.8],[3.1,-6.8]],y+5.11,2.2);
     for(let i=0;i<4;i++)for(const q of[-1,1]){G.set(M.canvas,[.70,.69,.65]);G.box(q*1.6,y+5.14,7.7+i*1.15,1.8,.30,.62,'tnsew')}G.set(M.timber,PALE);G.box(0,y,12.2,2.4,.75,1.2,'tnsew');G.set(M.flat,[.10,.22,.34]);for(let i=0;i<6;i++)G.cyl(-2.9+(i%2)*.3,y,10.2+i*.32,.1,.1,.72,5);
     G.set(M.flat,GREY);G.bar([0,y+7.5,-1.5],[0,y+10.4,-1.5],.05);G.box(0,y+9.2,-1.5,1.5,.14,.2,'tnsewb');G.set(M.flat,WHITE);G.cyl(1.1,y+7.6,1.2,.42,.42,.35,8);G.set(M.timber,PALE);G.box(0,.25,15.7,5.6,.14,1.5,'tsewb');return G}
-export const boats=()=>({'safari plain':lod=>safari(lod,1),safari,
+// Real models made light by tools/build-boats.py (boats.bin): speedboat, safari boats, ferry, landing craft. The others are built here
+const REAL={};
+export async function realBoats(ctx){try{const b=await ctx.bin('assets/isles/boats.bin'),n=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),at=4+n;
+  for(const k in H)REAL[k]=H[k].map(q=>{const g=new THREE.BufferGeometry(),P=new Uint16Array(b,at+q.p,q.v*3),p=new Float32Array(q.v*3),N=new Int8Array(b,at+q.n,q.v*3),m=new Int8Array(q.v*4),U=new Int16Array(b,at+q.u,q.v*2),u=new Float32Array(q.v*2),A=(k,a,n,norm)=>g.setAttribute(k,new THREE.BufferAttribute(a,n,norm));
+    for(let i=0;i<q.v;i++){for(let j=0;j<3;j++){p[i*3+j]=q.lo[j]+P[i*3+j]*q.s[j];m[i*4+j]=N[i*3+j]}u[i*2]=U[i*2]/8192;u[i*2+1]=U[i*2+1]/8192}
+    A('position',p,3);A('normal',m,4,true);A('uv',u,2);A('aT',new Uint8Array(b.slice(at+q.t,at+q.t+q.v*4)),4,true);A('aM',new Uint8Array(b.slice(at+q.m,at+q.m+q.v*4)),4,false);g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(at+q.x,at+q.x+q.i*2)),1));return g});REAL['safari plain']=REAL.safari;
+ }catch(e){console.warn('real boats',e)}}
+export const boats=()=>{const B=made();for(const k in REAL)B[k]=lod=>({build:()=>REAL[k][lod?1:0]});return B};
+const made=()=>({'safari plain':lod=>safari(lod,1),safari,
   // the excursion and island dhoni: long flat roof on thin posts, open sides, the stem swept up and back
   dhoni(lod){const G=new Geo(),line=stemline([[-5.0,-.62],[-6.05,-.36],[-6.75,.18],[-7.2,.90],[-7.5,1.75],[-7.62,2.6],[-7.5,3.45],[-7.12,4.22],[-6.75,4.62]]),b=bows(.36,2.1),e=bows(.42,2.3),half=s=>1.92*(1-b(s))*(.68+.32*smooth(0,.36,s))+.05,rail=s=>.80+1.25*e(s)+.16*(1-smooth(0,.25,s)),deck=s=>.28+1.1*e(s);
     const H=hull(G,{end:7.4,line,half,rail,kd:.62,deck,n:lod?6:15,up:lod?1:3,low:lod?1:2,band:.13});stem(G,line,lod?.6:-.15,{lod,w0:.40,w1:.29,t0:.085,t1:.05});

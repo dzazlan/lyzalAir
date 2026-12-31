@@ -3,14 +3,14 @@
 import {slimShape} from './lean.js';
 import * as THREE from './lib/three.module.js';
 import {SLOTS,PARTS,Pool,solid,layers,clamp,mix,smooth,packRGB} from './isles-geo.js';import {plants,KINDS,LODR} from './isles-plants.js';import {builds} from './isles-build.js';import {TILE,OBJ,ID} from './isles-data.js';
-import {docks} from './isles-dock.js';import {load as folk} from './folk.js';import {life} from './isles-life.js';
+import {docks} from './isles-dock.js';import {load as folk} from './folk.js';import {life} from './isles-life.js';import * as Boats from './isles-boats.js';
 const BUDGET=[140e3,210e3,560e3,1.0e6],FAR=[8500,11500,14500,16000],BOX=['shed','tank'];
 export async function make(ctx){
-  const S={uTl:{value:Array.from({length:SLOTS},()=>new THREE.Vector4())},uIsNight:{value:0},uMats:{value:null},uMatN:{value:null},uChK:{value:new THREE.Vector4(23.8,16.1,26.3,.55)}},V=ctx.view;
-  const mats=Promise.all([layers(ctx,'assets/isles/mats.webp',12,true),layers(ctx,'assets/isles/matsn.webp',12,false)]).then(([a,b])=>{S.uMats.value=a;S.uMatN.value=b});ctx.wait(mats);{const t=new THREE.DataArrayTexture(new Uint8Array([188,188,188,255]),1,1,1);t.needsUpdate=true;S.uMats.value=S.uMatN.value=t}
+  const S={uTl:{value:Array.from({length:SLOTS},()=>new THREE.Vector4())},uIsNight:{value:0},uMats:{value:null},uMatN:{value:null},uBoat:{value:null},uChK:{value:new THREE.Vector4(23.8,16.1,26.3,.55)}},V=ctx.view;
+  const mats=Promise.all([layers(ctx,'assets/isles/mats.webp',12,true),layers(ctx,'assets/isles/matsn.webp',12,false)]).then(([a,b])=>{S.uMats.value=a;S.uMatN.value=b});ctx.wait(mats);{const t=new THREE.DataArrayTexture(new Uint8Array([188,188,188,255]),1,1,1);t.needsUpdate=true;S.uMats.value=S.uMatN.value=S.uBoat.value=t}
   const mat=solid(ctx,S),matDeck=solid(ctx,S,{inst:'none'}),matRoad=solid(ctx,S,{inst:'none',offset:-3,srf:`float dd=distance(vP,uCam);if(uPass==0&&1.-smoothstep(1100.,1900.,dd)<=ign(gl_FragCoord.xy))discard;if(L<8.5&&L>7.5){float n=texture(uNoise,absXZ(vP)/37.).r;s.alb=mix(s.alb,vec3(.40,.36,.28)*(.7+.6*n),.45);}`});
   const matStrip=solid(ctx,S,{inst:'none',offset:-5,srf:`float dd=distance(vP,uCam);if(uPass==0&&1.-smoothstep(4500.,6500.,dd)<=ign(gl_FragCoord.xy))discard;if(L>7.5){float n=texture(uNoise,absXZ(vP)/61.).r;s.alb*=.72+.55*n;}`});
-  await folk(ctx);const P=await plants(ctx,S),B=builds(ctx,S,mat);
+  ctx.wait(layers(ctx,'assets/isles/boats.webp',2,true).then(t=>{S.uBoat.value=t}));await Promise.all([folk(ctx),Boats.realBoats?.(ctx)]);const P=await plants(ctx,S),B=builds(ctx,S,mat);
   // ---------- the worker. where there is none, the same code runs here
   let ask;try{const w=new Worker(new URL('./isles-work.js',import.meta.url),{type:'module'}),open=new Map();let n=0,dead=null;w.onmessage=({data:m})=>{const p=open.get(m.id);open.delete(m.id);m.e?p.bad(new Error(m.e)):p.ok(m.r)};w.onerror=e=>{dead=e;for(const p of open.values())p.bad(new Error('worker '+e.message))};ask=(f,...a)=>new Promise((ok,bad)=>{open.set(++n,{ok,bad});w.postMessage({id:n,f,a})});if(typeof OffscreenCanvas==='undefined')throw new Error('no OffscreenCanvas')}
   catch(e){const W=await import('./isles-work.js');ask=(f,...a)=>W[f](...a)}

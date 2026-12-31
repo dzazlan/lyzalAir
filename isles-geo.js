@@ -77,7 +77,7 @@ export const DECKS=`vec3 decks(float z,vec3 own){int d=int(z*.25);${DECK.map((c,
 export const PARTS=['iP','iQ','iC','iR'];
 export const packRGB=(r,g,b)=>Math.round(Math.sqrt(clamp(r))*255)*65536+Math.round(Math.sqrt(clamp(g))*255)*256+Math.round(Math.sqrt(clamp(b))*255);
 export function solid(ctx,S,{inst='build',vtx='',vhead='',srf='',double=false,offset=0}={}){
-  return ctx.std({rough:.8,double,offset,uniforms:{uTl:S.uTl,uR:{value:new THREE.Vector4(0,0,1e6,1e6+1)},uIsNight:S.uIsNight,uMats:S.uMats,uMatN:S.uMatN},
+  return ctx.std({rough:.8,double,offset,uniforms:{uTl:S.uTl,uR:{value:new THREE.Vector4(0,0,1e6,1e6+1)},uIsNight:S.uIsNight,uMats:S.uMats,uMatN:S.uMatN,uBoat:S.uBoat},
     vhead:INST+unpack+DECKS+`attribute vec4 aT,aM;varying vec4 vT,vM;varying vec3 vL;flat varying float vS;\n`+(inst==='none'?'':'attribute vec4 iP,iQ,iC,iR;\n')+vhead,
     vobj:`vT=vec4(aT.rgb*aT.rgb,1.);vM=aM;vF=1.;vS=0.;vL=position;`,
     vtx:(inst==='none'?'':`{vec2 o=uTl[int(mod(iP.w+.5,64.))].xy;vec3 b=vec3(iP.x+o.x,iP.z,iP.y+o.y);vF=lod(b);vS=iC.z;
@@ -87,7 +87,7 @@ export function solid(ctx,S,{inst='build',vtx='',vhead='',srf='',double=false,of
       if(aM.z>5.5&&aM.z<6.5)vT.rgb=decks(iC.z,vT.rgb);
       if(aM.z>2.5&&aM.z<3.5)vUv=abs(normal.y)>.5?q.xz:abs(normal.x)>.5?vec2(q.z,q.y):vec2(q.x,q.y);
       float cy=cos(iQ.x),sy=sin(iQ.x);w=b+vec3(q.x*cy-q.z*sy,q.y,q.x*sy+q.z*cy);n/=iQ.yzw;n=normalize(vec3(n.x*cy-n.z*sy,n.y,n.x*sy+n.z*cy));w.y-=sag(b.xz);if(vF<=0.)w=vec3(0.);}`)+(inst==='none'?'w.y-=sag((modelMatrix*vec4(w,1.)).xz);':'')+vtx,
-    fhead:`uniform sampler2DArray uMats,uMatN;uniform float uIsNight;varying vec4 vT,vM;varying vec3 vL;varying float vF;flat varying float vS;`,
+    fhead:`uniform sampler2DArray uMats,uMatN,uBoat;uniform float uIsNight;varying vec4 vT,vM;varying vec3 vL;varying float vF;flat varying float vS;`,
     srf:`${FADE}
      {float L=floor(vM.x+.5),R=vM.y/255.,pt=floor(vM.z+.5),gl=vM.w/255.;vec3 a=vT.rgb;vec3 warm=vec3(1.,.62,.28);
       if(L<11.5){vec3 g=dFdx(vP),h=dFdy(vP);vec3 m=texture(uMats,vec3(vUv,L)).rgb,k=texture(uMatN,vec3(vUv,L)).rgb;vec2 t=(k.xy*2.-1.);s.N=bump(s.N,vP,vUv,vec3(t*(L==3.?.6:1.15),sqrt(max(.05,1.-dot(t,t)))));a*=m*2.;R=sat(R*(.75+k.z*.5));
@@ -105,6 +105,8 @@ export function solid(ctx,S,{inst='build',vtx='',vhead='',srf='',double=false,of
           float lamp=1./(.35+dot(h-vec3(1.6,1.1,4.1),h-vec3(1.6,1.1,4.1)))+1./(.35+dot(h-vec3(-1.6,1.1,4.1),h-vec3(-1.6,1.1,4.1)));
           a=mix(a,c*(.12+.50*exp(-h.z*.42)),near);s.spec=mix(.09,.045,near);room=mix(room,c*(.7+1.5*lamp),near);}
         s.emi+=warm*uIsNight*step(.01,gl)*(.35+.65*gl)*(r>.3?1.5:.06)*room;}
+      else if(L>13.5){vec4 b=texture(uBoat,vec3(vUv,L-14.));if(b.a<.3&&uPass==0)discard;a*=b.rgb;   // the boats that bring a picture of their own (boats.webp). its fourth channel: holes, glass, all the rest
+        if(b.a<.68){R=.07;s.spec=.09;s.emi+=warm*uIsNight*.35*step(.35,hash11(vS*91.7+3.));}}
       else{R=.04;s.spec=.03;vec2 k=(texture(uNoise,vP.xz*.21+uTime*.03).rb+texture(uNoise,vP.zx*.33-uTime*.04).br-1.)*.09;s.N=normalize(s.N+vec3(k.x,0.,k.y));s.emi+=vec3(.05,.55,.6)*uIsNight*.35;}
       if(gl>0.&&L<11.5)s.emi+=warm*uIsNight*gl*6.;
       // light that lamps throw: on walks one every 11.4 m (six turns of the plank picture), on terraces from the rooms behind

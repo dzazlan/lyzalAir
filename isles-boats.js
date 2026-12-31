@@ -6,15 +6,15 @@ const WHITE=[.72,.72,.70],CREAM=[.64,.62,.56],WOOD=[.30,.19,.10],PALE=[.52,.45,.
 // the line of the stem as [z,y] from the keel upwards, one smooth curve; at(y) gives its z
 function stemline(P){const c=new THREE.CatmullRomCurve3(P.map(([z,y])=>new THREE.Vector3(0,y,z)),false,'centripetal').getPoints(40),at=y=>{let i=0;while(i<39&&c[i+1].y<y)i++;const a=c[i],b=c[i+1];return mix(a.z,b.z,clamp((y-a.y)/(b.y-a.y||1)))};return{c,at,top:c[40].y}}
 // a hull from stern (s=0) to stem (s=1). half(s) half beam at the rail, rail(s) its height, keel depth kd, deck(s) height of the deck. full: how round the sections are at the stern and at the bow. chine: height share of a hard edge
-function hull(G,{end,line,half,rail,kd,deck,n,up=3,low=2,full=[.42,1.05],run=.45,chine=0,paint=1,tint=WHITE,bottom=RED,stripe=2,wl=.12,band=.16,inner=PALE,floor=M.deck,cap=2,rough=.35}){
+function hull(G,{end,line,half,rail,kd,deck,n,up=3,low=2,full=[.42,1.05],run=.45,chine=0,paint=1,tint=WHITE,bottom=RED,stripe=2,wl=.12,band=.16,inner=PALE,floor=M.deck,cap=2,rough=.35,bp=0,fp=0}){
   const st=Array.from({length:n+1},(_,i)=>(i/n)**.85),keel=s=>-kd*mix(run,1,smooth(0,.3,s)),Z=(s,y)=>mix(end-.12*Math.min(1,Math.max(0,rail(0)-y)),line.at(y),s),
     B=(s,w)=>{if(chine)return half(s)*(w<chine?.86*w/chine:mix(.86,1,((w-chine)/(1-chine))**.8))*mix(1,w**.8,smooth(.6,1,s));return half(s)*Math.sin(w*Math.PI/2)**mix(full[0],full[1],s**2.2)},
     at=(s,y)=>{const k=keel(s),r=rail(s),w=clamp((y-k)/(r-k));return[B(s,w),mix(k,r,w),Z(s,mix(k,r,w))]},
     row=(s,ys)=>ys(s).map(y=>at(s,y)),part=ys=>{for(const q of[-1,1])G.sheet(st.map(s=>row(s,ys).map(p=>[p[0]*q,p[1],p[2]])),{out:[0,rail(.4)*.3,0]})},span=(a,b,m)=>s=>Array.from({length:m+1},(_,i)=>mix(a(s),b(s),i/m)),W0=()=>wl,W1=()=>wl+band;
-  G.set(M.flat,bottom,{rough:.6});part(span(keel,W0,low));if(band){G.set(M.flat,WHITE,{rough,paint:stripe});part(span(W0,W1,1))}G.set(M.flat,tint,{paint,rough});part(span(band?W1:W0,rail,up));
+  G.set(M.flat,bottom,{rough:bp?.4:.6,paint:bp});part(span(keel,W0,low));if(band){G.set(M.flat,WHITE,{rough,paint:stripe});part(span(W0,W1,1))}G.set(M.flat,tint,{paint,rough});part(span(band?W1:W0,rail,up));
   const T=[...span(keel,W0,1)(0),...span(W0,rail,2)(0).slice(1)].map(y=>at(0,y));G.sheet([T.map(p=>[-p[0],p[1],p[2]]),T],{out:[0,0,-50]});
-  const hd=s=>at(s,deck(s))[0]*.97;G.set(M.flat,inner,{rough:.7});for(const q of[-1,1])G.sheet(st.map(s=>[[half(s)*.96*q,rail(s),Z(s,rail(s))],[hd(s)*q,deck(s),Z(s,deck(s))]]),{out:[q*50,0,0]});G.quad([-half(0)*.96,rail(0),Z(0,rail(0))-.05],[half(0)*.96,rail(0),Z(0,rail(0))-.05],[hd(0),deck(0),Z(0,rail(0))-.05],[-hd(0),deck(0),Z(0,rail(0))-.05],{n:[0,0,-1]});
-  G.set(floor,inner,{rough:.8});G.sheet(st.map(s=>[[-hd(s),deck(s),Z(s,deck(s))],[hd(s),deck(s),Z(s,deck(s))]]),{out:[0,-60,0]});
+  const hd=s=>at(s,deck(s))[0]*.97;G.set(M.flat,inner,{rough:.7,paint:fp});for(const q of[-1,1])G.sheet(st.map(s=>[[half(s)*.96*q,rail(s),Z(s,rail(s))],[hd(s)*q,deck(s),Z(s,deck(s))]]),{out:[q*50,0,0]});G.quad([-half(0)*.96,rail(0),Z(0,rail(0))-.05],[half(0)*.96,rail(0),Z(0,rail(0))-.05],[hd(0),deck(0),Z(0,rail(0))-.05],[-hd(0),deck(0),Z(0,rail(0))-.05],{n:[0,0,-1]});
+  G.set(floor,inner,{rough:.8,paint:fp});G.sheet(st.map(s=>[[-hd(s),deck(s),Z(s,deck(s))],[hd(s),deck(s),Z(s,deck(s))]]),{out:[0,-60,0]});
   G.set(M.flat,WOOD,{rough:.5,paint:cap});for(const q of[-1,1])G.sheet(st.map(s=>{const h=half(s),r=rail(s),z=Z(s,r);return[[(h+.05)*q,r-.13,z],[(h+.05)*q,r+.03,z],[h*.93*q,r+.03,z]]}),{out:[0,rail(.3)-.4,0]});
   return{Z,at,hd,keel,st}}
 // the stem post: goes on where the hull ends and climbs along the same curve as a thin blade with a pale edge
@@ -33,6 +33,8 @@ const seats=(G,x,y,z0,z1,w=.5)=>{G.set(M.timber,WOOD);G.box(x,y,(z0+z1)/2,w,.40,
 const tyres=(G,H,rail,S,dy=.42)=>{G.set(M.flat,BLACK,{rough:.9});for(const s of S)for(const q of[-1,1]){const p=H.at(s,rail(s)-dy),x=(p[0]+.10)*q,y=p[1],z=p[2],n=7;for(let k=0;k<n;k++){const a=k/n*TAU,b=(k+1)/n*TAU;G.bar([x,y+Math.cos(a)*.24,z+Math.sin(a)*.24],[x,y+Math.cos(b)*.24,z+Math.sin(b)*.24],.09,3)}}};
 // a railing along points [x,z]; hs: heights of its bars
 const fence=(G,P,y,step=1.8,hs=[.5,.95],r=.02)=>{G.set(M.flat,[.60,.60,.58],{rough:.4});for(let k=0;k+1<P.length;k++){const[a,b]=[P[k],P[k+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/step));for(const h of hs)G.bar([a[0],y+h,a[1]],[b[0],y+h,b[1]],r,3);for(let i=k?1:0;i<=n;i++)G.bar([mix(a[0],b[0],i/n),y,mix(a[1],b[1],i/n)],[mix(a[0],b[0],i/n),y+hs[hs.length-1],mix(a[1],b[1],i/n)],r,3)}};
+// a rail that follows the edge of the hull round the bow
+const pulpit=(G,H,rail,S,hs)=>{const F=S.map(s=>{const p=H.at(s,rail(s));return[p[0]*.93,p[1],p[2]]}),t=hs[hs.length-1];G.set(M.flat,[.66,.66,.64],{rough:.3});for(const q of[-1,1])F.forEach((a,i)=>{G.bar([a[0]*q,a[1]-.02,a[2]],[a[0]*q,a[1]+t,a[2]],.02,3);const c=F[i+1];if(c)for(const h of hs)G.bar([a[0]*q,a[1]+h,a[2]],[c[0]*q,c[1]+h,c[2]],.02,3)});const e=F[F.length-1];for(const h of hs)G.bar([e[0],e[1]+h,e[2]],[-e[0],e[1]+h,e[2]],.02,3)};
 const motors=(G,X,z,y=.75,lod=0)=>{for(const x of X){G.set(M.flat,[.07,.07,.08],{rough:.28});if(lod){G.box(x,y-.35,z+.34,.42,.95,.62,'tnsew');continue}G.sheet([[-.02,.30,0],[.10,.40,.10],[.42,.36,.10],[.62,.20,0]].map(([h,l,o])=>[[-.21,-l+.02],[.21,-l+.02],[.23,l*.9],[-.23,l*.9]].map(([a,b])=>[x+a,y+h,z+.42+o*.3+b])),{closed:true,out:[x,y+.2,z+.42]});G.box(x,y+.60,z+.45,.36,.03,.36,'t');G.set(M.flat,GREY,{rough:.35});G.box(x,y-.62,z+.36,.17,.62,.30,'nsew')}};
 const bows=(a,p)=>s=>Math.max(0,(s-a)/(1-a))**p;
 // the safari boat that sleeps twenty divers: three white decks, shaded stern, most with the old stem, the others with a plain raked bow
@@ -54,15 +56,15 @@ export async function realBoats(ctx){try{const b=await ctx.bin('assets/isles/boa
 export const boats=()=>{const B=made();for(const k in REAL)B[k]=lod=>({build:()=>REAL[k][lod?1:0]});return B};
 const made=()=>({'safari plain':lod=>safari(lod,1),safari,
   // the excursion and island dhoni: long flat roof on thin posts, open sides, the stem swept up and back
-  dhoni(lod){const G=new Geo(),line=stemline([[-5.0,-.62],[-6.05,-.36],[-6.75,.18],[-7.2,.90],[-7.5,1.75],[-7.62,2.6],[-7.5,3.45],[-7.12,4.22],[-6.75,4.62]]),b=bows(.36,2.1),e=bows(.42,2.3),half=s=>1.92*(1-b(s))*(.68+.32*smooth(0,.36,s))+.05,rail=s=>.80+1.25*e(s)+.16*(1-smooth(0,.25,s)),deck=s=>.28+1.1*e(s);
-    const H=hull(G,{end:7.4,line,half,rail,kd:.62,deck,n:lod?6:15,up:lod?1:3,low:lod?1:2,band:.13});stem(G,line,lod?.6:-.15,{lod,w0:.40,w1:.29,t0:.085,t1:.05});
+  dhoni(lod){const G=new Geo(),line=stemline([[-5.0,-.62],[-5.95,-.36],[-6.65,.18],[-7.2,.90],[-7.62,1.62],[-7.85,2.1]]),b=bows(.36,2.1),e=bows(.42,2.3),half=s=>1.92*(1-b(s))*(.68+.32*smooth(0,.36,s))+.05,rail=s=>.80+1.25*e(s)+.16*(1-smooth(0,.25,s)),deck=s=>.28+1.1*e(s);
+    const H=hull(G,{end:7.4,line,half,rail,kd:.62,deck,n:lod?6:15,up:lod?1:3,low:lod?1:2,band:.13});
     const y=.28,R=2.42,z0=-2.7,z1=6.9,w=3.35;roof(G,R,z0,z1,w,{n:lod?3:5,edge:2,t:.09});G.set(M.flat,WHITE,{rough:.5});if(lod){for(const z of[z0+.2,z1-.2])for(const q of[-1,1])post(G,q*1.55,y,z,R-y,.06,3);G.set(M.timber,WOOD);G.box(0,.3,2.2,2.9,.5,8,'tns');return G}
     for(let i=0;i<8;i++)for(const q of[-1,1])post(G,q*1.55,.5,mix(z0+.15,z1-.15,i/7),R-.48,.032);
     for(const q of[-1,1]){seats(G,q*1.18,y,-2.3,4.4,.46);G.set(M.flat,WOOD);G.bar([q*1.55,1.22,z0+.15],[q*1.55,1.22,z1-.15],.035,4);for(const z of[-1.1,1.9,4.2])G.bar([q*1.55,1.62,z],[q*1.55,2.2,z+.01],.018,3)}
     G.set(M.flat,WHITE,{rough:.4,paint:1});G.box(0,y,5.3,1.0,.95,.45,'tnsew');G.set(M.flat,DARK,{rough:.3});G.box(0,y+.95,5.2,.6,.22,.06,'tn');
     fence(G,[[-1.55,-2.45],[1.55,-2.45],[1.55,6.7],[-1.55,6.7],[-1.55,-2.45]],R+.09,2.3,[.36,.72]);
     G.set(M.flat,WOOD);for(const q of[-1,1])G.bar([q*.24,.55,-3.5],[q*.24,R+.75,-2.62],.03,4);for(let i=1;i<6;i++)G.bar([-.24,.55+i*.36,-3.5+i*.157],[.24,.55+i*.36,-3.5+i*.157],.02,3);
-    G.set(M.flat,WOOD,{paint:2});G.box(0,-.55,7.62,.07,1.85,.42,'tnsew');G.bar([0,1.28,7.7],[0,1.42,6.2],.035,4);tyres(G,H,rail,[.22,.44,.64]);
+    G.set(M.flat,WOOD,{paint:2});G.box(0,-.55,7.62,.07,1.85,.42,'tnsew');G.bar([0,1.28,7.7],[0,1.42,6.2],.035,4);tyres(G,H,rail,[.22,.44,.64]);pulpit(G,H,rail,[.70,.80,.89,.96],[.32,.6]);
     G.set(M.flat,GREY);G.bar([0,R+.1,6.2],[0,R+1.9,6.2],.02,3);G.set(M.canvas,[.26,.03,.025]);for(const n of[-1,1])G.quad([.01*n,R+1.5,6.22],[.01*n,R+1.5,6.72],[.01*n,R+1.83,6.72],[.01*n,R+1.83,6.22],{n:[n,0,0]});return G},
   // the speedboat of the resorts: flared pointed bow, long hard top over rows of seats, three outboards
   speedboat(lod){const G=new Geo(),line=stemline([[-3.4,-.5],[-4.7,-.18],[-5.5,.35],[-6.05,.95],[-6.4,1.55],[-6.6,2.1]]),b=bows(.40,2.2),half=s=>1.55*(1-b(s))*(.94+.06*smooth(0,.3,s))+.03,rail=s=>.92+.58*smooth(.2,1,s),deck=s=>.36+.95*smooth(.60,.72,s);
@@ -73,12 +75,34 @@ const made=()=>({'safari plain':lod=>safari(lod,1),safari,
     G.set(M.flat,GREY,{rough:.3});for(const z of[-1.1,.8,2.6,4.3])for(const q of[-1,1])post(G,q*1.24,.9,z,R-.88,.026);for(const q of[-1,1])G.bar([q*1.27,1.28,-1.1],[q*1.27,1.28,4.3],.022,3);
     for(let i=0;i<5;i++)for(const q of[-1,1]){const z=-.5+i*.98;G.set(M.canvas,[.58,.57,.53]);G.box(q*.68,y+.18,z,.92,.28,.48,'tnew');G.box(q*.68,y+.40,z+.24,.92,.62,.10,'tnsew')}
     G.set(M.flat,WHITE,{rough:.3});G.box(.55,y,-1.05,.8,1.0,.4,'tsew');G.set(M.flat,GREY,{rough:.3});G.box(0,R+.18,1.2,.10,.42,.10,'nsew');G.box(0,R+.55,1.2,1.0,.10,.16,'tnsew');fence(G,[[-.86,-3.6],[-.05,-6.2],[.86,-3.6]],1.42,1.6,[.36],.016);motors(G,[-.66,0,.66],5.4);return G},
-  // masdhoni: cabin amidships, long open stern where the men stand with their rods
-  fishing(lod){const G=new Geo(),line=stemline([[-8.6,-1.1],[-10.2,-.55],[-11.3,.4],[-12.1,1.6],[-12.6,2.9],[-12.75,4.1],[-12.5,5.1],[-12.05,5.75]]),b=bows(.40,2.2),e=bows(.36,2.2),half=s=>3.05*(1-b(s))*(.86+.14*smooth(0,.25,s))+.05,rail=s=>1.10+2.15*e(s)+.1*(1-smooth(0,.2,s)),deck=s=>.62+1.75*e(s);
-    const H=hull(G,{end:11.8,line,half,rail,kd:1.1,deck,n:lod?7:16,up:lod?1:3,low:lod?1:2,wl:.16,band:.22,inner:[.55,.54,.50]});stem(G,line,lod?1.4:-.1,{lod,w0:.52,w1:.34,t0:.12,t1:.06});
-    const y=.62;house(G,y+.25,-4.6,3.4,3.9,2.25,{lod,rk:.3,w0:3.3,pane:1.6});roof(G,y+2.5,-5.4,6.6,5.0,{t:.12,n:3,edge:2});house(G,y+2.62,-3.4,.2,2.7,1.95,{lod,rk:.45,pane:1.2,win:.35});roof(G,y+4.57,-3.9,1.4,3.3,{t:.09,n:3,edge:2});G.set(M.flat,WHITE);for(const q of[-1,1])post(G,q*2.2,y,6.3,2.55,.055);
-    if(lod)return G;for(const q of[-1,1]){fence(G,[[q*2.35,-4.9],[q*2.35,6.4]],y+2.62,2.2);fence(G,[[q*2.66,7.2],[q*2.56,11.6]],1.15,2.2,[.42,.8],.028)}G.set(M.flat,[.10,.30,.42]);for(let i=0;i<4;i++)G.box(-1.0+(i%2)*2,y+.02,7.7+Math.floor(i/2)*1.7,1.5,.42,1.2,'tnsew');G.set(M.flat,CREAM);G.box(0,y,-6.6,1.9,1.15,1.5,'tnsew');
-    G.set(M.flat,PALE);for(let i=0;i<8;i++)G.bar([1.2+i*.13,y+2.95,6.4],[1.0+i*.13,y+3.3,-1.2],.022,3);G.set(M.timber,WOOD);G.box(0,.72,12.35,4.6,.12,1.2,'tsewb');G.set(M.flat,GREY);G.bar([0,y+4.6,-1],[0,y+7.6,-1],.045);G.box(0,y+6.6,-1,1.2,.1,.14,'tnsewb');tyres(G,H,rail,[.2,.42],.5);return G},
+  // masdhoni of today: raked bow, dark topsides over a light belly, white house of three floors in front, long low deck behind where the men stand with their rods. Paint 2: belly and deck
+  fishing(lod){const G=new Geo(),line=stemline([[-8.3,-1.1],[-9.7,-.6],[-10.9,.3],[-11.9,1.4],[-12.7,2.5],[-13.1,3.15]]),b=bows(.46,2.1),half=s=>3.1*(1-b(s))*(.90+.10*smooth(0,.2,s))+.05,rail=s=>1.05+.62*smooth(.40,.53,s)+1.38*bows(.5,1.5)(s),deck=s=>.62+.80*smooth(.44,.50,s)+1.05*bows(.5,1.5)(s);
+    const H=hull(G,{end:12,line,half,rail,kd:1.1,deck,n:lod?9:22,up:lod?1:3,low:lod?1:2,wl:.52,band:lod?0:.07,stripe:0,bottom:[.22,.42,.56],bp:2,fp:2,inner:[.22,.42,.56],floor:M.flat,cap:2,rough:.25});
+    // a floor of the house: a ring of points round it, pointed and round in front. w: half its width, zb..zf back and front, k how long the nose is
+    const N=lod?3:8,ring=(y,zb,zf,w,k)=>{const R=[];for(let i=0;i<=N;i++){const a=i/N*Math.PI/2;R.push([w*Math.cos(a)**.75,y,zf+k-k*Math.sin(a)**.9])}const L=R.slice(0,-1).reverse().map(p=>[-p[0],p[1],p[2]]);return[[w,y,zb],[w,y,(zb+zf+k)/2],...R,...L,[-w,y,(zb+zf+k)/2],[-w,y,zb]]},
+      mixr=(A,B,t)=>A.map((p,i)=>p.map((c,j)=>mix(c,B[i][j],t))),wide=(A,o)=>A.map(([x,y,z])=>[x+Math.sign(x)*o,y,z-o*(Math.abs(x)<1.6?1:.3)]),
+      floor=(A,B,{top=1,win=[.42,.80],from=1,glow=.8}={})=>{G.set(M.flat,WHITE,{rough:.28});G.sheet([A,B],{closed:true,out:[0,A[0][1]-3,(A[0][2]+A[4][2])/2]});if(top){const n=B.length;for(let i=0;i<n>>1;i++){const j=n-1-i,a=B[i],c=B[i+1],d=B[j-1],e=B[j];if(i+1<=j-1)G.quad([a[0],a[1],a[2]],[c[0],c[1],c[2]],[d[0],d[1],d[2]],[e[0],e[1],e[2]],{n:[0,1,0]})}}
+        if(win){G.set(M.glass,DARK,{glow});const w=wide(mixr(A,B,win[0]),.025),v=wide(mixr(A,B,win[1]),.025),m=A.length-from;G.sheet([w.slice(from,m),v.slice(from,m)],{out:[0,A[0][1]-3,(A[0][2]+A[4][2])/2]})}},
+      slab=(y,zb,zf,w,k,t=.1,paint=0,c=WHITE)=>{G.set(M.flat,c,{rough:.35,paint});const A=ring(y,zb,zf,w,k),B=ring(y+t,zb,zf,w,k),n=A.length;G.sheet([A,B],{closed:true,out:[0,y-3,(zb+zf)/2]});for(let i=0;i<n>>1;i++){const j=n-1-i;if(i+1>j-1)break;G.quad(B[i],B[i+1],B[j-1],B[j],{n:[0,1,0]});G.quad(A[j],A[j-1],A[i+1],A[i],{n:[0,-1,0]})}};
+    const y=1.38,z1=.9,h1=1.85,y2=y+h1+.1,h2=1.75,y3=y2+h2+.1;
+    const A1=ring(y,z1,-9.5,2.2,8.4),B1=ring(y+h1,z1,-7.9,2.25,5.4);floor(A1,B1,{win:null});slab(y+h1,2.4,-8.5,2.62,4.8);
+    floor(ring(y2,z1-1.0,-7.0,2.1,3.0),ring(y2+h2,z1-1.0,-5.0,1.9,2.2),{win:[.36,.80]});slab(y2+h2,1.0,-5.9,2.3,2.6);
+    G.set(M.glass,DARK,{glow:.7});for(const q of[-1,1]){{const X=(z,t)=>{const R=mixr(A1,B1,t);for(let i=1;i<=N+1;i++)if(R[i+1][2]<=z){const a=R[i],c=R[i+1];return mix(a[0],c[0],clamp((a[2]-z)/(a[2]-c[2]||1)))}return 0},P=(z,t)=>[q*(X(z,t)+.035),y+h1*t,z],W=[[-.75,.52,.58],[-1.2,.44,.74],[-3,.50,.80],[-5,.46,.74],[-6.4,.30,.56],[-7.2,.12,.30],[-7.6,.05,.08]];G.sheet(W.map(([z,a,c])=>[P(z,a),P(z,c)]),{out:[0,y,-3]})}
+      G.set(M.flat,WHITE,{rough:.28});for(const e of[-1,1])G.quad([q*(2.42+.03*e),y+h1,z1-1.1],[q*(2.62+.03*e),y+h1,2.3],[q*(2.25+.03*e),y2+h2,.6],[q*(2.05+.03*e),y2+h2,-1.6],{n:[q*e,0,0]});G.set(M.glass,DARK,{glow:.7})}
+    // the bridge under the sky
+    G.set(M.flat,WHITE,{rough:.3});if(lod)G.box(0,y3,-3.2,2.6,.9,1.2,'tnsew');else{G.sheet([[-1.5,-3.0],[-1.25,-4.1],[0,-4.5],[1.25,-4.1],[1.5,-3.0]].map(([x,z])=>[[x,y3,z-.25],[x*.94,y3+.85,z]]),{out:[0,y3,8]});G.sheet([[-1.42,-2.95],[-1.18,-4.0],[0,-4.4],[1.18,-4.0],[1.42,-2.95]].map(([x,z])=>[[x,y3,z-.2],[x*.94,y3+.85,z]]),{out:[0,y3,-30]});G.box(0,y3,-3.5,1.5,.8,.35,'tsew')}
+    slab(y3+1.8,-.2,-4.0,1.6,1.3,.09);G.set(M.flat,WHITE);for(const q of[-1,1]){post(G,q*1.42,y3,-.5,1.8,.05,lod?3:5);post(G,q*1.36,y3,-3.0,1.8,.05,lod?3:5)}
+    G.set(M.flat,WHITE,{paint:2,rough:.45});for(const[z,l,w]of lod?[[5.2,5.4,3.8]]:[[3.4,1.7,3.9],[5.6,1.9,3.9],[7.9,1.9,3.6]])G.box(0,.62,z,w,.48,l,'tnsew');
+    if(lod)return G;
+    G.set(M.flat,WHITE,{paint:2,rough:.45});for(const q of[-1,1])G.box(q*2.35,.62,2.1,.8,.95,1.1,'tnsew');G.box(0,.62,10.4,2.2,.36,1.1,'tnsew');G.set(M.flat,[.55,.55,.52]);for(const z of[3.4,5.6,7.9])for(const q of[-1,1])G.box(q*.95,1.10,z,1.5,.05,1.1,'tnsew');
+    G.set(M.flat,[.10,.11,.13],{rough:.6});for(const q of[-1,1])for(let i=0;i<5;i++)G.box(q*2.25,y+.5+i*.2,.15,.05,.09,1.1,'tnsewb');
+    G.set(M.flat,[.13,.15,.17],{rough:.4});G.quad([-.45,y+.02,z1+.02],[.45,y+.02,z1+.02],[.45,y+1.85,z1+.02],[-.45,y+1.85,z1+.02],{n:[0,0,1]});G.quad([-.45,y2,z1-.98],[.45,y2,z1-.98],[.45,y2+1.75,z1-.98],[-.45,y2+1.75,z1-.98],{n:[0,0,1]});
+    // rails: foredeck, the walks of both floors, the bridge
+    pulpit(G,H,rail,[.53,.62,.70,.78,.85,.91,.96],[.45,.9]);
+    fence(G,[[2.6,2.3],[2.6,-4.4],[1.9,-6.6],[0,-8.1],[-1.9,-6.6],[-2.6,-4.4],[-2.6,2.3],[2.6,2.3]],y2,1.7,[.45,.85]);fence(G,[[2.2,.9],[2.2,-3.2],[1.4,-5.0],[0,-5.7],[-1.4,-5.0],[-2.2,-3.2],[-2.2,.9],[2.2,.9]],y3,1.6,[.45,.85]);
+    G.set(M.flat,GREY,{rough:.4});G.bar([0,y3+2,-1.6],[0,y3+4.0,-1.6],.045,4);G.box(0,y3+3.0,-1.6,1.3,.09,.14,'tnsewb');G.box(0,y3+2.25,-2.4,.95,.12,.16,'tnsewb');G.set(M.flat,WHITE);G.cyl(.8,y3+2.04,-1.5,.28,.24,.4,8);for(const q of[-1,1])G.bar([q*1.3,y3+2,-.6],[q*1.45,y3+4.6,-.4],.015,3);
+    // rods along the house, the board at the stern, fenders
+    G.set(M.flat,PALE);for(let i=0;i<7;i++)G.bar([-1.6+i*.12,y2+.95,2.2],[-1.75+i*.12,y2+1.15,-3.4],.022,3);G.set(M.flat,WHITE,{paint:2});G.box(0,.60,12.45,4.8,.12,1.0,'tsewb');G.set(M.flat,[.75,.50,.05]);for(const q of[-1,1])G.cyl(q*2.55,.95,11.7,.2,.2,.42,8);tyres(G,H,rail,[.12,.3],.42);return G},
   // the public ferry: a long low box with a row of windows on a blue hull
   ferry(lod){const G=new Geo(),line=stemline([[-7.6,-.8],[-9.0,-.4],[-9.8,.35],[-10.3,1.2],[-10.6,2.1],[-10.62,2.8],[-10.5,3.3]]),b=bows(.52,2.2),half=s=>2.35*(1-b(s))*(.92+.08*smooth(0,.2,s))+.05,rail=s=>1.05+1.05*bows(.5,2)(s),deck=s=>.5+1.0*bows(.55,2)(s);
     const H=hull(G,{end:10,line,half,rail,kd:.8,deck,n:lod?6:13,up:lod?1:3,low:lod?1:2,run:.6,full:[.34,.95],wl:.12,band:.18});stem(G,line,lod?1:-.1,{lod,w0:.36,w1:.26,t0:.09,t1:.06});
@@ -86,8 +110,8 @@ const made=()=>({'safari plain':lod=>safari(lod,1),safari,
     house(G,3.0,-4.6,-2.5,2.0,1.35,{pane:0,rk:.3,win:.3});roof(G,4.35,-4.9,-2.2,2.4,{t:.07,n:3,edge:2});G.set(M.flat,[.70,.25,.05],{rough:.5});for(let i=0;i<6;i++)G.box(-.5+(i%2)*1.0,3.1,.4+Math.floor(i/2)*1.7,.8,.34,1.4,'tnsew');fence(G,[[-2.1,-2],[-2.1,9.4],[2.1,9.4],[2.1,-2]],3.02,2.6,[.5]);
     G.set(M.flat,WOOD,{paint:2});for(const q of[-1,1])G.sheet([.06,.25,.45,.62,.75].map(s=>{const p=H.at(s,.78);return[[(p[0]+.07)*q,.70,p[2]],[(p[0]+.07)*q,.86,p[2]]]}),{out:[0,.78,0]});tyres(G,H,rail,[.12,.32,.52],.35);G.set(M.flat,GREY);G.bar([0,4.4,-3],[0,6.2,-3],.03);return G},
   // the boat that brings goods to the islands: high bow, long hold in front, house of two floors aft
-  cargo(lod){const G=new Geo(),line=stemline([[-8.4,-1.3],[-10.2,-.7],[-11.3,.4],[-12.1,1.7],[-12.6,3.0],[-12.75,4.0],[-12.6,4.8]]),b=bows(.46,2.3),e=bows(.40,2.1),half=s=>3.3*(1-b(s))*(.90+.10*smooth(0,.22,s))+.06,rail=s=>1.35+2.0*e(s),deck=s=>.72+1.65*e(s);
-    const H=hull(G,{end:12,line,half,rail,kd:1.3,deck,n:lod?7:15,up:lod?1:3,low:lod?1:2,run:.6,full:[.36,1],wl:.22,band:.24,inner:[.50,.47,.40]});stem(G,line,lod?1.6:-.1,{lod,w0:.5,w1:.34,t0:.12,t1:.08});
+  cargo(lod){const G=new Geo(),line=stemline([[-8.4,-1.3],[-10.0,-.7],[-11.2,.4],[-12.15,1.7],[-12.8,2.8],[-13.05,3.4]]),b=bows(.46,2.3),e=bows(.40,2.1),half=s=>3.3*(1-b(s))*(.90+.10*smooth(0,.22,s))+.06,rail=s=>1.35+2.0*e(s),deck=s=>.72+1.65*e(s);
+    const H=hull(G,{end:12,line,half,rail,kd:1.3,deck,n:lod?7:15,up:lod?1:3,low:lod?1:2,run:.6,full:[.36,1],wl:.22,band:.24,inner:[.50,.47,.40]});if(!lod)pulpit(G,H,rail,[.72,.80,.88,.95],[.45,.9]);
     house(G,.8,3.6,10.6,4.7,2.3,{lod,pane:1.9,rk:.1});roof(G,3.1,1.9,12.1,5.9,{t:.13,n:3,edge:2});house(G,3.23,3.0,7.0,3.6,2.0,{lod,pane:1.4,rk:.4,win:.36});roof(G,5.23,2.4,8.2,4.3,{t:.1,n:3,edge:2});G.set(M.flat,WHITE);for(const q of[-1,1])for(const z of lod?[11.8]:[2.2,11.8])post(G,q*2.7,.8,z,2.35,.06,lod?3:4);
     const C=[[.10,.24,.42],[.52,.46,.36],[.40,.09,.05],[.62,.60,.55],[.12,.30,.18]];for(let i=0;i<(lod?2:9);i++){const h=Math.sin(i*7.3)*.5+.5;G.set(M.canvas,C[i%5]);lod?G.box(0,.8,-4.2+i*3.6,3.9,1.0-.3*i,3.2,'tnsew'):G.box(-1.45+(i%3)*1.45,.8,-5.0+Math.floor(i/3)*2.1,1.3,.6+h*.9,1.75,'tnsew')}if(lod)return G;
     for(const q of[-1,1])fence(G,[[q*2.8,2.2],[q*2.8,11.9]],3.23,2.4);G.set(M.flat,GREY,{rough:.4});G.bar([0,1,1.3],[0,7.6,1.3],.09,5);G.bar([0,2.6,1.2],[0,5.4,-5.2],.07,5);G.bar([0,7.5,1.3],[0,5.4,-5.2],.015,3);G.box(0,6.6,1.3,1.4,.12,.16,'tnsewb');tyres(G,H,rail,[.14,.36,.58],.55);return G},

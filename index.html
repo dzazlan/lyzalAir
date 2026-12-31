@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v12.2.0</title>
+<title>Lyzal Air Flight Sim · v12.2.1</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -326,7 +326,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <img id="startArt" src="menu-picture.webp?v=11.1.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="hm" id="launchHome">
-    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.2.0</span></p></div>
+    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.2.1</span></p></div>
     <div class="hm-tools"><button id="offlineBtn">Download for offline</button><button id="wallHome">Menu picture</button><button id="homeSettings">Settings</button></div>
     <div class="hm-main">
       <button id="resumeHome" hidden>Continue flying</button>
@@ -650,7 +650,18 @@ if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.registe
 const FIRST = LEAN.step > 1 ? ['TwinOtter'] : LEAN.step ? ['TwinOtter', 'Dash8-200'] : ['TwinOtter', 'Dash8-200', 'A320'], ROOM = 3;   // planes a tablet holds at once
 const planeFiles=id=>id==='Kandu'||!FLEET[id]?[]:['models/'+id+'.glb',...(FLEET[id].livery?[]:['livery/'+id+'.png'])];
 if(!/claude/.test(location.hostname))for(const f of ['models/Vehicles.glb','models/PoliceCar.glb','models/CrewVan.glb','models/GroundCrew.glb','models/RampCars.glb',...new Set((LEAN.coarse?[...FIRST,store.get('plane','TwinOtter')]:Object.keys(FLEET)).flatMap(planeFiles))])fetch(f,{priority:'low'}).then(r=>r.blob()).catch(()=>{});
-let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);}catch(error){LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
+// An iPad short of memory can hand out graphics that are dead from the start. So first ask with a canvas of no use, and wait a little when the answer is no;
+// after that start the page again by itself, twice at most, and only then say what helps.
+const GFXSTART={early:false,busy:'The iPad could not start the 3D graphics. Close the other apps and swipe this game away, then open it again. If it still does not start, turn the iPad off and on.',
+ alive(){const c=document.createElement('canvas');c.width=c.height=1;let g=null;try{g=c.getContext('webgl2');}catch{}if(!g)return false;
+  const ok=!g.isContextLost()&&!!g.getShaderPrecisionFormat(g.VERTEX_SHADER,g.HIGH_FLOAT);try{g.getExtension('WEBGL_lose_context')?.loseContext();}catch{}return ok;},
+ async wait(){for(const ms of [0,500,1200,2500,4000]){if(ms){$('loadTip').textContent='Waiting for the iPad’s graphics…';await new Promise(r=>setTimeout(r,ms));}
+   while(document.hidden)await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));if(this.alive())return true;}return false;},
+ again(){let n=3;try{n=1+(+sessionStorage.getItem('lyzalStart')||0);sessionStorage.setItem('lyzalStart',n);}catch{}if(n<3){$('loadTip').textContent='Starting again…';setTimeout(()=>location.reload(),1500);}else{LOAD.fail();window.__lzShow(this.busy);try{sessionStorage.removeItem('lyzalStart');}catch{}}return new Promise(()=>{});},
+ lost:e=>{e.preventDefault();GFXSTART.early=true;}};
+canvas.addEventListener('webglcontextlost',GFXSTART.lost);
+if(!await GFXSTART.wait())await GFXSTART.again();
+let kandu;try{kandu=await createKanduRenderer(canvas,LOAD);if(GFXSTART.early)throw Error('graphics lost');}catch(error){if(GFXSTART.early||canvas.getContext('webgl2')?.isContextLost())await GFXSTART.again();LOAD.fail();window.__lzShow('Graphics setup: '+(error?.message||String(error))+' — use the lighter version if this persists.');throw error;}
 const renderer=kandu.renderer;
 const DAYLIGHT_DEFAULT=80;
 let daylightPct=Number(store.get('daylightPct',DAYLIGHT_DEFAULT));
@@ -684,12 +695,13 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v12.2.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v12.2.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
 }
 function hideRecovery(){recoveryDetails.style.display='none';recovery.style.display='none';}
+canvas.removeEventListener('webglcontextlost',GFXSTART.lost);try{sessionStorage.removeItem('lyzalStart');}catch{}
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();contextLost=true;
   try{store.set('lastGraphicsLoss',{phase:st?.ground?'ground':'air',plane:ac?.id||null,at:Date.now()});}catch{store.set('lastGraphicsLoss',{at:Date.now()});}

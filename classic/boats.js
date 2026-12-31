@@ -17,7 +17,7 @@ export function createBoats({kandu,THREE,scene}){
   g.boundingSphere=new T.Sphere(new T.Vector3(0,2,0),OBJ[id].l*.62);shapes.set(key,g);return g;};
  const body=(id,hull,trim,s=1)=>{if(!mat){mat=solid(ctx,isles().S,{inst:'none'});mat.defines.STILL=1;}
   const name=IDS.get(id),k=KIND[name],o=OBJ[id],g=new T.Group(),tilt=new T.Group(),mesh=new T.Mesh(shape(id,hull,trim),mat);mesh.rotation.y=Math.PI;mesh.scale.setScalar(s);ctx.flag(mesh,{cast:true,mirror:true});tilt.add(mesh);g.add(tilt);scene.add(g);
-  const c={g,tilt,model:mesh,boat:true,kind:name,k,id,label:k.name||name,len:o.l*s,wid:o.w*s,high:(o.hw+o.hr)*s,speed:0,yaw:0,steer:0,turn:0,spin:0,t:0,gear:1,auto:true,thr:0,rpm:0,wheels:[],steers:[],doors:[],flash:[],flashMats:[],wheelR:1,siren:false,emergency:false,pitch:0,roll:0,heave:0,n:'mine'+out.length,gb:{top:k.top,n:1,tops:[k.top],acc:[k.acc],rev:Math.min(3,k.top*.3),revAcc:k.acc*.7}};
+  const c={g,tilt,model:mesh,boat:true,kind:name,k,id,hull,trim,label:k.name||name,len:o.l*s,wid:o.w*s,high:(o.hw+o.hr)*s,speed:0,yaw:0,steer:0,turn:0,spin:0,t:0,gear:1,auto:true,thr:0,rpm:0,wheels:[],steers:[],doors:[],flash:[],flashMats:[],wheelR:1,siren:false,emergency:false,pitch:0,roll:0,heave:0,n:'mine'+out.length,gb:{top:k.top,n:1,tops:[k.top],acc:[k.acc],rev:Math.min(3,k.top*.3),revAcc:k.acc*.7}};
   out.push(c);return c;};
  // the boats that lie within r metres of a place
  const each=(x,z,r,f)=>{const [X,Z]=world(x,z);for(const t of isles().tiles.values()){const d=t.data?.objs;if(!d)continue;const lx=X-t.X,lz=Z-t.Z;if(lx<-r||lz<-r||lx>TILE+r||lz>TILE+r)continue;const a=d.a,c=d.c;
@@ -40,11 +40,17 @@ export function createBoats({kandu,THREE,scene}){
   c.heave+=((f+b+l+r)/4+(plan?v*.28:0)-c.heave)*(dt===1?1:e);c.pitch+=(Math.atan2(f-b,2*L)*.9+(plan?.07*Math.sin(Math.min(1,v*1.5)*Math.PI)+.025*v:.012*v)-c.pitch)*e;c.roll+=(Math.atan2(l-r,2*W)*.7+c.turn*c.k.lean*v-c.roll)*e;
   p.y=c.heave;c.g.rotation.set(0,c.yaw,0,'YXZ');c.tilt.rotation.set(-c.pitch,0,c.roll,'YXZ');c.g.updateMatrixWorld(true);}
  const foam=c=>{const v=Math.abs(c.speed);if(v<.6)return;const p=c.g.position,[X,Z]=world(p.x-Math.sin(c.yaw)*c.len*.42*Math.sign(c.speed),p.z-Math.cos(c.yaw)*c.len*.42*Math.sign(c.speed));ctx.m.sea?.wake?.({X,Z,hdg:Math.PI-c.yaw,spd:v,width:c.wid*.62,id:c.n});};
- return {
+ const release=c=>{c.g.removeFromParent();if(c.home){const k=taken.indexOf(c.home);if(k>=0)taken.splice(k,1);const t=isles().tiles.get(c.home.tile);if(t?.data===c.home.data&&c.home.o!==undefined){t.data.objs.a[c.home.o]=c.home.x;t.data.objs.a[c.home.o+1]=c.home.z;isles().touch();}}};
+ const api={
   list:out,near,take,depth,sea,KIND,hits:(x,z)=>out.some(c=>inside(c,x,z)),
   /** a boat of that kind at a place */
   make(kind,x,z,yaw){const p=PAINT[kind]||PAINT.dhoni,pk=v=>v.reduce((a,b)=>a*256+Math.round(Math.sqrt(cap(b,0,1))*255),0),[h,t]=p[0],c=body(ID[kind],pk(h),pk(t));c.g.position.set(x,-D.Y,z);c.yaw=yaw;c.own=true;place(c);return c;},
-  remove(c){const i=out.indexOf(c);if(i<0)return;out.splice(i,1);c.g.removeFromParent();if(c.home){const k=taken.indexOf(c.home);if(k>=0)taken.splice(k,1);const t=isles().tiles.get(c.home.tile);if(t?.data===c.home.data&&c.home.o!==undefined){t.data.objs.a[c.home.o]=c.home.x;t.data.objs.a[c.home.o+1]=c.home.z;isles().touch();}}},
+  remove(c){const i=out.indexOf(c);if(i<0)return;out.splice(i,1);release(c);},
+  /** a boat that another player drives (online-rides.js): the same model, in the colours he sees; the one that lies here at that pier is away meanwhile. It is in nobody's way */
+  guest({label,hull,trim,scale,home},n){if(!KIND[label]||!isles()?.B?.pools[ID[label]]?.[0])return null;if(shapes.size>40&&!shapes.has(ID[label]+':'+hull+':'+trim))[hull,trim]=[0xffffff,0x336699];const c=body(ID[label],hull,trim,scale);out.pop();c.n=n;c.fresh=true;
+   if(home){c.home={...home,id:ID[label],data:null,at:null};taken.push(c.home);api.tidy();}return c;},
+  guestStep(c,x,z,yaw,speed,steer,dt){const p=c.g.position;p.x=x;p.z=z;c.yaw=yaw;c.speed=speed;c.turn=-steer;if(!c.g.visible)return;place(c,c.fresh?1:dt);c.fresh=false;foam(c);},
+  guestAway(c){release(c);},
   /** one step at the wheel. lever: speed wanted (m/s, minus is back), rudder -1..1 */
   step(c,want,rudder,dt,near=[]){planes=near;const k=c.k,p=c.g.position,v0=c.speed,a=(Math.abs(want)>Math.abs(v0)&&want*v0>=0?k.acc*(1-.45*Math.abs(v0)/k.top):k.acc*.9)*dt;c.speed+=cap(want-c.speed,-a*(want===0?1.15:1),a);if(Math.abs(c.speed)<.02&&want===0)c.speed=0;
    const v=Math.abs(c.speed)/k.top,full=Math.PI*2/k.turn,aim=rudder*full*Math.min(1,v*3.2)*(1-.25*v)*Math.sign(c.speed||1)+(v<.12?rudder*full*.28:0);c.turn+=(rudder*Math.sign(c.speed||1)-c.turn)*Math.min(1,dt*2.4);c.rate=(c.rate||0)+(aim-(c.rate||0))*Math.min(1,dt*1.8);
@@ -55,9 +61,10 @@ export function createBoats({kandu,THREE,scene}){
   /** the ones nobody steers drift to a stop and go on riding the waves */
   idle(me,cam,dt){for(const c of out){if(c===me)continue;if(c.speed)c.speed*=Math.exp(-dt*1.2);if(c.g.position.distanceTo(cam)<500)place(c,dt);}},
   /** a tile that came back from the net has its boats again: the taken ones are away */
-  tidy(){for(const h of taken){const t=isles().tiles.get(h.tile);if(!t?.data)continue;if(h.at===t.data)continue;const a=t.data.objs.a;for(let o=0;o<a.length;o+=16)if(Math.abs(a[o]-h.x)<.05&&Math.abs(a[o+1]-h.z)<.05&&Math.floor(a[o+3]/64)===h.id){hide(t,a,o);h.o=o;h.data=t.data;break;}h.at=t.data;}},
+  tidy(){for(const h of taken){const t=isles().tiles.get(h.tile);if(!t?.data)continue;if(h.at===t.data)continue;const a=t.data.objs.a;for(let o=0;o<a.length;o+=16)if(Math.abs(a[o]-h.x)<.05&&Math.abs(a[o+1]-h.z)<.05&&Math.floor(a[o+3]/64)===h.id){hide(t,a,o);h.o=o;h.data=t.data;h.at=t.data;break;}}},
   /** open water near a place, with a clear way out: [x,z,yaw] */
   async harbour(x,z,{from=40,to=5200,deep=1.6}={}){const [X,Z]=world(x,z);await ctx.chart.need(X,Z,3200);const B=ctx.m.velana?.basin,ok=(a,b,d)=>depth(a,b)>d&&!B?.(...world(a,b));
    for(let r=from;r<to;r+=35)for(let i=0;i<32;i++){const h=i/32*Math.PI*2,s=Math.sin(h),k=Math.cos(h),a=x+s*r,b=z+k*r;if(!ok(a,b,deep))continue;let free=true;for(let j=0;j<8&&free;j++)free=ok(a+Math.sin(j*.785)*26,b+Math.cos(j*.785)*26,deep*.8);for(let d=40;d<=640&&free;d+=40)free=ok(a+s*d,b+k*d,1.1);if(free)return [a,b,h];}return null;},
  };
+ return api;
 }

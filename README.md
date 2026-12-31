@@ -279,6 +279,10 @@ Faster start and less memory, same look and features.
 - Pause menu and settings: a short list with the flight in view, settings in six groups (`classic/pause.css`, made by `tools/make-pause-css.py`; `pausePage`, `pauseOpen` in `index.html`).
 - Changing the graphics quality no longer uploads pictures that were already let go of.
 
+## 12.1.0
+
+Online, the cars, airport vehicles and boats of the others are drawn as well (`classic/online-rides.js`): copies of the ones that are already there, so nothing is loaded. The one that stands here is put aside while somebody drives it. The list says what everybody drives.
+
 ## 12.0.0
 
 - **Fly online.** One open sky for everybody: type a name and see who is there, what they fly and where, in a list, on the map and over their planes in the sky. "Fly there" starts beside somebody. `classic/online.js` holds the rules (up to 16 in a sky, then the next one; name and place every 1.5 s; those within 15 km also send how the plane lies, 15 times a second), `classic/online-ui.js` the panel and names. Games talk directly (WebRTC) through `lib/trystero.min.js` (Trystero 0.27.1, MIT, bundled with esbuild); public relays only introduce them.

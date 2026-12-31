@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v12.0.0</title>
+<title>Lyzal Air Flight Sim · v12.1.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -52,8 +52,9 @@
 <link rel="modulepreload" href="kandu-light.js?v=9.9.0">
 <link rel="modulepreload" href="kandu-missions.js?v=10.30.0">
 <link rel="modulepreload" href="aircraft-preview-traffic.js?v=12.0.0">
-<link rel="modulepreload" href="online-ui.js?v=12.0.0">
-<link rel="modulepreload" href="online.js">
+<link rel="modulepreload" href="online-ui.js?v=12.1.0">
+<link rel="modulepreload" href="online.js?v=12.1.0">
+<link rel="modulepreload" href="online-rides.js?v=12.1.0">
 <link rel="modulepreload" href="international-jets.js?v=6.4.0">
 <link rel="modulepreload" href="vegetation.js?v=5.4.0">
 <link rel="modulepreload" href="belly.js?v=5.3.0">
@@ -71,7 +72,7 @@
 <link rel="modulepreload" href="handling.js?v=11.1.0">
 <link rel="modulepreload" href="flight.js">
 <link rel="modulepreload" href="autoland.js">
-<link rel="modulepreload" href="boats.js">
+<link rel="modulepreload" href="boats.js?v=12.1.0">
 <link rel="modulepreload" href="../isles-geo.js">
 <link rel="modulepreload" href="../isles-data.js">
 <link rel="modulepreload" href="vehicle-audio.js?v=10.28.0">
@@ -324,7 +325,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <img id="startArt" src="menu-picture.webp?v=11.1.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="hm" id="launchHome">
-    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.0.0</span></p></div>
+    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.1.0</span></p></div>
     <div class="hm-tools"><button id="offlineBtn">Download for offline</button><button id="wallHome">Menu picture</button><button id="homeSettings">Settings</button></div>
     <div class="hm-main">
       <button id="resumeHome" hidden>Continue flying</button>
@@ -542,7 +543,8 @@ import { createCabinWalk } from './cabin-walk.js?v=10.25.0';
 import { createKanduRenderer } from './kandu-weather-preview-render.js?v=11.1.0';
 import { initMissions } from './kandu-missions.js?v=10.30.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=12.0.0';
-import { initOnline } from './online-ui.js?v=12.0.0';
+import { initOnline } from './online-ui.js?v=12.1.0';
+import { createRides } from './online-rides.js?v=12.1.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
 import { flightNear, groundIndex, airportMask } from './scenery-v51.js?v=10.29.0';
@@ -562,7 +564,7 @@ import { contactLoads, airframeProbes, prepareAirframe, breakAway, restoreRigidP
 import { STEP_HZ, PHYS, profile, stepFlight, stepBack, filterControls, frameEase, speedState } from './handling.js?v=11.1.0';
 import { wavePose, windAt, buildILS, ilsDev } from './flight.js';
 import { planLanding, follow, guide } from './autoland.js';
-import { createBoats } from './boats.js';
+import { createBoats } from './boats.js?v=12.1.0';
 import { VehicleAudio } from './vehicle-audio.js?v=10.28.0';
 import { KINDS as CALLS, pick as pickCall, place as placeCall, footprint, overPlane, touch as touching } from './call-crew.js?v=10.24.0';
 import { stairTruck, createStairs, STAIR_SPOTS, PER_AIRPORT, MIN_RUNWAY } from './stair-truck.js?v=10.24.0';
@@ -681,7 +683,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v12.0.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v12.1.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -2377,7 +2379,7 @@ function canCall() {
 }
 function callVehicle(key) {
   const [, name, re] = CALLS.find(k => k[0] === key), me = callFrom(), walk = view.mode === 'walk', y0 = under(me.x, me.z, walk ? me.y + .3 : me.y - ac.gearH + .5).y;
-  const c = pickCall(cars, re, me, c => c.stays || c.dock || c.apt && c.g.position.distanceTo(me) > 1500 || c === car && view.mode === 'drive' || c.tow || c.carried || FUEL.pump?.c === c); if (!c) return toast('No ' + name.toLowerCase() + ' is free now', 1800);
+  const c = pickCall(cars, re, me, c => c.lent || c.stays || c.dock || c.apt && c.g.position.distanceTo(me) > 1500 || c === car && view.mode === 'drive' || c.tow || c.carried || FUEL.pump?.c === c); if (!c) return toast('No ' + name.toLowerCase() + ' is free now', 1800);
   const yawOf = P => { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(P.root.quaternion); return Math.atan2(f.x, f.z); }, all = Object.values(planes).filter(P => P.root.visible).concat((TRAFFIC?.planes || []).map(a => a.c).filter(P => P?.root?.visible && P.spec)).filter(P => P.root.position.distanceTo(me) < 130).map(P => [P.root.position.x, P.root.position.z, yawOf(P), P.noseZ || P.spec.span * .5, P.spec.span]);
   if (key === 'stairs') { const P = walk ? nearPlanes(me, 25).filter(P => Object.keys(P.doorInfo).some(n => STAIRS.berth(P, n))).sort((a, b) => a.root.position.distanceTo(me) - b.root.position.distanceTo(me))[0] : ac;
     if (P && STAIRS.at(P) && !TERMINAL?.bridgeFor(P)) { const o = STAIRS.send(P, STAIRS.at(P).dock.name === 'Door_1L' ? 'Door_2L' : 'Door_1L'); if (o) { o.dock.done = () => {}; return toast('Another stair truck is coming to the other door', 2400); } }
@@ -2405,7 +2407,7 @@ const WORK = { tug: /pushback/, fuel: /fuel/, loader: /loader/, catering: /cater
 async function startDrive(where) {   // 'drive', 'drive:male', 'drive:hulhumale', 'drive:tug', 'drive:fuel', 'drive:loader' or 'apt:XXXX:car'
   const F = where.startsWith('apt:') ? APTS.find(a => a.icao === where.split(':')[1]) : null, town = where.split(':')[1];
   view.mode = 'walk'; parkAll(); beginFlying(planes[chosen]); spawn(F ? `apt:${F.icao}:apron` : 'gate'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); ac.root.updateMatrixWorld(true); engineOff(); st.thr = 0;
-  const job = !F && WORK[town]; carsTo(F); const c = job && (cars.find(c => job.test(c.label) && !c.ai) || cars.find(c => job.test(c.label))) || cars.find(c => c.crew && !c.ai) || cars.find(c => /pickup/.test(c.label)) || cars[0]; c.home ??= { p: c.g.position.clone(), yaw: c.yaw }; c.auto = true;
+  const job = !F && WORK[town]; carsTo(F); const c = job && (cars.find(c => job.test(c.label) && !c.ai) || cars.find(c => job.test(c.label))) || cars.find(c => c.crew && !c.ai) || cars.find(c => /pickup/.test(c.label)) || cars[0]; DRIVEN.back(c); c.home ??= { p: c.g.position.clone(), yaw: c.yaw }; c.auto = true;
   if (job) { c.ai = null; GROUND.crew.release(c); if (town === 'tug' && !ac.spec.fixedFloat) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ac.root.quaternion); c.g.position.copy(ac.root.position).addScaledVector(f, ac.noseZ + 6); c.yaw = Math.atan2(-f.x, -f.z); const g = under(c.g.position.x, c.g.position.z, ac.root.position.y - ac.gearH + .5); if (!g.water) c.g.position.y = g.y; } }
   else if (!F) { const s = town ? kandu.world?.street(town) : null; if (s) { c.g.position.set(s.x, .3, s.z); c.yaw = s.yaw; } }
   c.g.rotation.set(0, c.yaw, 0, 'YXZ'); car = c; car.camAt = null; view.mode = 'drive'; view.yaw = 0; view.pitch = .1; seated = null; showControls('drive'); hideSheets();
@@ -3090,10 +3092,15 @@ const openMissions = async () => { if (!MISSIONS) { toast('Still loading the wor
 function hereOnline() {
   if (!started || !$('start').hidden) { const k = lastSpawn?.startsWith?.('apt:') && AIRPORTS().find(a => a.icao === lastSpawn.split(':')[1]); return { k: 'menu', p: '', X: k ? k.X : 0, Y: k ? k.Y : 0, A: 0, h: 0, s: 0 }; }
   const fly = flying() && ac, k = fly ? 'plane' : view.mode === 'kite' ? 'kite' : view.mode === 'drive' ? (car.boat ? 'boat' : 'car') : 'walk', p = fly ? ac.root.position : k === 'kite' ? KITE.pos : view.mode === 'drive' ? car.g.position : view.mode === 'seat' && seated ? seated.P.root.position : walker.pos;
-  if (fly) fwd.set(0, 0, 1).applyQuaternion(ac.root.quaternion); else camera.getWorldDirection(fwd);
-  return { k, p: fly ? ac.modelId : '', X: Math.round(p.x * 10) / 10, Y: Math.round(-p.z * 10) / 10, A: Math.round(p.y * 10) / 10, h: Math.round(Math.atan2(fwd.x, -fwd.z) / D2R), s: fly ? Math.round(st.vel.length()) : 0 };
+  if (fly) fwd.set(0, 0, 1).applyQuaternion(ac.root.quaternion); else if (view.mode === 'drive') fwd.set(0, 0, 1).applyQuaternion(car.g.quaternion); else camera.getWorldDirection(fwd);
+  return { k, p: fly ? ac.modelId : '', ...k === 'car' ? { p: car.label, i: DRIVEN.which(car), l: Math.round((car.lift?.h || 0) * 100) / 100 } : k === 'boat' ? { p: car.kind, i: car.hull, j: car.trim, z: car.model.scale.x, ...car.home?.tile !== undefined ? { t: String(car.home.tile), a: car.home.x, b: car.home.z } : {} } : {}, X: Math.round(p.x * 10) / 10, Y: Math.round(-p.z * 10) / 10, A: Math.round(p.y * 10) / 10, h: Math.round(Math.atan2(fwd.x, -fwd.z) / D2R), s: fly ? Math.round(st.vel.length()) : view.mode === 'drive' ? Math.round(Math.abs(car.speed)) : 0 };
 }
-function planeOnline() {
+// the cars and boats of the others: copies of the ones that are here
+const DRIVEN = createRides({ THREE, scene, cars, boats: () => boats(), touch: TOUCH, busy: c => c === car && view.mode === 'drive' || c.tow || c.dock || c.carried || FUEL.pump?.c === c, decks: (l, dt) => GROUND.crew.decks(l, dt),
+  fit: (c, e) => { if (e?.stair) { c.proxy = new THREE.Object3D(); vehProxies.push(c.proxy); STAIRS.fit(c); DRIVEN.unfit(c); } else GROUND.crew.fit(c, e || {}); }, unfit: c => { for (let i = vehProxies.length - 1; i >= 0; i--) if (vehProxies[i].userData.car === c) vehProxies.splice(i, 1); } });
+window.__RIDES = DRIVEN;
+function planeOnline() {   // or what one drives
+  if (started && $('start').hidden && view.mode === 'drive' && car) { const p = car.g.position, q = car.g.quaternion, v = $('menu').hidden ? car.speed : 0; return { x: p.x, y: p.y, z: p.z, q: [q.x, q.y, q.z, q.w], v: [Math.sin(car.yaw) * v, 0, Math.cos(car.yaw) * v], n: (Math.max(-1, Math.min(1, car.steer || 0)) + 1) / 2, gear: false, ground: !car.boat, water: !!car.boat, crashed: false }; }
   if (!started || !$('start').hidden || !flying() || !ac) return null; const p = ac.root.position, q = ac.root.quaternion, still = st.crashed || !$('menu').hidden;
   return { x: p.x, y: p.y, z: p.z, q: [q.x, q.y, q.z, q.w], v: still ? [0, 0, 0] : [st.vel.x, st.vel.y, st.vel.z], n: st.engOff || st.crashed ? 0 : Math.min(1.5, .25 + .75 * (st.eng?.n ?? st.thr)), gear: st.gear, ground: st.ground && !st.surfWater, water: !!st.surfWater, crashed: st.crashed };
 }
@@ -3106,8 +3113,8 @@ async function visitOnline(P) {   // in one's own plane, or the one chosen in th
   const q = ONLINE.people.find(q => q.id === P.id); if (!q || !VISIT.air || ac !== mine || !flying() || st.crashed || q.kind !== 'plane' || q.alt < 60) return; const away = Math.hypot(q.X - st.pos.x, q.Y + st.pos.z); if (away > 450 && away < 15000) { at(q); spawn('near'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); }
 }
 function placeOnline(X, Y) { const n = AIRPORTS().map(a => ({ name: a.name, km: Math.hypot(a.X - X, a.Y - Y) / 1000 })).sort((a, b) => a.km - b.km)[0]; return n.km < 2.5 ? 'at ' + n.name : (n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)) + ' km from ' + n.name; }
-allReady_.then(() => { ONLINE = initOnline({ THREE, camera, store, toast, FLEET: FLEET_MODELS, models: Object.keys(FLEET_MODELS), here: hereOnline, plane: planeOnline, near: placeOnline, visit: visitOnline, playing: () => started && $('start').hidden && $('menu').hidden,
-  draw: l => { TRAFFIC?.setGuests(l.filter(p => p.body), TOUCH ? Math.max(1, Math.min(4, tabletLimits(AR.scale).planes)) : 4); updateTrafficBudget(); },
+allReady_.then(() => { ONLINE = initOnline({ THREE, camera, store, toast, FLEET: FLEET_MODELS, models: Object.keys(FLEET_MODELS), here: hereOnline, plane: planeOnline, near: placeOnline, ride: (k, n) => DRIVEN.name(k, n), visit: visitOnline, playing: () => started && $('start').hidden && $('menu').hidden,
+  draw: (l, dt) => { DRIVEN.draw(l.filter(p => p.body && p.ride), TOUCH ? 4 : 8, dt, camera.position); TRAFFIC?.setGuests(l.filter(p => p.body && p.kind === 'plane'), TOUCH ? Math.max(1, Math.min(4, tabletLimits(AR.scale).planes)) : 4); updateTrafficBudget(); },
   resume: () => { if (!started || !$('start').hidden) { $('start').hidden = false; showLaunchPage(false); } $('menu').hidden = true; } }); window.__ONLINE = ONLINE; });
 $('onlineTile').onclick = $('onlineBtn').onclick = async () => { if (!ONLINE) { toast('Still loading the world…', 1500); await allReady; await new Promise(r => setTimeout(r)); } ONLINE.open(); };
 $('missionsBtn').onclick = openMissions; $('missionsBtn2').onclick = openMissions;

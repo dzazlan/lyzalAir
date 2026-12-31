@@ -13,7 +13,9 @@ export const deflect=(d,dead,full)=>Math.abs(d)<=dead?0:Math.sign(d)*Math.min(1,
 export const doorWords=n=>{const s=n.replace(/^Door_/,'').replace(/_/g,' ');let m;if(m=/^(\d)([LR])$/.exec(s))return 'Door '+m[1]+(m[2]==='L'?' left':' right');
  return s.replace(/\bPax L\b|\bPassenger L\b|\bMain L\b|^Main$/,'Main door').replace(/\bCrew ([LR])\b/,'Crew $1').replace(/\bPara\b/,'Jump door').replace(/\bCargo (Fwd|Aft|Bulk|Upper|L)\b/,(_,k)=>'Cargo '+({Fwd:'front',Aft:'back',Bulk:'rear',Upper:'top',L:''}[k])).replace(/^Baggage L$/,'Bag door').replace(/\bService\b/,'Service').replace(/\bL\b/,'left').replace(/\bR\b/,'right').replace(/^./,c=>c.toUpperCase()).trim();};
 export function createGlass(G){
- const {T,$,st,ENG,store,toast,input,camera}=G,body=document.body;body.classList.add('glass');
+ const {T,$,st,ENG,store,toast,input,camera}=G,body=document.body;
+ // two sets of buttons for the same work: the classic ones of index.html, or the round ones on the glass (glass.css)
+ let skin=store.get('buttons','classic');body.classList.toggle('glass',skin==='glass');
  let mode=store.get('uiMode','pilot'),steer=store.get('steerBy','stick'),noStick=store.get('hideStick',false),left=store.get('stickLeft',true),open=false;
  // ---------- flying: new parts
  const park=el('button','gPark','PARK');$('btns').append(park);
@@ -29,8 +31,8 @@ export function createGlass(G){
  hide.onclick=()=>{noStick=!noStick;store.set('hideStick',noStick);look();};
  const flip=v=>{open=v??!open;drawer.hidden=!open;tab.hidden=open;if(open){key='';tick();}};tab.onclick=()=>flip(true);drawer.querySelector('.hd').onclick=()=>flip(false);
  // ---------- panels that only tell something slide away like drawers, one by one; the tab stays at the edge
- const folded=new Set(store.get('smallPanels',[]));
- for(const [k,at,name] of [['hud',$('hud'),'Speed'],['map',wrap,'Map'],['pic',pic,'Engines'],['ap',$('ap'),'Autopilot']]){const b=el('button','','<i></i>'+(k==='hud'||k==='ap'?'<b>'+name+'</b>':''));b.className='gFold '+k;const say=()=>{const f=folded.has(k);body.classList.toggle('min-'+k,f);b.setAttribute('aria-label',(f?'Slide out: ':'Slide away: ')+name);b.setAttribute('aria-expanded',!f);};b.onclick=e=>{e.stopPropagation();folded.has(k)?folded.delete(k):folded.add(k);store.set('smallPanels',[...folded]);say();};at.append(b);say();}
+ const folded=new Set(store.get('smallPanels',[])),says=[];
+ for(const [k,at,name] of [['hud',$('hud'),'Speed'],['map',wrap,'Map'],['pic',pic,'Engines'],['ap',$('ap'),'Autopilot']]){const b=el('button','','<i></i>'+(k==='hud'||k==='ap'?'<b>'+name+'</b>':''));b.className='gFold '+k;const say=()=>{const f=folded.has(k);body.classList.toggle('min-'+k,f&&skin==='glass');b.setAttribute('aria-label',(f?'Slide out: ':'Slide away: ')+name);b.setAttribute('aria-expanded',!f);};says.push(say);b.onclick=e=>{e.stopPropagation();folded.has(k)?folded.delete(k):folded.add(k);store.set('smallPanels',[...folded]);say();};at.append(b);say();}
  let forP=null,key='',es=[];
  function plane(P){   // another plane: its own picture and levers
   forP=P;es=ENG.list(P);key='';const jet=!!P.spec.jet;pic.classList.toggle('jet',jet);const box=pic.querySelector('.es'),wide=Math.max(...es.map(e=>Math.abs(e.at.x)),1);
@@ -74,8 +76,8 @@ export function createGlass(G){
  }
  /** which controls are there: called when the way of playing or a setting changes */
  function look(){
-  const m=body.dataset.playMode,fly=m==='fly';wrap.hidden=!fly;body.classList.toggle('easy',mode==='easy');body.classList.toggle('split',fly&&G.split()&&mode!=='easy'&&!G.plane()?.spec.tilt);
-  body.classList.toggle('no-stick',noStick);body.classList.toggle('stick-left',left);hide.textContent=noStick?'Show stick':'Hide';body.classList.toggle('tilting',fly&&steer!=='stick');if(!fly&&open)flip(false);if(m!=='walk')card(null);dots.hidden=m!=='walk';if(fly)tick();
+  const m=body.dataset.playMode,fly=m==='fly',on=skin==='glass';wrap.hidden=!fly||!on;body.classList.toggle('easy',on&&mode==='easy');body.classList.toggle('split',on&&fly&&G.split()&&mode!=='easy'&&!G.plane()?.spec.tilt);
+  body.classList.toggle('no-stick',on&&noStick);body.classList.toggle('stick-left',on&&left);hide.textContent=noStick?'Show stick':'Hide';body.classList.toggle('tilting',fly&&steer!=='stick');if(!fly&&open)flip(false);if(m!=='walk')card(null);dots.hidden=m!=='walk'||!on;if(fly)tick();
  }
  // ---------- steering by tilting the tablet
  const tilt={x:0,y:0,on:false};let level=null,asked=false,felt=0;const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
@@ -115,7 +117,7 @@ export function createGlass(G){
  dots.addEventListener('click',e=>{const s=e.target.spot;if(s){held=performance.now()+5000;card(s);}});
  /** every picture on foot */
  function walk(p,inside,now=performance.now()){
-  if(inside){if(spots.length||cur){spots=[];card(null);pool.forEach(d=>d.hidden=true);}aim.hidden=true;return;}
+  if(inside||skin!=='glass'){if(spots.length||cur){spots=[];card(null);pool.forEach(d=>d.hidden=true);}aim.hidden=true;return;}
   camera.getWorldDirection(dir);
   if(now-scan>200){scan=now;spots=[];for(const P of G.near(p,16)){if(P.wrecked||P===G.flown())continue;v.copy(p);P.root.worldToLocal(v);for(const s of find(P)){if(Math.abs(v.x)>1.6&&Math.abs(s.at.x)>1.2&&v.x*s.at.x<0)continue;const d=w.copy(s.at).applyMatrix4(P.root.matrixWorld).distanceTo(camera.position);if(d<s.far)spots.push({s,d});}}spots.sort((a,b)=>a.d-b.d);}
   let best=null,ba=.1,n=0;
@@ -124,5 +126,5 @@ export function createGlass(G){
   for(;n<pool.length;n++)pool[n].hidden=true;aim.hidden=!spots.length;
   if(now<held&&cur&&spots.some(o=>o.s===cur))card(cur);else card(best);
  }
- return {tick,look,walk,tilt,get mode(){return mode;},setMode(k){mode=k;store.set('uiMode',k);key='';look();G.settings?.();},get left(){return left;},setLeft(v){left=v;store.set('stickLeft',v);look();G.settings?.();},get steer(){return steer;},setSteer,recentre(){level=null;toast('This is level now',1200);},pic,find,get card(){return cur;}};
+ return {tick,look,walk,tilt,get skin(){return skin;},setSkin(k){skin=k;store.set('buttons',k);body.classList.toggle('glass',k==='glass');says.forEach(f=>f());look();G.settings?.();},get mode(){return mode;},setMode(k){mode=k;store.set('uiMode',k);key='';look();G.settings?.();},get left(){return left;},setLeft(v){left=v;store.set('stickLeft',v);look();G.settings?.();},get steer(){return steer;},setSteer,recentre(){level=null;toast('This is level now',1200);},pic,find,get card(){return cur;}};
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v11.3.0</title>
+<title>Lyzal Air Flight Sim · v11.4.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -79,7 +79,7 @@
 <link rel="modulepreload" href="ground-crew.js?v=10.24.0">
 <link rel="modulepreload" href="tilt.js?v=10.8.0">
 <link rel="modulepreload" href="engines.js?v=10.30.0">
-<link rel="modulepreload" href="glass-ui.js?v=10.30.0">
+<link rel="modulepreload" href="glass-ui.js?v=11.4.0">
 <link rel="modulepreload" href="winch.js?v=10.8.0">
 <link rel="modulepreload" href="flight-sounds.js?v=10.9.0">
 <link rel="modulepreload" href="fuel.js?v=10.4.0">
@@ -322,7 +322,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <img id="startArt" src="menu-picture.webp?v=11.1.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="hm" id="launchHome">
-    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v11.3.0</span></p></div>
+    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v11.4.0</span></p></div>
     <div class="hm-tools"><button id="offlineBtn">Download for offline</button><button id="wallHome">Menu picture</button><button id="homeSettings">Settings</button></div>
     <div class="hm-main">
       <button id="resumeHome" hidden>Continue flying</button>
@@ -406,8 +406,10 @@ document.addEventListener('DOMContentLoaded',function(){
     </section>
     <section class="pm-sec" data-page="controls" hidden>
       <h2>Buttons</h2>
-      <div class="chips" id="uiChips"><button data-ui="easy">Easy</button><button data-ui="pilot">Pilot</button></div>
-      <p>Easy shows only what you need to fly. Pilot shows everything.</p>
+      <div class="chips" id="skinChips"><button data-skin="classic">Classic</button><button data-skin="glass">Round</button></div>
+      <p>Classic is the panel of buttons with names. Round is the set of round buttons.</p>
+      <div id="glassOnly"><div class="chips" id="uiChips"><button data-ui="easy">Easy</button><button data-ui="pilot">Pilot</button></div>
+      <p>Easy shows only what you need to fly. Pilot shows everything.</p></div>
       <h2>Steer with</h2>
       <div class="chips" id="steerChips"><button data-steer="stick">Stick</button><button data-steer="turn">Tilt to turn, stick to climb</button><button data-steer="tilt">Tilt for everything</button><button id="tiltZero">This is level</button></div>
       <div class="sws"><button id="optLeft" aria-pressed="true"><span><b>Stick on the left</b><small>Power, rudder and brakes on the right. Off: the other way round</small></span></button><button id="optSplit" aria-pressed="false"><span><b>A power lever for each engine</b><small>Pilot buttons only</small></span></button></div>
@@ -511,7 +513,7 @@ body:has(#hangar) #mute{visibility:hidden}
 body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #warn,body.replaying #menuBtn,body.replaying #mapBtn,body.replaying #act{visibility:hidden}
 </style>
 <link rel="stylesheet" href="menus.css?v=10.30.0">
-<link rel="stylesheet" href="glass.css?v=11.1.2">
+<link rel="stylesheet" href="glass.css?v=11.4.0">
 <link rel="stylesheet" href="menus-glass.css?v=11.1.1">
 <div id="replayPanel" hidden><div id="replayControls"><div class="row"><strong class="ttl">Flight replay</strong><span id="replayTime">0:00</span><button id="replayExit">Back to the game</button></div>
 <input type="range" id="replaySeek" min="0" max="1" step=".05" value="0" aria-label="Replay timeline">
@@ -562,7 +564,7 @@ import { stairTruck, createStairs, STAIR_SPOTS, PER_AIRPORT, MIN_RUNWAY } from '
 import { createGroundCrew, SPOTS, ROUNDS } from './ground-crew.js?v=10.24.0';
 import { stepTilt, toSpot, haul } from './tilt.js?v=10.8.0';
 import { createEngines } from './engines.js?v=10.30.0';
-import { createGlass } from './glass-ui.js?v=10.30.0';
+import { createGlass } from './glass-ui.js?v=11.4.0';
 import { createWinch } from './winch.js?v=10.8.0';
 import { createFlightSounds } from './flight-sounds.js?v=10.9.0';
 import { createFuel } from './fuel.js?v=10.4.0';
@@ -590,7 +592,7 @@ const $ = id => document.getElementById(id);
 // Use the original save namespace. Import only missing persistent choices;
  // do not overwrite the player's fleet/settings or copy preview crash flags.
 try {
-  for (const key of ['daylightPct','ownedFleet','fleetSerial','plane','spawn','apt','gfx','traffic','aiPlanes','aiBoats','controlFeel','floatingStick','uiMode','stickLeft','home','steerBy','hideStick','smallPanels','splitLevers','landingGuide','fuelNever','cockpitSounds','fuelLevels','assist','invert','lookInvert','livery','muted','sounds','autobrake','shadows','softShadows','tod','clouds','windKt','weatherMode','fleetPosition101']) {
+  for (const key of ['daylightPct','ownedFleet','fleetSerial','plane','spawn','apt','gfx','traffic','aiPlanes','aiBoats','controlFeel','floatingStick','uiMode','buttons','stickLeft','home','steerBy','hideStick','smallPanels','splitLevers','landingGuide','fuelNever','cockpitSounds','fuelLevels','assist','invert','lookInvert','livery','muted','sounds','autobrake','shadows','softShadows','tod','clouds','windKt','weatherMode','fleetPosition101']) {
     const dst='lzsim_'+key,src=localStorage.getItem('lzweatherpreview_'+key)??localStorage.getItem('lzcolourpreview_'+key);
     if(localStorage.getItem(dst)===null&&src!==null){try{JSON.parse(src);localStorage.setItem(dst,src);}catch{}}
   }
@@ -674,7 +676,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v11.3.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v11.4.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -1636,7 +1638,7 @@ function updateLandingHelp(){
   const found=runwayAhead(ILS,st.pos.x,-st.pos.z,Math.atan2(st.vel.x,-st.vel.z),ilsDev);
   if(!found||(st.vs>2.5&&found.d.along<1500)){LANDING.hide();if(!found)lastRunway=null;return;}   // climbing away
   const {ils,d,turn}=found;lastRunway=ils;
-  LANDING.place(GLASS.pic,$('mute'),$('bAP'),$('hud'));
+  if(GLASS.skin==='glass')LANDING.place(GLASS.pic,$('mute'),$('bAP'),$('hud'));else LANDING.place($('miniMap'),$('mute'),$('right'),$('hud'));
   LANDING.show(ils.name.replace(' runway','')+' · '+(Math.max(0,d.along)/1000).toFixed(1)+' km',landingAdvice({along:d.along,cross:d.cross,turn,above:st.pos.y-ac.gearH-ils.aimY3-d.gsAlt,agl:st.agl,kt:(st.ias??st.vel.length())*KT,vref:ac.spec.vs0*1.3,gear:st.gear||!!ac.spec.fixedGear,flaps:st.flaps,sink:-st.vel.y}));
 }
 async function retryLanding(L){
@@ -3187,6 +3189,7 @@ function renderMenu() {
     document.querySelectorAll('#lightChips button').forEach(b => b.setAttribute('aria-pressed', !!e.lights[b.dataset.light])); }
   document.querySelectorAll('#optAB button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ab === (st.autobrake || 0)));
   document.querySelectorAll('#feelChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.feel === controlFeel));
+  document.querySelectorAll('#skinChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.skin === GLASS.skin)); $('glassOnly').hidden = $('optLeft').hidden = $('optSplit').hidden = GLASS.skin !== 'glass';
   document.querySelectorAll('#uiChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ui === GLASS.mode)); document.querySelectorAll('#steerChips [data-steer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.steer === GLASS.steer)); $('tiltZero').hidden = GLASS.steer === 'stick'; $('optLeft').setAttribute('aria-pressed', GLASS.left); $('optSplit').setAttribute('aria-pressed', splitLevers);
   $('optFloating').setAttribute('aria-pressed',floatingStick);$('optLanding').setAttribute('aria-pressed',landingGuide);$('optFuel').setAttribute('aria-pressed',FUEL.never);$('optWarn').setAttribute('aria-pressed',AIRSOUND.warnings);$('optLook').setAttribute('aria-pressed', lookInvert); $('optLivery').setAttribute('aria-pressed', liveryOn); $('optAssist').setAttribute('aria-pressed', assist); $('optInvert').setAttribute('aria-pressed', invert); $('optShadows').querySelector('b').textContent=TOUCH?'Soft aircraft shadows':'Shadows'; $('optShadows').setAttribute('aria-pressed', TOUCH?store.get('softShadows',true):renderer.shadowMap.enabled);
 }
@@ -3252,6 +3255,7 @@ $('optLanding').onclick=()=>{landingGuide=!landingGuide;store.set('landingGuide'
 $('optFloating').onclick=()=>{floatingStick=!floatingStick;store.set('floatingStick',floatingStick);if(flying()&&started)showControls('fly');renderMenu();};
 $('optWarn').onclick = () => { AIRSOUND.setWarnings(!AIRSOUND.warnings); toast(AIRSOUND.warnings ? 'Cockpit warning sounds on' : 'Cockpit warning sounds off'); renderMenu(); };
 $('optFuel').onclick = () => { FUEL.setNever(!FUEL.never); toast(FUEL.never ? 'The gauge goes down, but the engines never stop' : 'Real fuel: an empty tank stops the engines', 2600); renderMenu(); };
+$('skinChips').onclick = e => { const b = e.target.closest('[data-skin]'); if (b) GLASS.setSkin(b.dataset.skin); };
 $('uiChips').onclick = e => { const b = e.target.closest('[data-ui]'); if (b) GLASS.setMode(b.dataset.ui); };
 $('steerChips').onclick = e => { const b = e.target.closest('[data-steer]'); if (b) GLASS.setSteer(b.dataset.steer); else if (e.target.closest('#tiltZero')) GLASS.recentre(); };
 $('optLeft').onclick = () => GLASS.setLeft(!GLASS.left);

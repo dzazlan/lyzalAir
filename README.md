@@ -279,6 +279,10 @@ Faster start and less memory, same look and features.
 - Pause menu and settings: a short list with the flight in view, settings in six groups (`classic/pause.css`, made by `tools/make-pause-css.py`; `pausePage`, `pauseOpen` in `index.html`).
 - Changing the graphics quality no longer uploads pictures that were already let go of.
 
+## 12.2.0
+
+Voice chat for those who fly online (`classic/voice.js`): off by default, and only between people who typed the same family word. The word is the password of a separate Trystero room, at most 8 people. Nothing is recorded.
+
 ## 12.1.0
 
 Online, the cars, airport vehicles and boats of the others are drawn as well (`classic/online-rides.js`): copies of the ones that are already there, so nothing is loaded. The one that stands here is put aside while somebody drives it. The list says what everybody drives.

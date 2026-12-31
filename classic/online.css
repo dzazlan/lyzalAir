@@ -15,3 +15,10 @@ body:has(:is(#start,#menu,#mapView,#hangar):not([hidden])) :is(#onMarks,#onChip)
 #onlineTile{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='15' cy='15' r='10.500'/%3E%3Cellipse cx='15' cy='15' rx='4.600' ry='10.500'/%3E%3Cpath d='M4.500 15h21M6.500 9.500h17M6.500 20.500h17'/%3E%3C/svg%3E")}
 .hm-tiles:has(#onlineTile){grid-template-columns:repeat(6,1fr)}@media(orientation:portrait){.hm-tiles:has(#onlineTile){grid-template-columns:repeat(3,1fr)}}
 @media(max-height:560px){.on-card{padding:14px 18px}.on-top{margin-bottom:6px}#onList{max-height:36vh}}
+
+/* talking: off until the family word is typed */
+#onVoice{margin-top:12px;padding-top:12px;border-top:1px solid #ffffff2e}#onVoice>div{display:flex;gap:10px}#onVoice p{margin-top:7px;font-size:16px;line-height:1.25}#onWord{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:15px;border:1.5px solid #ffffff66;background:#062131;color:#fff;font:600 19px "Barlow Condensed",system-ui,sans-serif;user-select:text;-webkit-user-select:text}#onWord::placeholder{color:#9db8c6}#onWord:focus-visible{outline:3px solid #7be0ea;outline-offset:2px}
+#onTalk{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff2e;font-size:18px;line-height:1.25}#onTalk span{flex:1;min-width:0;overflow-wrap:anywhere}#onTalk button{flex:none;padding:0 12px;font-size:16px}
+#onMic{position:fixed;z-index:8;left:calc(max(10px,env(safe-area-inset-left)) + 100px);top:calc(max(8px,env(safe-area-inset-top)) + 60px);min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff59;background:#0b2a3dc7;color:#fff;font:700 16px "Barlow Condensed",system-ui,sans-serif}#onMic[hidden]{display:none}#onMic.live{background:#0f7a4d;border-color:#8ff0c2}
+body:has(:is(#start,#menu,#mapView,#hangar):not([hidden])) #onMic{visibility:hidden}
+@media(max-height:560px){#onRoom{overflow:auto}}

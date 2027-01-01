@@ -71,5 +71,5 @@ async function start(hot){
     acc+=dt;if(++fr===50){const a=acc/50;if(a>(SET.fps===30?.05:.034)&&scale>.6){scale-=.1;less=1}fr=acc=0}};
   addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});self.claude?.hot?.snapshot?.(()=>({save:G.S}));
   window.__v={mini,offer,G,V,C,cam,ui,put,S,W,menu,setUI,enter,leave,snd,setOpt,SET};sync();W.render({scene:S,camera:wcam,dt:.02,hour:tod.h,focus:new THREE.Vector3(),span:60});await W.fill(p=>prog(76+23*p));prog(100);clearInterval(turn);menu.show(true);document.body.classList.remove('loading');requestAnimationFrame(t=>{last=t;frame(t);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700)})}
-const fail=e=>{console.error(e);clearInterval(turn);$('msg').textContent='The game could not be loaded. Check the connection and reload the page.'};
+const fail=e=>{console.error(e);clearInterval(turn);let gl;try{gl=document.createElement('canvas').getContext('webgl2')}catch{}$('msg').textContent=gl?'The game could not be loaded. Check the connection and reload the page.':'This browser has no 3D graphics (WebGL 2), which the game needs. Close other tabs and reload, or try another browser.'};
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>start(d).catch(fail));else start(self.claude?.hot?.data).catch(fail);

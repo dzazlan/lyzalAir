@@ -1,6 +1,6 @@
 // What is on the glass while playing: flight list, drawer, buttons, panels, messages.
-import {AIRCRAFT as AC,CATS,TASKS,EQUIP,STAND,STAFF,AIRPORTS,PLACES,RULES} from './data.js?v=4';
-import {icon} from './icons.js?v=4';import {BADGES,fin,airlines,types} from './extras.js?v=4';import {t,isDv,NAME_DV} from './i18n.js?v=4';import {SET,put,U} from './settings.js?v=4';import {AIRLINE} from './airlines.js?v=4';
+import {AIRCRAFT as AC,CATS,TASKS,EQUIP,STAND,STAFF,AIRPORTS,PLACES,RULES} from './data.js?v=5';
+import {icon} from './icons.js?v=5';import {BADGES,fin,airlines,types} from './extras.js?v=5';import {t,isDv,NAME_DV} from './i18n.js?v=5';import {SET,put,U} from './settings.js?v=5';import {AIRLINE} from './airlines.js?v=5';
 const $=i=>document.getElementById(i),fmt=n=>Math.round(n).toLocaleString('en-US');
 const TICON={board:'board',moor:'board',boat:'boat',bags:'bags',fuel:'fuel',cater:'cater',clean:'clean',cargo:'cargo',vip:'vip',water:'water',toilet:'toilet',lift:'lift',tech:'tech',wash:'wash'};
 // which of the four groups a flight is in

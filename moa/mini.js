@@ -1,5 +1,5 @@
 // Three small games in the real scene: land the aircraft, park it, wash it. Each can be skipped; nobody can crash.
-import * as THREE from 'three';import {icon} from './icons.js?v=4';import {t} from './i18n.js?v=4';import {AIRCRAFT as AC} from './data.js?v=4';import {SET,U} from './settings.js?v=4';import {U as K3} from './kit.js?v=4';import {AIRLINE} from './airlines.js?v=4';import {gearZ,wingTip} from './planes.js?v=4';import {marshaller,paintStand,puffs,lampSprite} from './marshal.js?v=4';
+import * as THREE from 'three';import {icon} from './icons.js?v=5';import {t} from './i18n.js?v=5';import {AIRCRAFT as AC} from './data.js?v=5';import {SET,U} from './settings.js?v=5';import {U as K3} from './kit.js?v=5';import {AIRLINE} from './airlines.js?v=5';import {gearZ,wingTip} from './planes.js?v=5';import {marshaller,paintStand,puffs,lampSprite} from './marshal.js?v=5';
 const $=i=>document.getElementById(i),{min,max,abs,hypot,exp,PI,sin,cos}=Math,cl=(v,a,b)=>max(a,min(b,v));
 // marshaller's view for each size of aircraft: how far behind him, how high, how steep
 const CAM_P={R:[6.9,4.3,.20],V:[6.9,4.3,.20],N:[7.6,4.9,.20],W:[7.9,5.2,.205]},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;

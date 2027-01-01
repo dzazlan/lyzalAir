@@ -1,5 +1,5 @@
 // The game without any graphics: money, contracts, clearances, handling and where every aircraft is. Runs in the browser and in the test robot.
-import {AIRCRAFT as AC,CATS,TASKS,JOBS,EQUIP,STAND,STAFF,AIRPORTS,PLACES,RULES,nm} from './data.js?v=4';import {AIRLINE,INTL,DOM,SEA,VIP,NUMS} from './airlines.js?v=4';
+import {AIRCRAFT as AC,CATS,TASKS,JOBS,EQUIP,STAND,STAFF,AIRPORTS,PLACES,RULES,nm} from './data.js?v=5';import {AIRLINE,INTL,DOM,SEA,VIP,NUMS} from './airlines.js?v=5';
 const {sin,cos,PI,hypot,max,min,abs,atan2,sqrt,round,floor}=Math;
 export class Path{constructor(P,r){const o=[],n=P.length;for(let i=0;i<n;i++){if(!i||i===n-1){o.push(P[i]);continue}const a=P[i-1],b=P[i],c=P[i+1],u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],lu=hypot(...u)||1,lv=hypot(...v)||1,d=min(Array.isArray(r)?r[i]:r,lu*.49,lv*.49);const p=[b[0]+u[0]/lu*d,b[1]+u[1]/lu*d],q=[b[0]+v[0]/lv*d,b[1]+v[1]/lv*d];for(let k=0;k<=12;k++){const t=k/12,e=1-t;o.push([e*e*p[0]+2*e*t*b[0]+t*t*q[0],e*e*p[1]+2*e*t*b[1]+t*t*q[1]])}}
     this.p=[o[0]];this.s=[0];for(let i=1;i<o.length;i++){const a=this.p[this.p.length-1],l=hypot(o[i][0]-a[0],o[i][1]-a[1]);if(l>.01){this.p.push(o[i]);this.s.push(this.s[this.s.length-1]+l)}}this.L=this.s[this.s.length-1]}

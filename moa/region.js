@@ -1,7 +1,7 @@
 // The island airports: real outline where there is one, runway and stands from regions.json, buildings made here.
 import * as THREE from 'three';
-import {Kit,pairs,area,hex,U,patch,bldMat} from './kit.js?v=4';
-import {ground,paint,sign,lamps,rand,W} from './world.js?v=4';
+import {Kit,pairs,area,hex,U,patch,bldMat} from './kit.js?v=5';
+import {ground,paint,sign,lamps,rand,W} from './world.js?v=5';
 const {sin,cos,PI,hypot,max,min,floor,abs,round}=Math;
 export const inside=(R,x,z)=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++)if((R[i][1]>z)!==(R[j][1]>z)&&x<(R[j][0]-R[i][0])*(z-R[i][1])/(R[j][1]-R[i][1])+R[i][0])c=!c;return c};
 // flat painted shapes on the ground

@@ -1,10 +1,10 @@
 // Aircraft, their paint, and the vehicles of the apron.
 import * as THREE from 'three';
-import {Kit,patch,hex,bldMat} from './kit.js?v=4';
-import {W} from './world.js?v=4';
+import {Kit,patch,hex,bldMat} from './kit.js?v=5';
+import {W} from './world.js?v=5';
 export const NAMES={'A350-1000':'Airbus A350-1000','A330-200':'Airbus A330-200','A320':'Airbus A320','B737-10':'Boeing 737-10','ATR72-600':'ATR 72-600','Dash8-300':'Dash 8-300','TwinOtter':'DHC-6 Twin Otter'};
 const RAD={'A350-1000':3.05,'A330-200':2.82,'A320':2.07,'B737-10':1.95,'ATR72-600':1.43,'ATR42-600':1.43,'Dash8-200':1.35,'A321':2.07,'Legacy650':1.12,'B787-9':2.79,'Dash8-300':1.35,'TwinOtter':1};
-import {AIRLINE as LIV} from './airlines.js?v=4';
+import {AIRLINE as LIV} from './airlines.js?v=5';
 export const airline=l=>LIV[l];
 function sheet(L,type,h){const[zmin,zmax,ymin,ymax]=h.liv,H=ymax-ymin,len=zmax-zmin,R=RAD[type],c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),Y=y=>(ymax-y)/H*256,X=m=>m/len*1024; // X: metres from the nose
   for(const s of[0,1]){g.save();g.beginPath();g.rect(0,s*256,1024,256);g.clip();g.fillStyle=L.base;g.fillRect(0,s*256,1024,256);g.translate(0,s*256);

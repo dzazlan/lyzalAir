@@ -1,6 +1,6 @@
 // The ground, the sea and every building, from layout.json (real map outlines) plus hand-made shapes for the landmarks.
 import * as THREE from 'three';
-import {Kit,patch,pairs,area,hex,U,bldMat} from './kit.js?v=4';
+import {Kit,patch,pairs,area,hex,U,bldMat} from './kit.js?v=5';
 const {sin,cos,PI,hypot,max,min,floor,abs,round,atan2}=Math;
 export const RX=212,THN=-1862,THS=734,ENDN=-2302,ENDS=1098,T1Z=[551,636,724,807,890,974];
 export const W={white:hex('#eceae4'),off:hex('#d5d5d0'),grey:hex('#9aa0a2'),dark:hex('#3b4448'),steel:hex('#b4babd'),conc:hex('#bdb9ae'),yellow:hex('#f3b81f'),red:hex('#c8372d'),blue:hex('#2a6ea8'),teal:hex('#157f8a'),navy:hex('#16344a'),black:hex('#15191b'),wood:hex('#a47c52'),thatch:hex('#a98a5c'),lamp:hex('#fff0cf'),rock:hex('#8a857b'),glass:hex('#0c1a20')};

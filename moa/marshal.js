@@ -1,5 +1,5 @@
 // The marshaller who brings an aircraft onto its stand, seen from behind, and the painted stand he works on.
-import * as THREE from 'three';import {painted} from './region.js?v=4';
+import * as THREE from 'three';import {painted} from './region.js?v=5';
 const {sin,PI}=Math,std=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 let GLOW,SPOT;const glow=()=>{if(!GLOW){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,2,64,64,64);q.addColorStop(0,'rgba(255,214,120,1)');q.addColorStop(.18,'rgba(255,150,40,.62)');q.addColorStop(.5,'rgba(255,105,20,.17)');q.addColorStop(1,'rgba(255,90,10,0)');g.fillStyle=q;g.fillRect(0,0,128,128);GLOW=new THREE.CanvasTexture(c);GLOW.userData={keep:1}}return GLOW};
 export function marshaller(){const g=new THREE.Group(),vest=std('#c9d81a',.7),navy=std('#16213a'),tape=std('#c9cdd0',.35),skin=std('#8a5a3c'),dark=std('#15171a'),red=std('#c7352b',.5),own=[vest,navy,tape,skin,dark,red];

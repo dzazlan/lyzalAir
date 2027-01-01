@@ -1,5 +1,5 @@
 // Sound: engines from the sim's own recordings, sea and rain made from noise, tower and pilots from recorded lines through a radio, and quiet music. How they were made: audio/README.md.
-import {SET} from './settings.js?v=4';
+import {SET} from './settings.js?v=5';
 const at=p=>new URL('../classic/audio/engines/'+p+'.mp3',import.meta.url).href;
 const here=p=>new URL('./audio/'+p,import.meta.url).href,TUNES=['lagoon','evening','crossing'];
 // the same voice always flies for the same airline

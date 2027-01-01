@@ -1,5 +1,5 @@
 // The settings window. Every control acts the moment it changes.
-import {SET,put} from './settings.js?v=4';import {t} from './i18n.js?v=4';
+import {SET,put} from './settings.js?v=5';import {t} from './i18n.js?v=5';
 const $=i=>document.getElementById(i),esc=s=>String(s);
 const seg=(k,o)=>`<div class="opts" role="group">${o.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(SET[k])===String(v)}">${t(l)}</button>`).join('')}</div>`;
 const row=(l,c,n='')=>`<div class="row"><div><b>${t(l)}</b>${n?`<p>${n}</p>`:''}</div>${c}</div>`;

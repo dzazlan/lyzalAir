@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {MapControls} from './controls/MapControls.js';
-import {U,noiseTex} from './kit.js?v=4';import {createWorld} from './sky3d.js?v=4';import {loadModels} from './models.js?v=4';import {setFleet} from './planes.js?v=4';import {Game,newSave} from './game.js?v=4';import {View} from './view.js?v=4';import {UI} from './ui.js?v=4';import {AIRPORTS} from './data.js?v=4';
-import {AIRLINE} from './airlines.js?v=4';import {icon} from './icons.js?v=4';import {t as tr,setLang} from './i18n.js?v=4';import {SET,put as setOpt,onSet,U as UN} from './settings.js?v=4';import {weather,hour,clock} from './weather.js?v=4';import {Sound} from './sound.js?v=4';import {Menu} from './menu.js?v=4';import {SettingsUI} from './settings-ui.js?v=4';import {Mini,confetti} from './mini.js?v=4';import {radar,check} from './extras.js?v=4';
+import {U,noiseTex} from './kit.js?v=5';import {createWorld} from './sky3d.js?v=5';import {loadModels} from './models.js?v=5';import {setFleet} from './planes.js?v=5';import {Game,newSave} from './game.js?v=5';import {View} from './view.js?v=5';import {UI} from './ui.js?v=5';import {AIRPORTS} from './data.js?v=5';
+import {AIRLINE} from './airlines.js?v=5';import {icon} from './icons.js?v=5';import {t as tr,setLang} from './i18n.js?v=5';import {SET,put as setOpt,onSet,U as UN} from './settings.js?v=5';import {weather,hour,clock} from './weather.js?v=5';import {Sound} from './sound.js?v=5';import {Menu} from './menu.js?v=5';import {SettingsUI} from './settings-ui.js?v=5';import {Mini,confetti} from './mini.js?v=5';import {radar,check} from './extras.js?v=5';
 const $=i=>document.getElementById(i),{min,max,PI}=Math;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='lyzal-tower-1';
 // the loading bar only ever moves forward; the small texts take turns
 let pc=0;const prog=p=>{pc=max(pc,min(100,p));$('pct').textContent=Math.floor(pc)+'%';$('bar').style.setProperty('--p',pc+'%');$('bar').setAttribute('aria-valuenow',Math.floor(pc))};
@@ -40,7 +40,7 @@ async function start(hot){
   // calls on the radio: which airport, which runway
   const radio=(k,f)=>{if(playing)snd.radio(k,f,G.id,G.id==='MLE'?36:Math.round(reg[G.id].hdg/10)||36)};
   const ui=new UI(G,{save:()=>save(),ok:()=>snd.ok(),tap:()=>snd.tap(),stand:()=>V.marks(),
-    call:f=>{snd.call();if(f.cut)return;if(f.st==='inbound')radio('inbound',f);if(f.st==='hold'&&!f.clr)radio('hold',f)},
+    call:f=>{snd.call();if(f.cut)return;if(f.st==='hold'&&!f.clr)radio('hold',f)},
     cleared:(f,was)=>{if(was==='inbound')radio('land',f);else if(was==='ready')radio('push',f);else if(was!=='stand')radio('off',f)},
     cheer:()=>confetti(),mini:(k,f,j)=>{ui.flight(null);if(spot){spot=false;cam.fov=30}if(k==='land')mini.land(f);else if(k==='park')mini.ask(f);else mini.wash(f,j)},
     follow:f=>{if(spot){spot=false;cam.fov=30;put('apron',true)}sel=f;fly=null;markCam('')},unfollow:()=>{sel=null},panel:()=>{$('pop').hidden=true;if(menu?.open)menu.draw()},adopt:()=>adopt(menu.sel)});

@@ -1,7 +1,7 @@
 // Draws what game.js decides: airport scenes, aircraft, ground vehicles, stand markings.
 import * as THREE from 'three';
-import {Kit,bldMat,U,pairs} from './kit.js?v=4';import {paint,house,T1Z,W} from './world.js?v=4';import {buildRegion,painted,YE,RD} from './region.js?v=4';
-import {plane,vehicle as plain} from './planes.js?v=4';import {vehicle as model,has,seaplane,boat} from './models.js?v=4';import {dockSeaplanes} from '../classic/dock-seaplanes.js?v=10.15.0';import {AIRCRAFT as AC,AIRPORTS} from './data.js?v=4';
+import {Kit,bldMat,U,pairs} from './kit.js?v=5';import {paint,house,T1Z,W} from './world.js?v=5';import {buildRegion,painted,YE,RD} from './region.js?v=5';
+import {plane,vehicle as plain} from './planes.js?v=5';import {vehicle as model,has,seaplane,boat} from './models.js?v=5';import {dockSeaplanes} from '../classic/dock-seaplanes.js?v=10.15.0';import {AIRCRAFT as AC,AIRPORTS} from './data.js?v=5';
 const vehicle=n=>has(n)?model(n):plain(n);
 const {sin,cos,PI,hypot,max,min,abs,atan2}=Math,wrap=a=>atan2(sin(a),cos(a));
 export class View{

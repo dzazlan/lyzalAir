@@ -36,14 +36,19 @@ export function cleanRide(m){const num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b,
 export function cleanWho(m,models){if(!m||typeof m!=='object'||m.v!==PROTOCOL)return null;const n=cleanName(m.n),ok=(v,a)=>typeof v==='number'&&Math.abs(v)<=a;if(!n||!KINDS.includes(m.k)||!ok(m.X,EDGE)||!ok(m.Y,EDGE)||!ok(m.A,2e4)||!ok(m.h,720)||!ok(m.s,1000))return null;
   return{name:n,kind:m.k,voice:m.c===1||m.c===2?m.c:0,tie:typeof m.w==='number'&&m.w>=0&&m.w<1?m.w:0,plane:m.k==='plane'&&typeof m.p==='string'&&models.includes(m.p)?m.p:'',ride:cleanRide(m),X:m.X,Y:m.Y,alt:m.A,hdg:(m.h%360+360)%360,speed:Math.max(0,m.s)}}
 
-/** join: joinRoom of Trystero. sky: 1, or the next one when that is full. models: the planes there are. on: {people(), came(name), left(name), full(), trouble(text)} */
-export function createOnline({join,name,models,relays,on,sky=1,clock=()=>performance.now()/1000}){
-  const room=join({appId:'dzazlan.github.io/lyzalAir/online',identity:'none',maxUsers:MOST,relayConfig:{warnOnRelayFailure:false,...relays&&{urls:relays}}},'sky-'+sky);
+/** Where two networks let no direct way through (mobile data, many offices, two islands), everything goes by way of Open Relay, a free public relay (metered.ca/tools/openrelay). Its key is public, the pass made from it lasts a day.
+    What goes through stays encrypted from one device to the other. Without it the two would never see each other. host, secret: another relay of the same kind */
+export async function detour({host='staticauth.openrelay.metered.ca',secret='openrelayprojectsecret',ports=[80,443],tls=true}={}){const text=new TextEncoder(),username=String(Math.floor(Date.now()/1000)+86400),key=await crypto.subtle.importKey('raw',text.encode(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']),
+  credential=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',key,text.encode(username)))));return[{urls:[`turn:${host}:${ports[0]}`,`turn:${host}:${ports.at(-1)}?transport=tcp`,...tls?[`turns:${host}:${ports.at(-1)}?transport=tcp`]:[]],username,credential}]}
+const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+/** join: joinRoom of Trystero. turn: from detour(). sky: 1, or the next one when that is full. models: the planes there are. on: {people(), came(name), left(name), full(), trouble(text)} */
+export function createOnline({join,name,models,relays,turn=[],on,sky=1,clock=()=>performance.now()/1000}){
+  const room=join({appId:'dzazlan.github.io/lyzalAir/online',identity:'none',maxUsers:MOST,rtcConfig:{iceServers:STUN},turnConfig:turn,relayConfig:{warnOnRelayFailure:false,...relays&&{urls:relays}}},'sky-'+sky);
   const move=room.makeAction('move'),say=room.makeAction('who'),all=new Map(),hidden=new Set();let wait=0,told=0,mine=null,shut=false;
   const tell=target=>{if(mine)say.send({v:PROTOCOL,n:name,...mine},target&&{target}).catch(()=>{})},shown=()=>[...all].filter(([id,p])=>p.name&&!hidden.has(id)&&clock()-p.heard<GONE);
   room.onPeerJoin(({peerId})=>{if(shut)return;all.set(peerId,{track:createTrack(),heard:clock()});tell(peerId)});
   room.onPeerLeave(({peerId})=>{if(shut)return;const p=all.get(peerId);all.delete(peerId);if(p?.name&&!hidden.has(peerId))on.left(p.name);on.people()});
-  room.onError(e=>{if(shut)return;if(e.code==='room-full'&&!all.size)on.full();else if(e.code==='relay-failed')on.trouble('No connection to the meeting point. Check the internet and try again.')});
+  room.onError(e=>{if(shut)return;if(e.code==='room-full'&&!all.size)on.full();else if(e.code==='relay-failed')on.trouble('No connection to the meeting point. Check the internet and try again.');else if(e.code==='peer-connect-failed'&&!shown().length)on.trouble('Somebody else is online, but your two networks do not let you connect. Try other internet on one side: mobile data instead of Wi-Fi, or the other way round.')});
   move.onMessage((b,{peerId})=>{const o=unpack(b);if(o)all.get(peerId)?.track.push(o,clock())});
   say.onMessage((m,{peerId})=>{const p=all.get(peerId),w=cleanWho(m,models);if(!p||!w)return;const first=!p.name;if(p.kind!==w.kind)p.track=createTrack();Object.assign(p,w,first?{}:{name:p.name},{heard:clock()});if(first&&!hidden.has(peerId))on.came(p.name);on.people()});
   return{name,sky,room,get count(){return shown().length},

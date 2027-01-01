@@ -1,5 +1,5 @@
 // Flying online: the panel with the names, the names in the sky, and coming in and going out. The rules are in online.js, the planes are drawn by aircraft-preview-traffic.js.
-import {createOnline,cleanName} from './online.js?v=12.3.0';
+import {createOnline,cleanName,detour} from './online.js?v=12.3.1';
 import {createVoice} from './voice.js?v=12.3.0';
 const DOES={walk:'On foot',car:'Driving',boat:'In a boat',kite:'Kitesurfing',menu:'In the menu'};
 /** ctx: {THREE, camera, store, toast, FLEET, models, here() → what to tell, plane() → numbers while flying or null, near(X,Y) → name of a place, visit(person), draw(list, dt) → puts the planes, cars and boats there, ride(kind, name) → its name if there is such a one here, resume(): back to the flight, playing(): not in a menu} */
@@ -25,13 +25,15 @@ export function initOnline(ctx){
   mic.onclick=()=>{if(!voice?.mode){speak(2);toast('Voice chat is on with everyone',2000)}else if(voice.state==='on')voice.mute(!voice.muted);else open()};
   const quiet=()=>{voice?.leave();voice=null};
   setInterval(()=>{if(live&&voice)voice.step(people)},250);setInterval(()=>{if(!box.hidden)check()},1200);
+  // is at least one meeting point reached?
+  const met=()=>{try{return Object.values(net.getRelaySockets()).some(s=>s?.readyState===1)}catch{return true}};
   const view=()=>{talk();const n=people.length+1;chip.hidden=!live||!ctx.playing();if(chip.textContent!==n+' online')chip.textContent=n+' online';if(box.hidden)return;$('onIdle').hidden=!!live;$('onRoom').hidden=!live;if(!live)return;
-    const h=ctx.here(),mine=h.k==='menu';$('onCount').textContent=n===1?'Only you are here now':n+' players online';$('onBack').textContent=mine?'Choose a flight':'Back to the game';
+    const h=ctx.here(),mine=h.k==='menu';$('onCount').textContent=n===1?(met()?'Only you are here now':'Looking for the others…'):n+' players online';$('onBack').textContent=mine?'Choose a flight':'Back to the game';
     $('onList').replaceChildren(...[{name:live.name+' (you)',kind:h.k,voice:here().c,plane:h.p,ride:{label:h.p},X:h.X,Y:h.Y,alt:h.A},...people].map(p=>{const li=document.createElement('li'),t=document.createElement('span'),b=document.createElement('b'),i=document.createElement('small');b.textContent=p.name;i.textContent=what(p)+(p.voice?', voice on':'')+(p.id&&p.kind!=='menu'&&!mine?', '+far(p.away)+' away':'');t.append(b,i);li.append(t);
       if(p.id){const bt=(text,f)=>{const e=document.createElement('button');e.type='button';e.textContent=text;e.setAttribute('aria-label',text+': '+p.name);e.onclick=f;li.append(e)};if(p.kind!=='menu')bt('Fly there',async()=>{box.hidden=true;try{await ctx.visit(p)}catch(e){console.warn('Online',e);toast('Could not go there: '+e.message,2600)}});bt('Hide',()=>{live?.hide(p.id);refresh();view()})}return li}))};
   const refresh=()=>{const h=ctx.here();people=live?live.people(h.X,h.Y):[]};
   const connect=async(name,room,quiet)=>{const me=++turn;try{net??=await import('../lib/trystero.min.js');await leaving}catch{say('That did not load. Check your connection.');return}
-    if(me!==turn)return;let hush=quiet;setTimeout(()=>hush=false,8000);live=createOnline({join:net.joinRoom,name,sky:room,models:ctx.models,relays:globalThis.LZ_RELAYS,on:{people(){},came(n){if(!hush)toast(n+' is online',2000)},left:n=>toast(n+' went offline',2000),
+    const way=await detour(globalThis.LZ_TURN).catch(()=>[]);if(me!==turn)return;let hush=quiet;setTimeout(()=>hush=false,8000);live=createOnline({join:net.joinRoom,name,sky:room,models:ctx.models,relays:globalThis.LZ_RELAYS,turn:way,on:{people(){},came(n){say('');if(!hush)toast(n+' is online',2000)},left:n=>toast(n+' went offline',2000),
       full(){if(room<4){quiet();leaving=live?.leave();live=null;connect(name,room+1,quiet)}else{offline();say('Everything is full just now. Try again later.')}},trouble:say}});
     voice=createVoice({room:live.room,tie:TIE,context:()=>ctx.audio?.()||null,way:store.get('voiceWay','player'),on:()=>talk()});
     say(room>1?`The first sky is full. You are in sky ${room}.`:'');refresh();view()};

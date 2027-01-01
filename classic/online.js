@@ -34,7 +34,7 @@ export function cleanRide(m){const num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b,
   return int(m.i,0xffffff)&&int(m.j,0xffffff)&&num(m.z,.5,2)?{label:m.p,hull:m.i,trim:m.j,scale:m.z,home:typeof m.t==='string'&&/^[\d_,:-]{1,24}$/.test(m.t)&&num(m.a,-EDGE,EDGE)&&num(m.b,-EDGE,EDGE)?{tile:m.t,x:m.a,z:m.b}:null}:null}
 /** what somebody told of himself, or null */
 export function cleanWho(m,models){if(!m||typeof m!=='object'||m.v!==PROTOCOL)return null;const n=cleanName(m.n),ok=(v,a)=>typeof v==='number'&&Math.abs(v)<=a;if(!n||!KINDS.includes(m.k)||!ok(m.X,EDGE)||!ok(m.Y,EDGE)||!ok(m.A,2e4)||!ok(m.h,720)||!ok(m.s,1000))return null;
-  return{name:n,kind:m.k,plane:m.k==='plane'&&typeof m.p==='string'&&models.includes(m.p)?m.p:'',ride:cleanRide(m),X:m.X,Y:m.Y,alt:m.A,hdg:(m.h%360+360)%360,speed:Math.max(0,m.s)}}
+  return{name:n,kind:m.k,voice:m.c===1||m.c===2?m.c:0,tie:typeof m.w==='number'&&m.w>=0&&m.w<1?m.w:0,plane:m.k==='plane'&&typeof m.p==='string'&&models.includes(m.p)?m.p:'',ride:cleanRide(m),X:m.X,Y:m.Y,alt:m.A,hdg:(m.h%360+360)%360,speed:Math.max(0,m.s)}}
 
 /** join: joinRoom of Trystero. sky: 1, or the next one when that is full. models: the planes there are. on: {people(), came(name), left(name), full(), trouble(text)} */
 export function createOnline({join,name,models,relays,on,sky=1,clock=()=>performance.now()/1000}){
@@ -46,12 +46,12 @@ export function createOnline({join,name,models,relays,on,sky=1,clock=()=>perform
   room.onError(e=>{if(shut)return;if(e.code==='room-full'&&!all.size)on.full();else if(e.code==='relay-failed')on.trouble('No connection to the meeting point. Check the internet and try again.')});
   move.onMessage((b,{peerId})=>{const o=unpack(b);if(o)all.get(peerId)?.track.push(o,clock())});
   say.onMessage((m,{peerId})=>{const p=all.get(peerId),w=cleanWho(m,models);if(!p||!w)return;const first=!p.name;if(p.kind!==w.kind)p.track=createTrack();Object.assign(p,w,first?{}:{name:p.name},{heard:clock()});if(first&&!hidden.has(peerId))on.came(p.name);on.people()});
-  return{name,sky,get count(){return shown().length},
-    /** one picture. here: {k,p,X,Y,A,h,s}. plane: as pack() wants it, while one flies. How often it goes out depends on how near the nearest is */
-    step(dt,here,plane){const was=mine;mine=here;if((told-=dt)<=0||was?.k!==here.k||was?.p!==here.p||was?.i!==here.i){told=TELL;tell()}
+  return{name,sky,room,get count(){return shown().length},
+    /** one picture. here: {k,p,X,Y,A,h,s, c: 0 no voice, 1 with those who are near, 2 with everybody, w: his lot (voice.js)}. plane: as pack() wants it, while one flies. How often it goes out depends on how near the nearest is */
+    step(dt,here,plane){const was=mine;mine=here;if((told-=dt)<=0||was?.k!==here.k||was?.p!==here.p||was?.i!==here.i||was?.c!==here.c){told=TELL;tell()}
       if((wait-=dt)>0||!plane)return;let least=1e9;const near=[];for(const[id,p]of all){if(!p.name)continue;const d=Math.hypot(p.X-here.X,p.Y-here.Y);if(d<NEAR){near.push(id);least=Math.min(least,d)}}
       if(!near.length)return;wait=Math.max(0,wait+(least<CLOSE?1/15:1/6));move.send(pack(plane,clock()+1),{target:near}).catch(()=>{})},
     /** everybody, nearest to (X,Y) first: {id, name, kind, plane, X, Y, alt, hdg, speed, away, body}. body: the plane, car or boat just now, when it is near enough to be drawn */
-    people(X,Y){const now=clock();return shown().map(([id,p])=>{const body=(p.kind==='plane'||p.ride)&&p.track.age(now)<8?p.track.at(now):null,x=body?body.x:p.X,y=body?-body.z:p.Y;return{id,name:p.name,kind:p.kind,plane:p.plane,ride:p.ride,X:x,Y:y,alt:body?body.y:p.alt,hdg:p.hdg,speed:p.speed,body,away:Math.hypot(x-X,y-Y)}}).sort((a,b)=>a.away-b.away)},
+    people(X,Y){const now=clock();return shown().map(([id,p])=>{const body=(p.kind==='plane'||p.ride)&&p.track.age(now)<8?p.track.at(now):null,x=body?body.x:p.X,y=body?-body.z:p.Y;return{id,name:p.name,kind:p.kind,voice:p.voice,tie:p.tie,plane:p.plane,ride:p.ride,X:x,Y:y,alt:body?body.y:p.alt,hdg:p.hdg,speed:p.speed,body,away:Math.hypot(x-X,y-Y)}}).sort((a,b)=>a.away-b.away)},
     hide(id){hidden.add(id);on.people()},
     leave(){shut=true;all.clear();return room.leave()?.catch?.(()=>{})}}}

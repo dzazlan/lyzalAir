@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Lyzal Air Flight Sim · v12.2.1</title>
+<title>Lyzal Air Flight Sim · v12.3.0</title>
 <base href="./classic/">
 <!-- Lyzal Air main release; aircraft, weather, fleet, cabin and Kandu share one runtime. -->
 <script type="importmap">{"imports":{"./lib/three.module.min.js":"../lib/three.module.js"}}</script>
@@ -52,9 +52,9 @@
 <link rel="modulepreload" href="kandu-light.js?v=9.9.0">
 <link rel="modulepreload" href="kandu-missions.js?v=10.30.0">
 <link rel="modulepreload" href="aircraft-preview-traffic.js?v=12.0.0">
-<link rel="modulepreload" href="online-ui.js?v=12.2.0">
-<link rel="modulepreload" href="online.js?v=12.1.0">
-<link rel="modulepreload" href="voice.js?v=12.2.0">
+<link rel="modulepreload" href="online-ui.js?v=12.3.0">
+<link rel="modulepreload" href="online.js?v=12.3.0">
+<link rel="modulepreload" href="voice.js?v=12.3.0">
 <link rel="modulepreload" href="online-rides.js?v=12.1.0">
 <link rel="modulepreload" href="international-jets.js?v=6.4.0">
 <link rel="modulepreload" href="vegetation.js?v=5.4.0">
@@ -326,7 +326,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="sheet" id="start">
   <img id="startArt" src="menu-picture.webp?v=11.1.0" alt="" decoding="async" onload="this.classList.add('on')"><div class="start-shade"></div>
   <div class="hm" id="launchHome">
-    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.2.1</span></p></div>
+    <div class="hm-brand"><h1>Lyzal Air</h1><p>Fly the Maldives <span id="buildVersion">v12.3.0</span></p></div>
     <div class="hm-tools"><button id="offlineBtn">Download for offline</button><button id="wallHome">Menu picture</button><button id="homeSettings">Settings</button></div>
     <div class="hm-main">
       <button id="resumeHome" hidden>Continue flying</button>
@@ -520,7 +520,7 @@ body.replaying #hud,body.replaying #stick,body.replaying #right,body.replaying #
 <link rel="stylesheet" href="menus.css?v=10.30.0">
 <link rel="stylesheet" href="glass.css?v=11.4.0">
 <link rel="stylesheet" href="menus-glass.css?v=11.1.1">
-<link rel="stylesheet" href="online.css?v=12.2.0">
+<link rel="stylesheet" href="online.css?v=12.3.0">
 <div id="replayPanel" hidden><div id="replayControls"><div class="row"><strong class="ttl">Flight replay</strong><span id="replayTime">0:00</span><button id="replayExit">Back to the game</button></div>
 <input type="range" id="replaySeek" min="0" max="1" step=".05" value="0" aria-label="Replay timeline">
 <div class="row"><button class="go" id="replayPlay">Pause</button><select id="replaySpeed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCam" aria-label="Replay camera"><option value="chase">From behind</option><option value="side">From the side</option><option value="tower">From the ground</option></select></div></div></div>
@@ -544,7 +544,7 @@ import { createCabinWalk } from './cabin-walk.js?v=10.25.0';
 import { createKanduRenderer } from './kandu-weather-preview-render.js?v=11.1.0';
 import { initMissions } from './kandu-missions.js?v=10.30.0';
 import { initTraffic,AI_INTERNATIONAL_TYPES } from './aircraft-preview-traffic.js?v=12.0.0';
-import { initOnline } from './online-ui.js?v=12.2.0';
+import { initOnline } from './online-ui.js?v=12.3.0';
 import { createRides } from './online-rides.js?v=12.1.0';
 import {BOEING,buildBoeing} from './international-jets.js?v=6.4.0';
 import { initVegetation } from './vegetation.js?v=5.4.0';
@@ -695,7 +695,7 @@ recoveryDetails.style.cssText='display:none;max-width:min(650px,90vw);max-height
 const recoveryStable=document.createElement('a');recoveryStable.href=new URL('../lite.html',document.baseURI);recoveryStable.textContent='Open the lighter version';recoveryStable.style.cssText='display:block;margin-top:18px;color:#b7e7ff;font-size:15px';
 recoveryCard.append(recoveryDetails,recoveryStable);
 function reportGameError(stage,e){
- const diagnostic='v12.2.1 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
+ const diagnostic='v12.3.0 · '+stage+'\n'+(e?.message||String(e))+'\n'+(e?.stack||'').slice(0,600);
  console.error(stage,e);try{sessionStorage.setItem('lyzalLastError',diagnostic);}catch{}
  showRecovery('The game stopped. You can reload or open the lighter version.');
  recoveryDetails.textContent=diagnostic;recoveryDetails.style.display='block';
@@ -3126,7 +3126,7 @@ async function visitOnline(P) {   // in one's own plane, or the one chosen in th
   const q = ONLINE.people.find(q => q.id === P.id); if (!q || !VISIT.air || ac !== mine || !flying() || st.crashed || q.kind !== 'plane' || q.alt < 60) return; const away = Math.hypot(q.X - st.pos.x, q.Y + st.pos.z); if (away > 450 && away < 15000) { at(q); spawn('near'); ac.root.position.copy(st.pos); ac.root.quaternion.copy(st.q); }
 }
 function placeOnline(X, Y) { const n = AIRPORTS().map(a => ({ name: a.name, km: Math.hypot(a.X - X, a.Y - Y) / 1000 })).sort((a, b) => a.km - b.km)[0]; return n.km < 2.5 ? 'at ' + n.name : (n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)) + ' km from ' + n.name; }
-allReady_.then(() => { ONLINE = initOnline({ THREE, camera, store, toast, FLEET: FLEET_MODELS, models: Object.keys(FLEET_MODELS), here: hereOnline, plane: planeOnline, near: placeOnline, ride: (k, n) => DRIVEN.name(k, n), visit: visitOnline, playing: () => started && $('start').hidden && $('menu').hidden,
+allReady_.then(() => { ONLINE = initOnline({ THREE, camera, store, toast, FLEET: FLEET_MODELS, models: Object.keys(FLEET_MODELS), here: hereOnline, plane: planeOnline, near: placeOnline, ride: (k, n) => DRIVEN.name(k, n), visit: visitOnline, playing: () => started && $('start').hidden && $('menu').hidden, audio: () => actx, sound: () => { startAudio(); actx?.resume?.().catch?.(() => {}); },
   draw: (l, dt) => { DRIVEN.draw(l.filter(p => p.body && p.ride), TOUCH ? 4 : 8, dt, camera.position); TRAFFIC?.setGuests(l.filter(p => p.body && p.kind === 'plane'), TOUCH ? Math.max(1, Math.min(4, tabletLimits(AR.scale).planes)) : 4); updateTrafficBudget(); },
   resume: () => { if (!started || !$('start').hidden) { $('start').hidden = false; showLaunchPage(false); } $('menu').hidden = true; } }); window.__ONLINE = ONLINE; });
 $('onlineTile').onclick = $('onlineBtn').onclick = async () => { if (!ONLINE) { toast('Still loading the world…', 1500); await allReady; await new Promise(r => setTimeout(r)); } ONLINE.open(); };

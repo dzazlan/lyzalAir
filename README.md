@@ -288,9 +288,9 @@ Faster start and less memory, same look and features.
 - Pause menu and settings: a short list with the flight in view, settings in six groups (`classic/pause.css`, made by `tools/make-pause-css.py`; `pausePage`, `pauseOpen` in `index.html`).
 - Changing the graphics quality no longer uploads pictures that were already let go of.
 
-## 12.2.0
+## 12.3.0
 
-Voice chat for those who fly online (`classic/voice.js`): off by default, and only between people who typed the same family word. The word is the password of a separate Trystero room, at most 8 people. Nothing is recorded.
+Voice chat for those who fly online (`classic/voice.js`), the same as in the kite game: no word to type, one chooses Off, Near me (3 km) or Everyone. Off until turned on. It goes over the connections that `online.js` has anyway; nothing is recorded. Who hides somebody does not hear him and is not heard by him. The names of the others show at any distance.
 
 ## 12.1.0
 

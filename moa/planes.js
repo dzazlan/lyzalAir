@@ -1,10 +1,10 @@
 // Aircraft, their paint, and the vehicles of the apron.
 import * as THREE from 'three';
-import {Kit,patch,hex,bldMat} from './kit.js';
-import {W} from './world.js';
+import {Kit,patch,hex,bldMat} from './kit.js?v=4';
+import {W} from './world.js?v=4';
 export const NAMES={'A350-1000':'Airbus A350-1000','A330-200':'Airbus A330-200','A320':'Airbus A320','B737-10':'Boeing 737-10','ATR72-600':'ATR 72-600','Dash8-300':'Dash 8-300','TwinOtter':'DHC-6 Twin Otter'};
 const RAD={'A350-1000':3.05,'A330-200':2.82,'A320':2.07,'B737-10':1.95,'ATR72-600':1.43,'ATR42-600':1.43,'Dash8-200':1.35,'A321':2.07,'Legacy650':1.12,'B787-9':2.79,'Dash8-300':1.35,'TwinOtter':1};
-import {AIRLINE as LIV} from './airlines.js';
+import {AIRLINE as LIV} from './airlines.js?v=4';
 export const airline=l=>LIV[l];
 function sheet(L,type,h){const[zmin,zmax,ymin,ymax]=h.liv,H=ymax-ymin,len=zmax-zmin,R=RAD[type],c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),Y=y=>(ymax-y)/H*256,X=m=>m/len*1024; // X: metres from the nose
   for(const s of[0,1]){g.save();g.beginPath();g.rect(0,s*256,1024,256);g.clip();g.fillStyle=L.base;g.fillRect(0,s*256,1024,256);g.translate(0,s*256);
@@ -58,3 +58,8 @@ export const V={
   ferry(k){const c=hex('#f5f6f5'),G=[];for(const[z,w,y]of[[-13,3,1.8],[0,3.3,1.9],[8,2.6,2.3],[13.5,.2,3.1]])G.push([[-w,y,z],[-w*.85,-.6,z],[0,-.9,z],[w*.85,-.6,z],[w,y,z]]);k.skin(G,hex('#14628c'),7,false);k.skin(G,hex('#14628c'),7,true);const q=G.map(r=>[[r[0][0],r[0][1],r[0][2]],[r[4][0],r[4][1],r[4][2]]]);k.skin(q,c,0,false);k.skin(q,c,0,true);k.box(-2.8,1.9,-12,2.8,4.3,7,c,1);k.box(-2.3,4.3,-3,2.3,6.3,5.5,c,1);k.box(-2.6,6.3,-9,2.6,6.5,6,c)}
 };
 const vg={};export function vehicle(n){if(!vg[n]){const k=new Kit();V[n](k);vg[n]=k.geo();vg[n].userData.shared=1}const m=new THREE.Mesh(vg[n],bldMat);m.castShadow=m.receiveShadow=true;m.renderOrder=20;return m}
+
+// how far in front of its middle an aircraft has its nose wheel, read from the lowest points of the model
+const GZ={};export function gearZ(type){if(GZ[type]!==undefined)return GZ[type];const h=H[type],q=h.parts.body,p=new Int16Array(BUF,q.p,q.v*4);let n=0,z=0,zx=-1e9;for(let i=0;i<q.v;i++){const y=p[i*4+1]*h.q+q.o[1],Z=p[i*4+2]*h.q+q.o[2];if(y<h.low+.35&&Z>0)zx=Math.max(zx,Z)}for(let i=0;i<q.v;i++){const y=p[i*4+1]*h.q+q.o[1],Z=p[i*4+2]*h.q+q.o[2];if(y<h.low+.35&&Z>zx-1.2){z+=Z;n++}}return GZ[type]=n&&zx>h.liv[1]*.3?z/n:h.liv[1]*.75}
+// the tip of a wing: how far out, how high above the ground, how far forward
+const TIP={};export function wingTip(type){if(TIP[type])return TIP[type];const h=H[type],q=h.parts.body,p=new Int16Array(BUF,q.p,q.v*4);let m=0;for(let i=1;i<q.v;i++)if(p[i*4]>p[m*4])m=i;return TIP[type]=[p[m*4]*h.q+q.o[0],p[m*4+1]*h.q+q.o[1]-h.low,p[m*4+2]*h.q+q.o[2]]}

@@ -17,4 +17,6 @@ export const INTL=I.split(',').map(s=>{const[f,ac,d]=s.split(' '),c=f.slice(0,2)
 // domestic numbers by route
 const D={FND:'Q2192 Q2194 Q22192',HAQ:'Q2242 Q2244 Q2442 Q22248',NMF:'Q2324 Q2326',IFU:'Q2220 Q2224 Q2226',VAM:'VP602 VP604 VP606',GAN:'Q2102 Q2106 Q22116',DRV:'Q2222 Q2228 VP354',DDD:'Q2302 Q2304 Q2308',KDO:'Q2166 Q2170 Q2682',GKK:'Q2262 Q2264 Q22260',KDM:'Q2140 Q2142 Q2460',FVM:'Q2124 Q2128 Q22120',HDK:'Q2442 Q22448 Q22452',LMV:'Q2132 Q2134'};
 export const DOM=(a,b)=>(D[a==='MLE'?b:b==='MLE'?a:'']||'').split(' ').filter(Boolean).map(f=>({liv:f.slice(0,2),num:f.slice(2)}));
+// flight numbers for airlines whose own are not on the public boards; each of them is recorded for the radio
+export const NUMS=['214','237','318','342','426','451','519','563','628','674','735','782'];
 export const SEA=['M8','M8','NR','Q2','lz'],VIP=['VJT','QQE','CLX','NJE'];

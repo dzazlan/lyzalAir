@@ -1,5 +1,5 @@
 // The sim's own models for the tower: ramp vehicles, stair truck, seaplane and boats. Each becomes a few merged meshes that all copies share.
-import {AIRLINE} from './airlines.js';
+import {AIRLINE} from './airlines.js?v=4';
 import * as THREE from 'three';
 import {GLTFLoader} from '../classic/lib/jsm/loaders/GLTFLoader.js';
 import {stairTruck} from '../classic/stair-truck.js?v=10.24.0';

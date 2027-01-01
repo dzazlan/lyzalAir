@@ -1,7 +1,7 @@
 // The island airports: real outline where there is one, runway and stands from regions.json, buildings made here.
 import * as THREE from 'three';
-import {Kit,pairs,area,hex,U,patch,bldMat} from './kit.js';
-import {ground,paint,sign,lamps,rand,W} from './world.js';
+import {Kit,pairs,area,hex,U,patch,bldMat} from './kit.js?v=4';
+import {ground,paint,sign,lamps,rand,W} from './world.js?v=4';
 const {sin,cos,PI,hypot,max,min,floor,abs,round}=Math;
 export const inside=(R,x,z)=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++)if((R[i][1]>z)!==(R[j][1]>z)&&x<(R[j][0]-R[i][0])*(z-R[i][1])/(R[j][1]-R[i][1])+R[i][0])c=!c;return c};
 // flat painted shapes on the ground
@@ -36,7 +36,7 @@ export function buildRegion(g,id,name,tier,scene){
   const P=g.pier,ph=-.5;k.box(P.shore-14,ph-.5,P.z-3,P.x,ph,P.z+3,hex('#b08a5e'));k.box(P.x-3,ph-.5,P.z-76,P.x+3,ph,P.z+84,hex('#b08a5e'));for(let z=P.z-74;z<P.z+84;z+=12)for(const e of[-2.7,2.7])k.cyl(P.x+e,z,-4,ph+.9,.22,.22,hex('#6f5437'),6);
   k.box(P.shore-26,0,P.z-11,P.shore-10,3.4,P.z+11,W.glass,2,W.wood);{const a=[P.shore-18,P.z],b=12,t=15;for(const[p,q]of[[[a[0]-b,a[1]-t],[a[0]+b,a[1]-t]],[[a[0]+b,a[1]-t],[a[0]+b,a[1]+t]],[[a[0]+b,a[1]+t],[a[0]-b,a[1]+t]],[[a[0]-b,a[1]+t],[a[0]-b,a[1]-t]]]){k.tri([p[0],3.3,p[1]],[a[0],9,a[1]],[q[0],3.3,q[1]],W.thatch);k.tri([p[0],3.3,p[1]],[q[0],3.3,q[1]],[a[0],9,a[1]],W.thatch)}}
   // masts
-  let m=0;for(let z=g.zN+80;z<g.zE+30;z+=tier===1?70:88){const x=Q.x1+(g.tight?-9:6);k.cyl(x,z,0,18,.3,.16,W.steel,7);k.box(x-.2,17.2,z-1.7,x+.6,18.3,z+1.7,W.steel);k.box(x+.6,17.3,z-1.6,x+.75,18.2,z+1.6,W.lamp,4);if(m<20)U.pools.value[m++].set(x+42,z,54)}U.pools.value[20].set(P.x,P.z-35,46);U.pools.value[21].set(P.x,P.z+45,46);
+  let m=0;const mast=new Set();for(let z0=g.zN+80;z0<g.zE+30;z0+=tier===1?70:88){/* never on the lead-in line of a stand: between two stands instead */let z=z0,x=Q.x1+(g.tight?-9:6);const st=g.stands.reduce((a,b)=>abs(b.z-z0)<abs(a.z-z0)?b:a),hw=st.t==='W'?34:st.t==='N'?21:17.5;if(abs(st.z-z0)<hw){z=st.z+(z0<st.z?-hw:hw);x=min(x,st.x-6)}if(mast.has(round(z)))continue;mast.add(round(z));k.cyl(x,z,0,18,.3,.16,W.steel,7);k.box(x-.2,17.2,z-1.7,x+.6,18.3,z+1.7,W.steel);k.box(x+.6,17.3,z-1.6,x+.75,18.2,z+1.6,W.lamp,4);if(m<20)U.pools.value[m++].set(x+42,z,54)}U.pools.value[20].set(P.x,P.z-35,46);U.pools.value[21].set(P.x,P.z+45,46);
   S.add(k.mesh());
   // ---------- lights
   {const A=[],C0=[],Z=[],a=(x,y,z,c,q)=>{A.push(x,y,z);C0.push(...c);Z.push(q)},w=[1,.95,.8],Re=[1,.06,.03],Gr=[.05,1,.35],B=[.12,.28,1];for(let z=-L;z<=L;z+=50)for(const e of[-1,1])a(e*(hw+1),.4,z,w,3);for(const d of[-1,1])for(let i=-6;i<=6;i++){a(i*hw/6.5,.4,d*(L+1),d>0?Gr:Re,2.4)}for(let i=0;i<4;i++)a(-(hw+14+i*7),.8,L-(L>700?300:170),i<2?w:Re,5);

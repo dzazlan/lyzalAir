@@ -1,5 +1,5 @@
 // Radar, the album of airlines and aircraft, and badges.
-import {AIRCRAFT as AC,AIRPORTS} from './data.js';import {AIRLINE} from './airlines.js';
+import {AIRCRAFT as AC,AIRPORTS} from './data.js?v=4';import {AIRLINE} from './airlines.js?v=4';
 const $=i=>document.getElementById(i),sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0),len=o=>Object.keys(o||{}).length;
 // name, what to do, how far along, target
 export const BADGES=[

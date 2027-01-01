@@ -1,5 +1,5 @@
 // The main menu: the real map of the archipelago, the eight airports and the card of the chosen one.
-import {AIRPORTS,PLACES} from './data.js';import {icon} from './icons.js';import {t,isDv,NAME_DV} from './i18n.js';import {U} from './settings.js';
+import {AIRPORTS,PLACES} from './data.js?v=4';import {icon} from './icons.js?v=4';import {t,isDv,NAME_DV} from './i18n.js?v=4';import {U} from './settings.js?v=4';
 const $=i=>document.getElementById(i),fmt=n=>Math.round(n).toLocaleString('en-US'),{min,max}=Math;
 export class Menu{
   constructor(G,reg,ui,hooks){Object.assign(this,{G,reg,ui,h:hooks});this.sel=G.id;this.v={x:600,y:750,s:.5};$('strip').src=new URL('../data/strip.webp',import.meta.url).href;

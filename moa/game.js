@@ -1,5 +1,5 @@
 // The game without any graphics: money, contracts, clearances, handling and where every aircraft is. Runs in the browser and in the test robot.
-import {AIRCRAFT as AC,CATS,TASKS,JOBS,EQUIP,STAND,STAFF,AIRPORTS,PLACES,RULES,nm} from './data.js';import {AIRLINE,INTL,DOM,SEA,VIP} from './airlines.js';
+import {AIRCRAFT as AC,CATS,TASKS,JOBS,EQUIP,STAND,STAFF,AIRPORTS,PLACES,RULES,nm} from './data.js?v=4';import {AIRLINE,INTL,DOM,SEA,VIP,NUMS} from './airlines.js?v=4';
 const {sin,cos,PI,hypot,max,min,abs,atan2,sqrt,round,floor}=Math;
 export class Path{constructor(P,r){const o=[],n=P.length;for(let i=0;i<n;i++){if(!i||i===n-1){o.push(P[i]);continue}const a=P[i-1],b=P[i],c=P[i+1],u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],lu=hypot(...u)||1,lv=hypot(...v)||1,d=min(Array.isArray(r)?r[i]:r,lu*.49,lv*.49);const p=[b[0]+u[0]/lu*d,b[1]+u[1]/lu*d],q=[b[0]+v[0]/lv*d,b[1]+v[1]/lv*d];for(let k=0;k<=12;k++){const t=k/12,e=1-t;o.push([e*e*p[0]+2*e*t*b[0]+t*t*q[0],e*e*p[1]+2*e*t*b[1]+t*t*q[1]])}}
     this.p=[o[0]];this.s=[0];for(let i=1;i<o.length;i++){const a=this.p[this.p.length-1],l=hypot(o[i][0]-a[0],o[i][1]-a[1]);if(l>.01){this.p.push(o[i]);this.s.push(this.s[this.s.length-1]+l)}}this.L=this.s[this.s.length-1]}
@@ -42,7 +42,8 @@ export class Game{
   serves(ac,id=this.id){const a=AC[ac],p=AIRPORTS[id];return p.cats.includes(a.cat)&&(!p.sizes||p.sizes.includes(a.size))&&a.rwy<=(id==='MLE'?3400:this.reg[id].L)}
   dests(ac,id=this.id){const a=AC[ac],p=AIRPORTS[id],k=a.cat==='sea'?'s':a.cat==='dom'?'d':'c';return Object.keys(PLACES).filter(d=>d!==id&&PLACES[d][3]===k).map(d=>[d,nm([p.lat,p.lon],PLACES[d].slice(1))]).filter(([,n])=>n>8&&n<=a.rng*.95&&n<=(a.cat==='vip'?max(p.max,a.rng):p.max))}
   // ---------- contracts
-  make(ac,dest,dist,liv,num){const a=AC[ac],r=CATS[a.cat].rounds,key=[this.id,liv,ac,dest].join('|'),lv=this.S.routes[key]||1;return{id:this.S.nid++,key,ac,dest,nm:dist,liv,lv,n:this.S.done<2?2:r[0]+hash(key)%(r[1]-r[0]+1),done:0,xp:0,sp:0,fl:0,next:4,code:AIRLINE[liv].code,num:num||String(100+hash(key)%880)}}
+  make(ac,dest,dist,liv,num){const a=AC[ac],r=CATS[a.cat].rounds,key=[this.id,liv,ac,dest].join('|'),lv=this.S.routes[key]||1;return{id:this.S.nid++,key,ac,dest,nm:dist,liv,lv,n:this.S.done<2?2:r[0]+hash(key)%(r[1]-r[0]+1),done:0,xp:0,sp:0,fl:0,next:4,code:AIRLINE[liv].code,num:num||this.free1(AIRLINE[liv].code,hash(key))}}
+  free1(code,h){for(let i=0;i<NUMS.length;i++){const n=NUMS[(h+i)%NUMS.length];if(![...this.A.contracts,...(this.A.offers||[])].some(c=>c.code===code&&c.num===n))return n}return NUMS[h%NUMS.length]}
   refresh(){const o=[],all=Object.keys(AC).filter(a=>this.serves(a)),used=new Set(this.A.contracts.map(c=>c.key));const cats=AIRPORTS[this.id].cats.filter(c=>all.some(a=>AC[a].cat===c));
     for(let t=0;t<60&&o.length<6;t++){const cat=cats[(o.length+floor(Math.random()*1.4))%cats.length];
       if(cat==='intl'){const L=INTL.filter(q=>this.serves(q.ac)),q=L[floor(Math.random()*L.length)];if(!q)continue;const p=AIRPORTS[this.id],n=nm([p.lat,p.lon],PLACES[q.d].slice(1)),c=this.make(q.ac,q.d,n,q.liv,q.num);if(n>AC[q.ac].rng||used.has(c.key)||o.some(x=>x.key===c.key))continue;o.push(c);continue}
@@ -59,7 +60,7 @@ export class Game{
   buyPlane(ac){const a=AC[ac];if(this.S.sp<a.sp)return'Not enough SP';this.S.sp-=a.sp;this.S.fleet.push({id:this.S.nid++,ac,on:null,cond:100});this.emit('change')}
   // own aircraft wear out a little on every flight; a service puts them right
   service(f){const p=500;if(this.S.mvr<p)return'Not enough MVR';this.S.mvr-=p;f.cond=100;this.emit('change')}
-  fly(f,dest){if(!this.serves(f.ac))return'This airport cannot take it';if(!this.fits(f.ac).length)return'Build a '+STAND[AC[f.ac].size].name.toLowerCase()+' first';if(this.A.contracts.length>=this.slots)return'No free contract slot';const d=this.dests(f.ac).find(d=>d[0]===dest);if(!d)return'Too far';const c=this.make(f.ac,d[0],d[1],'lz');c.fleet=f.id;c.num=800+f.id%100;f.on=this.id;this.A.contracts.push(c);this.emit('change')}
+  fly(f,dest){if(!this.serves(f.ac))return'This airport cannot take it';if(!this.fits(f.ac).length)return'Build a '+STAND[AC[f.ac].size].name.toLowerCase()+' first';if(this.A.contracts.length>=this.slots)return'No free contract slot';const d=this.dests(f.ac).find(d=>d[0]===dest);if(!d)return'Too far';const c=this.make(f.ac,d[0],d[1],'lz');c.fleet=f.id;f.on=this.id;this.A.contracts.push(c);this.emit('change')}
   // ---------- flights
   spawn(c){const a=AC[c.ac],d=dims(c.ac);const f={id:this.S.nid++,c,ac:c.ac,liv:c.liv,num:c.code+' '+c.num,want:c.want,cat:a.cat,water:a.cat==='sea',d:{nose:d[0],tail:d[1]},st:'inbound',t:0,s:0,v:0,x:0,y:0,z:0,h:0,pit:0,vis:false,cut:0,wait:0};c.fl=1;this.flights.push(f);this.emit('call',f);return f}
   route(f,s){const P=this.P,d=f.d;f.stand=s;s.by=f;const jet=f.cat==='intl'||f.cat==='vip';f.jet=jet;f.vapp=f.water?44:jet?70:58;f.vr=f.water?40:jet?76:57;f.dec=f.water?3:jet?3.1:2.9;

@@ -1,0 +1,18 @@
+// Radar, the album of airlines and aircraft, and badges.
+import {AIRCRAFT as AC,AIRPORTS} from './data.js';import {AIRLINE} from './airlines.js';
+const $=i=>document.getElementById(i),sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0),len=o=>Object.keys(o||{}).length;
+// name, what to do, how far along, target
+export const BADGES=[
+ ['First flight','Handle one flight',S=>S.st?.fl||0,1],['Busy ramp','Handle 25 flights',S=>S.st?.fl||0,25],['Hundred club','Handle 100 flights',S=>S.st?.fl||0,100],
+ ['Lagoon captain','Handle 10 seaplanes',S=>S.st?.cat.sea||0,10],['Island hopper','Handle 15 domestic flights',S=>S.st?.cat.dom||0,15],['World gateway','Handle 15 international flights',S=>S.st?.cat.intl||0,15],['Red carpet','Handle 8 private jets',S=>S.st?.cat.vip||0,8],
+ ['Smooth landing','Land one aircraft yourself',S=>S.mini?.land||0,1],['Golden rings','Three stars for 5 landings',S=>S.mini?.land3||0,5],['On the line','Park one aircraft yourself',S=>S.mini?.park||0,1],['Valet','Three stars for 5 parkings',S=>S.mini?.park3||0,5],['Salt buster','Wash 5 aircraft',S=>S.mini?.wash||0,5],
+ ['Island tour','Play at all 8 airports',S=>len(S.been),8],['Plane spotter','See 10 airlines',S=>len(S.seen),10],['Super spotter','See 30 airlines',S=>len(S.seen),30],['Type collector','See 10 aircraft types',S=>len(S.types),10],['Fleet owner','Buy an aircraft',S=>S.fleet.length,1],['High flyer','Reach level 10',S=>S.level,10]];
+export function check(S,won){for(let i=0;i<BADGES.length;i++)if(!S.got[i]&&BADGES[i][2](S)>=BADGES[i][3]){S.got[i]=1;S.sp+=10;won(BADGES[i]);return}}
+// a plain tail fin in the airline's colours
+export const fin=(k,on=true)=>{const a=AIRLINE[k];return`<svg viewBox="0 0 48 40" class="tail" aria-hidden="true"><path d="M4 37 24 5h14l5 32z" fill="${on?a.tail:'#ffffff1c'}"/><path d="M4 37h39l-1-6.500H8z" fill="${on?a.acc:'#ffffff2e'}"/></svg>`};
+export const airlines=()=>Object.entries(AIRLINE),types=()=>Object.entries(AC);
+// the radar: runway and water lane, every aircraft, and a sweep
+export function radar(cv,G,sel,time){const r=Math.min(2,devicePixelRatio||1),w=cv.clientWidth;if(!w)return;if(cv.width!==w*r)cv.width=cv.height=w*r;const g=cv.getContext('2d'),c=w/2,P=G.P,z0=P.td-400,k=c*.94/3000,X=x=>c+(x-P.rx)*k*1.6,Y=z=>c+(z-z0)*k;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,w);g.strokeStyle='#ffffff30';g.lineWidth=1;for(const q of[.33,.66,.96]){g.beginPath();g.arc(c,c,c*q,0,7);g.stroke()}
+ const a=time*1.1%6.283,h=g.createConicGradient?.(a-1.2,c,c);if(h){h.addColorStop(0,'#37cdc600');h.addColorStop(.19,'#37cdc659');h.addColorStop(.191,'#37cdc600');g.fillStyle=h;g.beginPath();g.arc(c,c,c*.96,0,7);g.fill()}
+ g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(X(P.rx),Y(P.td+60));g.lineTo(X(P.rx),Y(P.exit));g.stroke();g.strokeStyle='#37cdc6';g.lineWidth=1.500;g.setLineDash([3,3]);g.beginPath();g.moveTo(X(P.water.wx[0]),Y(P.water.td+200));g.lineTo(X(P.water.wx[0]),Y(P.water.td-900));g.stroke();g.setLineDash([]);
+ g.font='600 13px Lagoon,sans-serif';for(const f of G.flights){const wait=f.st==='inbound'||f.st==='cleared';let x=f.x,z=f.z;if(wait){x=f.water?P.water.wx[0]:P.rx;z=(f.water?P.water.td:P.td)+2350;x+=(f.id%5-2)*130}let px=X(x),py=Y(z);const d=Math.hypot(px-c,py-c),m=c*.93;if(d>m){px=c+(px-c)*m/d;py=c+(py-c)*m/d}g.fillStyle=f===sel?'#fff':f.st==='inbound'?'#f7b733':['final','roll','cleared'].includes(f.st)?'#5aaef7':['stand','service'].includes(f.st)?'#bff0d8':['taxiin','push','taxi'].includes(f.st)?'#f59a3c':'#37cdc6';g.beginPath();g.arc(px,py,f===sel?5:3.600,0,7);g.fill();if(f===sel||f.st==='final')g.fillText(f.num,Math.min(px+7,w-58),py+4)}}

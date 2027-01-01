@@ -19,6 +19,15 @@ Data, models, fonts and sounds by others are listed in the game under Credits an
 
 The original Kandu credits remain in `data/credits.json`.
 
+## Maldives Of Airports (MOA)
+
+Play: https://dzazlan.github.io/lyzalAir/moa/
+
+An airport game in the folder `moa/`, in the same world and with the same aircraft: all eight airports open from the start, real airline names and flight numbers as text, and mini games for landing, parking and washing. It uses the simulator's files and changes none of them. `tools/stamp-cache.mjs` leaves `moa/` out, so the simulator's offline download stays as it was.
+
+- `moa/data.js`, `moa/airlines.js`: rules, prices, airlines and flights. `moa/game.js`: the game without graphics. `moa/ui.js`, `menu.js`, `settings-ui.js`, `mini.js`, `extras.js`: screens, mini games, radar and album.
+- Not connected with any airline. The paint is this game's own, in each airline's colours, without logos or lettering.
+
 ## 9.6.0
 
 - Cars drive in Malé, Hulhumalé, over the bridge and on the islands (`classic/drive-world.js`: ground, walls and trunks of the drawn world). Start menu: "By car".

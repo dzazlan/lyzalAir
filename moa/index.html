@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maldives Of Airports</title>
+<meta name="claude:search" content="Maldives Of Airports is a 3D airport management and air traffic control game set in the Maldives. The player picks an airport on a map of the atolls, accepts airline contracts, clears planes and seaplanes to land and take off, sends ground crews, earns MVR, XP and SP, plays landing, parking and washing mini games, collects airlines in an album, and can play at all eight airports from the start, from Funadhoo to Velana. It resembles mobile airport tycoon games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c2531"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MOA">
+<link rel="apple-touch-icon" href="./ui/icon-180.png"><link rel="icon" type="image/png" href="./ui/icon-192.png"><link rel="manifest" href="./app.webmanifest">
+<link rel="stylesheet" href="./tower.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.js","../classic/lib/three.module.min.js":"../lib/three.module.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="c" aria-label="3D view of the airport"></canvas>
+
+<div id="hud">
+  <div id="tags"></div>
+  <div class="glass" id="port"><button id="home" class="ic" data-l="Main menu"></button><div class="lv" id="lv" aria-label="Level"></div><div class="who"><b><span id="code"></span> <span id="apname"></span></b><span class="xpb"><i id="xpb"></i></span><small id="xp"></small></div><div class="cur mvr"><b id="mvr"></b><small>MVR</small></div><div class="cur spc"><b id="sp"></b><small>SP</small></div></div>
+  <div id="right">
+    <button class="glass" id="sky" data-l="Maldives time"><b id="clk"></b><span id="wx"></span></button>
+    <div class="glass seg" id="time"><button id="pause" class="ic" data-l="Pause"></button><button id="speed" data-l="Game speed">1×</button><button id="gear" class="ic" data-l="Settings"></button></div>
+    <div class="glass seg" id="cams" role="group" aria-label="Camera"></div>
+  </div>
+  <canvas id="radar" class="glass" aria-label="Radar" hidden></canvas>
+  <div id="pop" class="glass" hidden></div>
+  <div id="queue"><button class="glass ic" id="fold" data-l="Flight list"></button><div id="cards" aria-label="Flights"></div></div>
+  <div id="foot"><div id="util"></div><div id="drawer" class="glass" hidden></div></div>
+</div>
+
+<div id="menu" hidden>
+  <div id="map"><div id="chart"><img id="strip" alt="" draggable="false"></div><svg id="lines" aria-hidden="true"></svg><div id="pins"></div></div>
+  <header id="mtop"><div class="glass" id="mme"><div class="lv" id="mlv"></div><div class="cur mvr"><b id="mmvr"></b><small>MVR</small></div><div class="cur spc"><b id="msp"></b><small>SP</small></div></div><div class="brand"><img src="./ui/mark.webp" alt="MOA" height="26"></div><div class="glass seg" id="mico"><button class="ic" id="m-mail" data-l="Messages"></button><button class="ic" id="m-hangar" data-l="My fleet"></button><button class="ic" id="m-gear" data-l="Settings"></button></div></header>
+  <nav id="rail" class="glass" aria-label="Airports"></nav>
+  <section id="card" class="glass" aria-live="polite"></section>
+  <nav id="mdock" class="glass" aria-label="Manage"></nav>
+</div>
+
+<section id="sheet" class="glass" role="dialog" aria-labelledby="title" hidden><header><h2 id="title"></h2><button id="close" class="ic" data-l="Close"></button></header><div id="tabs"></div><div id="body"></div></section>
+<div id="toasts" aria-live="polite"></div><div id="hint"></div>
+<div id="modal" hidden><section id="set" tabindex="-1" class="glass" role="dialog" aria-modal="true" aria-labelledby="stitle"><header><h2 id="stitle" data-t="Settings"></h2><button id="sclose" class="ic" data-l="Close"></button></header><div id="stabs" role="tablist"></div><div id="sbody"></div></section></div>
+<div id="mini" hidden></div><div id="offer" class="glass" hidden></div>
+<div id="cover" hidden></div>
+
+<div id="load"><h1 class="logo"><img src="./ui/logo.webp" alt="Maldives Of Airports" width="691" height="186"></h1>
+  <div class="low"><div class="line"><span id="msg" aria-live="polite">Opening the tower</span><b id="pct">0%</b></div><div id="bar" role="progressbar" aria-label="Loading"><i></i></div><p id="tip"></p></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

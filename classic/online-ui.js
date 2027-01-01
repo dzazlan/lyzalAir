@@ -1,5 +1,5 @@
 // Flying online: the panel with the names, the names in the sky, and coming in and going out. The rules are in online.js, the planes are drawn by aircraft-preview-traffic.js.
-import {createOnline,cleanName,detour} from './online.js?v=12.3.1';
+import {createOnline,cleanName,detour} from './online.js?v=12.3.2';
 import {createVoice} from './voice.js?v=12.3.0';
 const DOES={walk:'On foot',car:'Driving',boat:'In a boat',kite:'Kitesurfing',menu:'In the menu'};
 /** ctx: {THREE, camera, store, toast, FLEET, models, here() → what to tell, plane() → numbers while flying or null, near(X,Y) → name of a place, visit(person), draw(list, dt) → puts the planes, cars and boats there, ride(kind, name) → its name if there is such a one here, resume(): back to the flight, playing(): not in a menu} */

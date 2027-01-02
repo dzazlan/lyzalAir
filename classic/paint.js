@@ -1,4 +1,4 @@
-import {aiTrafficAllowed} from './traffic.js?v=10.5.0';
+import {aiTrafficAllowed} from './traffic.js?v=12.4.0';
 import {photoLayers} from './photo-livery.js?v=6.1.0';
 import {drawSkinSilhouette} from './livery-geometry.js?v=6.2.0';
 import {fleetLabel} from './fleet-custom.js?v=10.25.0';
@@ -14,7 +14,7 @@ const W = 1024, HH = 256;
 const PALETTE = ['#ffffff', '#c9ced6', '#5b6470', '#111418', '#0a2c66', '#0a4aa3', '#1f86d6', '#38b7b4', '#0b8a5f', '#7ac943',
   '#ffd23f', '#ff8c1a', '#e8202a', '#c8174f', '#ff6fb1', '#7b3fbf', '#7a4a26'];
 const REG = { 'Kandu': '8Q-KDU', 'A330-200': '8Q-LZA', 'A350-1000': '8Q-LZX', 'A320': '8Q-LZB', 'A321': '8Q-LZK', 'Legacy650': '8Q-LZV', 'B737-10': '8Q-LZN', 'ATR72-600': '8Q-LZC', 'ATR42-600': '8Q-LZD', 'Dash8-300': '8Q-LZE',
-  'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB', 'A400M': '8Q-LZP', 'Tiltrotor': '8Q-LZT', 'Do228-MPA': '8Q-CG1' };
+  'Dash8-200': '8Q-LZF', 'KingAir350': '8Q-LZG', 'TwinOtter': '8Q-LZH', 'Dash8-Amb': '8Q-AMB', 'A400M': '8Q-LZP', 'An22': '8Q-LZ22', 'Tiltrotor': '8Q-LZT', 'Do228-MPA': '8Q-CG1' };
 const PARTS = [   // [key, label, can be switched off]
   ['body', 'Body', false], ['belly', 'Belly', true], ['stripe', 'Stripe', true], ['stripe2', 'Thin stripe', true],
   ['tail', 'Tail fin', true], ['hstab', 'Tail stabiliser', true], ['wings', 'Wings', true], ['engines', 'Engines', true]];
@@ -26,6 +26,8 @@ export const PRESETS = {
     hstab: '#d7141f', engines: '#d7141f', title: 'AIR AMBULANCE', titleColor: '#d7141f', titleFont: 'bold', emblem: 'heart', small: 'Lyzal Air' }),
   cargo: () => ({ preset: 'cargo', body: '#8d969c', belly: '#737c82', tail: '#737c82', hstab: '#8d969c', wings: '#8d969c', engines: '#7d868c',
     title: 'LYZAL CARGO', titleColor: '#1d2a33', titleFont: 'bold', small: 'Lyzal Air' }),
+  antei: () => ({ preset: 'antei', body: '#f1f4f6', belly: '#aeb7bd', stripe: '#1560a8', tail: '#1560a8', hstab: '#c9d0d5', wings: '#c9d0d5', engines: '#f1f4f6',
+    title: 'LYZAL CARGO', titleColor: '#1560a8', titleFont: 'bold', small: 'Lyzal Air' }),
   tilt: () => ({ preset: 'tilt', body: '#ffffff', belly: '#0a4aa3', stripe: '#35c7c8', tail: '#0a4aa3', hstab: '#0a4aa3', engines: '#0a4aa3', title: 'Lyzal Air', titleColor: '#0a2c66' }),
   military: () => ({ preset: 'military', body: '#6f7a6a', belly: '#5d6759', tail: '#5d6759', hstab: '#6f7a6a', wings: '#6f7a6a', engines: '#636e5e',
     title: 'LYZAL AIR CORPS', titleColor: '#1f261c', titleFont: 'bold', small: 'Lyzal Air' }),
@@ -127,7 +129,7 @@ async function compose(P, d, out, paintSrc) {
   const text = (str, u, v, px, col, font) => { if (!str) return; c.fillStyle = col; c.font = font.replace('#', Math.round(px)); c.textAlign = 'center'; c.textBaseline = 'middle';
     eachHalf(h => { const maxW = W * 0.5; const w = c.measureText(str).width; c.save(); c.translate(X(h, u), Yv(h, v)); if (w > maxW) c.scale(maxW / w, 1); c.fillText(str, 0, 0); c.restore(); }); };
   const script = d.titleFont === 'bold' ? '700 #px "Barlow Condensed", Arial, sans-serif' : '#px Pacifico, "Brush Script MT", cursive';
-  const high = P.modelId === 'A400M';   // its wing hides the middle of the body: the title goes ahead of it
+  const high = P.modelId === 'A400M' || P.modelId === 'An22';   // its wing hides the middle of the body: the title goes ahead of it
   text(d.title, high ? 0.3 : 0.42, g.ftop + (0.3 + low) * fh, (high ? 0.66 : 1) * ts * fh * HH * (d.titleFont === 'bold' ? 0.3 : 0.34), d.titleColor || '#c8174f', script);
   text(d.small, 0.16, g.ftop + (0.3 + low) * fh, ts * fh * HH * 0.17, '#0a2c66', '#px Pacifico, cursive');
   if (d.preset !== 'lyzal' || d.reg) text(d.reg ?? REG[P.id] ?? '', Math.max(0.5, g.finU - 0.07), g.ftop + (0.42 + low * .6) * fh, fh * HH * 0.11, d.regColor || '#1a50a8', '700 #px Arial, sans-serif');
@@ -306,7 +308,7 @@ export function initPaint(ctx) {
   // ---- UI
   const root = document.createElement('div'); root.id = 'paint'; root.hidden = true;
   const sw = (id) => `<div class="sw" id="${id}">${PALETTE.map(c => `<b data-c="${c}" style="background:${c}"></b>`).join('')}<input type="color" value="#ffffff" aria-label="Another colour"></div>`;
-  const ic = n => `style="--ic:var(--m-${n})"`, LOOKS = { lyzal: ['Lyzal Air', '#fff 0 62%,#38b7b4 0 74%,#0a4aa3 0'], plain: ['All white', '#fff,#e3e8ec'], ambulance: ['Air ambulance', '#fff 0 55%,#ffd23f 0 64%,#d7141f 0'], cargo: ['Cargo grey', '#8d969c 0 66%,#737c82 0'], military: ['Military', '#6f7a6a 0 66%,#5d6759 0'], coastguard: ['Coast guard', '#fff 0 48%,#d7141f 0 66%,#14306e 0 76%,#fff 0'] };
+  const ic = n => `style="--ic:var(--m-${n})"`, LOOKS = { lyzal: ['Lyzal Air', '#fff 0 62%,#38b7b4 0 74%,#0a4aa3 0'], plain: ['All white', '#fff,#e3e8ec'], ambulance: ['Air ambulance', '#fff 0 55%,#ffd23f 0 64%,#d7141f 0'], cargo: ['Cargo grey', '#8d969c 0 66%,#737c82 0'], antei: ['Blue freighter', '#f1f4f6 0 48%,#1560a8 0 60%,#aeb7bd 0'], military: ['Military', '#6f7a6a 0 66%,#5d6759 0'], coastguard: ['Coast guard', '#fff 0 48%,#d7141f 0 66%,#14306e 0 76%,#fff 0'] };
   // five pages: what plane, a ready-made look, colours, the name, photographs. The side view above them opens the drawing board
   root.innerHTML = `<div class="pp">
     <div class="ph"><div><h1>Paint shop</h1><p><span id="pWho"></span><span class="saved" id="pSaved"></span></p></div><button class="go" id="pDone">Done</button></div>

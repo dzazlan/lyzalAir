@@ -95,6 +95,7 @@ const ENGINE_LAYERS = {
   'dashamb-pw123':  like(TURBOPROP, { level: 1.2, bright: 1.15 }),
   'c295-pw127g':    like(TURBOPROP),
   'a400m-tp400':    like(TURBOPROP, { pitch: .92, bright: .9, level: 1.12, lag: [.8, 1.1], engines: 4 }),   // four engines: twice the players, slowly beating
+  'an22-nk12':      like(TURBOPROP, { pitch: .8, bright: 1.05, level: 1.18, lag: [1, 1.3], engines: 4 }),   // pairs of propellers turning against each other: deep and loud
   'c130j-ae2100':   like(TURBOPROP, { level: 1.1, engines: 4 }),
   'king350-pt6':    like(PT6, { bright: 1.05, level: .94 }),
   'twinotter-pt6':  like(PT6),                                                                   // the Twin Otter and the floatplane: turbines too, not pistons

@@ -288,6 +288,10 @@ Faster start and less memory, same look and features.
 - Pause menu and settings: a short list with the flight in view, settings in six groups (`classic/pause.css`, made by `tools/make-pause-css.py`; `pausePage`, `pauseOpen` in `index.html`).
 - Changing the graphics quality no longer uploads pictures that were already let go of.
 
+## 12.4.0
+
+The Antonov An-22 (`tools/build-an22.py`, from the FlightGear model, GPL v2 or later). Vehicles drive up the ramps of the An-22 and the A400M, are tied down and travel with the plane (`classic/cargo-hold.js`).
+
 ## 12.3.2
 
 Players whose networks let no direct connection through reach each other by way of a relay. Its addresses and key stand in `classic/relay.txt`, pasted from the relay's own page in any layout (`readRelay` in `classic/online.js`). That file is public: nothing else belongs in it. `classic/check.html` shows which part of a connection works.
